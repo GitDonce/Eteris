@@ -15,7 +15,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 <title>Eteris radijas</title>
 <meta name="claude:search" content="A Lithuanian online radio player. A calm station list with search, music types and the song playing now sits beside one coloured poster for the tuned station, with a woven sash pattern and an FM scale whose needle can be dragged. Has favourites, a skip-song button, heard songs and a sleep timer. Radijas internetu, FM radio player.">
 <meta name="description" content="Lietuvos radijas vienoje vietoje. Matai, kas groja dabar, ir klausai vienu paspaudimu.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f1f1ed">
 <link rel="icon" href={`${base}icon.svg`} type="image/svg+xml">
 </head>
@@ -25,7 +25,6 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
   <div class="body">
     <div class="top">
       <b id="freq"></b>
-      <select id="city" aria-label="Miestas, kurio FM dažnius rodyti"><option value="vilnius">Vilnius</option><option value="kaunas">Kaunas</option><option value="klaipeda">Klaipėda</option></select>
       <button id="sleep" title="Miego laikmatis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3a8 8 0 1 0 7 11 7 7 0 0 1-7-11z"/></svg><span></span></button>
       <button id="fav" aria-pressed="false" aria-label="Įsiminti stotį"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12V6l3-3h3l3 3 3-3h3l3 3v6z"/></svg></button>
     </div>
@@ -35,7 +34,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
       <button id="play" aria-label="Klausyti"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 3v18l14-9z"/><path class="stop" d="M5 5h14v14H5z"/></svg></button>
       <button id="prev" aria-label="Ankstesnė stotis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 7 12l9 8z"/></svg></button>
       <button id="next" aria-label="Kita stotis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 9 8-9 8z"/></svg></button>
-      <button id="skip" title="Peršoka į kitą stotį, kurioje dabar groja daina">Kita daina</button>
+      <button id="skip" ><b>Kita daina</b><small>kitoje stotyje</small></button>
       <label class="vol">Garsas <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
     </div>
     <div id="scale" role="slider" tabindex="0" aria-label="FM skalė" aria-valuemin="87.5" aria-valuemax="108" aria-valuenow="103.1">
@@ -49,7 +48,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 </section>
 <main>
   <header>
-    <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Stotis, daina ar stilius" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"></div>
+    <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Ieškoti" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"><select id="city" aria-label="Miestas, kurio FM dažnius rodyti"><option value="vilnius">Vilnius</option><option value="kaunas">Kaunas</option><option value="klaipeda">Klaipėda</option></select></div>
     <nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine" hidden>Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.name}</button>)}</nav>
   </header>
   <ul id="list">

@@ -23,12 +23,12 @@ const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const rows = [...$('list').querySelectorAll('a')].map((a) => {
   const s = byId.get(a.dataset.id), mine = kinds.filter((k) => k.ids.includes(s.id));
   a.onclick = (e) => { e.preventDefault(); want = true; pick(s.id, true); };
-  return { s, a, li: a.parentElement, kinds: mine.map((k) => k.id), words: plain([s.name, s.name.replace(/[\s-]/g, ''), s.about, ...s.tags, ...mine.map((k) => k.name), ...Object.values(s.fm).map(mhz)].join(' ')) };
+  return { s, a, li: a.parentElement, kinds: mine.map((k) => k.id), words: plain([s.name, s.name.replace(/[\s-]/g, ''), s.about, ...s.tags, ...mine.map((k) => k.name)].join(' ')) };
 });
 const inKind = (r) => kind === 'all' || (kind === 'mine' ? favs.has(r.s.id) : r.kinds.includes(kind));
 function sift() {
   const q = plain($('q').value).replace('.', ',').split(/\s+/).filter(Boolean);
-  const text = (r) => r.words + ' ' + (songs[r.s.id] ? plain(songs[r.s.id].artist + ' ' + songs[r.s.id].title) : '');
+  const text = (r) => r.words + ' ' + Object.keys(r.s.fm).join(' ') + ' ' + (r.s.fm[city] ? mhz(r.s.fm[city]) : '') + ' ' + (songs[r.s.id] ? plain(songs[r.s.id].artist + ' ' + songs[r.s.id].title) : '');
   // Typed words search everything. Lithuanian endings change ("roko", "rokas"), so a miss retries the stem.
   const has = (cut) => new Set(rows.filter((r) => q.every((w) => text(r).includes(w.length > 3 ? w.slice(0, w.length - cut) : w))));
   let hit = q.length ? has(0) : new Set(rows.filter(inKind));
@@ -46,7 +46,11 @@ function fill() {
     a.toggleAttribute('aria-current', s.id === cur);
   }
 }
-$('q').oninput = sift;
+$('q').oninput = () => {
+  const q = plain($('q').value).trim(), c = q.length > 3 && ['vilnius', 'kaunas', 'klaipeda'].find((x) => x.startsWith(q.slice(0, 5)));
+  if (c && c !== city) setCity(c);
+  sift();
+};
 $('q').onkeydown = (e) => {
   if (e.key === 'Enter') { rows.find((r) => !r.li.hidden)?.a.click(); $('q').value = ''; $('q').blur(); sift(); }
   if (e.key === 'Escape') { $('q').value = ''; sift(); $('q').blur(); }
@@ -67,15 +71,16 @@ function pick(id, tap) {
 function paint() {
   const s = byId.get(cur), f = s.fm[city];
   document.body.style.setProperty('--bg', s.bg); document.body.style.setProperty('--ink', s.ink);
-  $('freq').textContent = f ? mhz(f) + ' MHz' : 'Internetu'; $('city').hidden = !f;
+  $('freq').textContent = f ? mhz(f) + ' MHz' : 'Internetu';
   $('fav').setAttribute('aria-pressed', favs.has(cur));
   needle(f); $('needle').hidden = !f; $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
   setName(s.name);
-  const cv = $('weave'), box = cv.parentElement, cell = box.clientWidth / 17 > 9 ? box.clientWidth / 34 : box.clientWidth / 17;
+  line();
+  const cv = $('weave'), box = cv.parentElement; if (!box.clientWidth) return;
+  const cell = box.clientWidth / 17 > 9 ? box.clientWidth / 34 : box.clientWidth / 17;
   const d = weave(cv, s.id, s.bg, s.ink, Math.round(box.clientWidth / cell / 17), box.clientHeight / cell);
   cv.style.width = d.W * cell + 'px'; cv.style.height = cv.height * cell + 'px';
   box.style.setProperty('--loop', -d.H * cell + 'px');
-  line();
 }
 // The name is set like a poster: each line is stretched to fill the same width.
 function setName(name) {
@@ -85,12 +90,12 @@ function setName(name) {
     if (last && (last + ' ' + w).length <= max) o[o.length - 1] = last + ' ' + w; else o.push(w);
     return o;
   }, []);
-  const guess = (o) => Math.min(H / (o.length * 0.92 + 0.16), W / (Math.max(...o.map((w) => w.length)) * 0.46));
+  const guess = (o) => Math.min(H / (o.length * 0.92 + 0.26), W / (Math.max(...o.map((w) => w.length)) * 0.46));
   const out = [split(4), split(9), split(30)].reduce((a, b) => (guess(b) > guess(a) ? b : a));
   el.replaceChildren(...out.map((w) => { const e = document.createElement('span'); e.textContent = w; return e; }));
   el.setAttribute('aria-label', name);
   const els = [...el.children], wide = (e, w) => { e.style.fontStretch = w + '%'; return e.getBoundingClientRect().width; };
-  let px = Math.min(H / (out.length * 0.92 + 0.16), W * 0.5); el.style.fontSize = px + 'px';
+  let px = Math.min(H / (out.length * 0.92 + 0.26), W * 0.5); el.style.fontSize = px + 'px';
   const tight = Math.max(...els.map((e) => wide(e, 66)));
   if (tight > W) { px *= W / tight; el.style.fontSize = px - 0.5 + 'px'; }
   lines = els.map((e) => {
@@ -128,7 +133,8 @@ $('fav').onclick = () => {
 };
 function mine() { document.querySelector('[data-kind=mine]').hidden = !favs.size; if (!favs.size && kind === 'mine') kind = 'all'; }
 $('city').value = city;
-$('city').onchange = () => { city = $('city').value; keep.set('city', city); stops(); fill(); paint(); };
+$('city').onchange = () => setCity($('city').value);
+function setCity(c) { city = $('city').value = c; keep.set('city', c); stops(); fill(); paint(); }
 $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value);
 $('vol').oninput = () => { sound.setVolume(+$('vol').value); keep.set('vol', +$('vol').value); };
 let nap = 0, napTimer;
@@ -212,6 +218,9 @@ function begin() {
   mine(); setNap(0); stops(); sift(); history_();
   pick(byId.has(h) ? h : byId.has(last) ? last : 'm1');
   document.body.classList.add('ready'); loadSongs();
+  // Keep the page above an on-screen keyboard.
+  const vv = window.visualViewport;
+  vv?.addEventListener('resize', () => { document.body.style.height = vv.scale === 1 ? vv.height + 'px' : ''; scrollTo(0, 0); });
   new ResizeObserver(() => paint()).observe($('face'));
 }
 document.fonts.load('800 40px "Anybody Variable"', 'Žį').then(begin, begin);

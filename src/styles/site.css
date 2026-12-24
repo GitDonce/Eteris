@@ -18,7 +18,7 @@ canvas{display:block;image-rendering:pixelated;animation:go 40s steps(144) infin
 .body{height:100%;margin-right:calc(var(--sash) + 5px);display:flex;flex-direction:column;padding:8px 18px 4px}
 .top{display:flex;align-items:center;gap:4px}
 #freq{font-variant-numeric:tabular-nums;font-weight:750}
-#city{height:44px;border:0;background:none;padding:0 2px;margin-right:auto;text-decoration:underline;text-underline-offset:4px;appearance:none;cursor:pointer}#city[hidden]+#sleep{margin-left:auto}option{color:#1d1e1b;background:#fff}
+#sleep{margin-left:auto}#city{height:46px;border:0;background:none;padding:0 18px 0 0;font-weight:750;appearance:none;cursor:pointer;flex:none;background:linear-gradient(45deg,transparent 50%,currentColor 50%) right 6px center/6px 6px no-repeat,linear-gradient(-45deg,transparent 50%,currentColor 50%) right 0 center/6px 6px no-repeat}option{color:#1d1e1b;background:#fff}
 #sleep,#fav{height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:5px}#sleep svg,#fav svg{margin:0}
 #sleep svg,#fav svg{fill:none;stroke:currentColor;stroke-width:2.2}#fav{margin-right:-10px}#fav[aria-pressed=true] svg{fill:currentColor}
 h1{flex:1;min-height:44px;margin:0;font-weight:850;line-height:.92;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;white-space:nowrap}
@@ -27,11 +27,11 @@ h1 span{display:block}
 #line>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-column:1}#line b{font-weight:750}
 #line a{grid-area:1/2/3/3;color:inherit;align-self:center;padding:10px 0;text-underline-offset:4px}
 .keys{display:flex;align-items:center;gap:4px;margin-top:6px}
-.keys button{height:48px;min-width:46px}
+.keys button{height:48px;min-width:46px;flex:none}
 #play{width:76px;background:var(--ink);color:var(--bg);margin-right:6px}#play svg{width:28px;height:28px}
 #play .stop,[data-sound=live] #play .go,[data-sound=load] #play .go{display:none}[data-sound=live] #play .stop,[data-sound=load] #play .stop{display:block}
 [data-sound=load] #play svg{animation:blink .7s steps(2) infinite}@keyframes blink{50%{opacity:.35}}
-#skip{border:2px solid;padding:0 14px;margin-left:auto;white-space:nowrap;font-weight:700}#skip:disabled{opacity:.45;cursor:default}
+#skip{border:2px solid;padding:0 12px;margin-left:auto;white-space:nowrap;line-height:1.1;text-align:start}#skip b,#skip small{display:block}#skip small{font-size:13px;font-stretch:76%}#skip:disabled{opacity:.45;cursor:default}
 .vol{display:none;align-items:center;gap:10px;margin-left:18px}#vol{width:110px;height:44px;accent-color:var(--ink)}
 #scale{height:48px;margin-top:4px;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;flex:none}
 .run{position:relative;height:100%}
@@ -40,11 +40,11 @@ h1 span{display:block}
 .run span{bottom:1px;font-size:13px;font-variant-numeric:tabular-nums;font-stretch:75%}
 #stops i{bottom:20px;width:3px;height:18px;background:currentColor}
 #needle{top:0;bottom:19px;width:7px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:left .35s cubic-bezier(.2,.9,.3,1.1)}
-.grip #needle{transition:none}
+.grip #needle,#face:has(.grip){transition:none}
 
 main{overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--hair) transparent}
 header{position:sticky;top:0;z-index:1;background:var(--page);border-bottom:1px solid var(--hair);padding-top:env(safe-area-inset-top,0)}
-.find{display:flex;align-items:center;gap:16px;padding:10px 18px 4px}
+.find{display:flex;align-items:center;gap:12px;padding:10px 18px 4px}
 .mark{font-weight:850;font-stretch:135%;font-size:20px}
 #q{flex:1;height:46px;padding:0 14px;border:1.5px solid var(--soft);border-radius:0;background:var(--field);appearance:none}#q::placeholder{color:var(--soft);opacity:1}
 nav{display:flex;overflow-x:auto;scrollbar-width:none;padding-inline:8px;mask:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}nav::-webkit-scrollbar{display:none}nav::after{content:"";flex:0 0 36px}
@@ -57,6 +57,7 @@ ul,ol{list-style:none;margin:0;padding:0}
 #list span{color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#list span.song{color:var(--text)}
 #list i{grid-area:1/2/3/3;align-self:center;font-style:normal;font-variant-numeric:tabular-nums;color:var(--soft)}
 @media(hover:hover){#list a:hover{background:var(--field)}}
+#list a{position:relative}#list a[aria-current]::before{content:"";position:absolute;inset:0 auto 0 0;width:9px;background:conic-gradient(from 45deg at 0 50%,var(--ink) 90deg,transparent 0) 0 0/9px 12px}
 #list a[aria-current]{background:var(--bg);color:var(--ink);border-color:var(--bg)}#list a[aria-current] :is(span,i){color:inherit}
 #none{padding:22px 18px;margin:0}
 #heard{padding:34px 18px 0}h2{margin:0 0 8px;font-size:22px;font-weight:850;font-stretch:115%}
@@ -66,11 +67,19 @@ footer{padding:22px 18px 26px;color:var(--soft);font-size:14px;max-width:60ch}fo
 /* Phone, and tablet held upright: list above, station in thumb reach */
 body{grid-template-rows:minmax(0,1fr) clamp(272px,38%,470px)}
 main{order:1}#face{order:2;border-top:5px solid var(--ink);padding-bottom:env(safe-area-inset-bottom,0)}
-@media(min-width:600px){#face{--sash:136px}.body{padding:14px 28px 8px}#list a,.find,#none,#heard,footer{padding-inline:28px}nav{padding-inline:18px}#line{font-size:20px}.vol{display:flex}#skip{margin-left:8px}}
+@media(min-width:600px){#face{--sash:136px}.body{padding:14px 28px 8px}#list a,.find,#none,#heard,footer{padding-inline:28px}nav{padding-inline:18px}#line{font-size:20px}}
+@container(min-width:690px){.vol{display:flex}#skip{margin-left:8px}}
 /* Wide screens: station poster on the left, list on the right */
 @media(min-width:900px),(orientation:landscape) and (max-height:560px){
  body{grid-template:minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}main{order:2}#face{order:1;border-top:0}}
 @media(max-width:379px){#face{--sash:51px}.body{padding-inline:14px}.keys button{min-width:40px}#skip{padding:0 10px}}
 @media(min-width:900px){nav{flex-wrap:wrap;mask:none}nav::after{content:none}#face{--sash:clamp(136px,14vw,238px)}.body{padding:22px 36px 14px}.top{font-size:22px}#line{font-size:24px;margin-bottom:12px}#play{width:92px}.keys button{height:60px}#scale{height:62px;margin-top:20px}}
 @media(orientation:landscape) and (max-height:560px){#face{--sash:51px}.body{padding:2px 16px 0 max(16px,env(safe-area-inset-left,0px))}.vol{display:none}#line{font-size:16px}.keys{margin-top:2px}.keys button{height:44px;min-width:40px}#skip{margin-left:auto;padding:0 10px}}
+@media(min-width:900px){nav button{padding:0 9px}nav{padding-inline:19px}}
+@media(min-width:900px) and (max-width:1560px){nav{font-size:15px;font-stretch:74%}nav button{padding:0 7px}nav{padding-inline:21px}}
+/* Typing on a phone: the list gets the room, the station shrinks to one row */
+@media(max-width:899px) and (orientation:portrait),(max-width:599px){
+ body:has(#q:focus){grid-template-rows:minmax(0,1fr) 66px}
+ body:has(#q:focus) :is(.top,#line,#scale,#prev,#next,#skip,.vol,.weave){display:none}
+ body:has(#q:focus) .body{flex-direction:row;gap:22px;align-items:center;margin:0;padding-block:0}body:has(#q:focus) h1{height:100%}body:has(#q:focus) .keys{margin:0}body:has(#q:focus) #play{margin:0}}
 @media(prefers-reduced-motion:reduce){canvas,#play svg{animation:none!important}#needle,#face{transition:none}}
