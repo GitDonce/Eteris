@@ -1,63 +1,88 @@
-// Stations abroad, from the free Radio Browser list (radio-browser.info).
+// Stations of the whole world, from the free Radio Browser list (radio-browser.info).
 import local from '../data/stations.json';
+import { lang, t } from './words.js';
 
-const API = 'https://de1.api.radio-browser.info/json/';
-// Neighbours first, then the countries many Lithuanians live in.
-export const LANDS = ['LV', 'EE', 'PL', 'UA', 'DE', 'GB', 'IE', 'NO', 'SE', 'DK', 'ES', 'IT', 'FR', 'US'];
-const names = new Intl.DisplayNames('lt', { type: 'region' });
-export const landName = (c) => { try { return names.of(c); } catch { return c; } };
-const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+const HOSTS = ['de1', 'fi1'];
+// Offered first in the country picker: neighbours, then countries many Lithuanians live in.
+export const NEAR = ['LV', 'EE', 'PL', 'UA', 'DE', 'GB', 'IE', 'NO', 'SE', 'DK', 'ES', 'IT', 'FR', 'US'];
 const GONE = new Set('DD FX SU TP YU ZR CS BU AN NT UK EU UN EZ ZZ QO XA XB'.split(' ')); // old or special codes
+const namesIn = (l) => new Intl.DisplayNames(l, { type: 'region' });
+const here = namesIn(lang);
+export const landName = (c) => { try { return here.of(c); } catch { return c; } };
+export const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const codes = [];
-for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) {
-  const c = String.fromCharCode(a, b), n = landName(c); if (n && n !== c && !GONE.has(c)) codes.push([plain(n), c]);
-}
-// "Prancuzija", "prancūz" and "prancuzijos" all mean FR.
+for (const l of ['lt', 'en']) { const n = namesIn(l);
+  for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b), x = n.of(c); if (x && x !== c && !GONE.has(c)) codes.push([plain(x), c]); } }
+const ALSO = { anglija: 'GB', britanija: 'GB', england: 'GB', scotland: 'GB', skotija: 'GB', uk: 'GB', jk: 'GB', olandija: 'NL', holland: 'NL', koreja: 'KR', korea: 'KR', amerika: 'US', america: 'US', usa: 'US', jav: 'US', cekija: 'CZ', czechia: 'CZ', turkey: 'TR', turkija: 'TR', emyratai: 'AE' };
+for (const [n, c] of Object.entries(ALSO)) codes.push([n, c]);
+const root = (w) => w.replace(/(ijoje|ijos|ijoj|ijai|ija|oje|os|oj|ai|a)$/, '');
+// "Prancuzija", "prancuzijos" and "France" all mean FR, but "indie" and "folk" are not countries.
 export function landOf(q) {
-  const p = plain(q); if (p.length < 4) return null;
-  const stem = p.slice(0, Math.max(4, p.length - 2));
-  return (codes.find(([n]) => n === p) ?? codes.find(([n]) => n.startsWith(stem) && Math.abs(n.length - p.length) < 3) ?? codes.find(([n]) => n.startsWith(p)))?.[1] ?? null;
+  const p = plain(q), r = root(p);
+  return (codes.find(([n]) => n === p) ?? (r.length > 2 && r !== p ? codes.find(([n]) => n !== root(n) && root(n) === r) : null)
+    ?? (p.length > 4 ? codes.find(([n]) => n.startsWith(p) && p.length / n.length > 0.6) : null))?.[1] ?? null;
 }
 
-// Borrow the calm colour pairs already tuned for the local stations.
+// Borrow the calm colour pairs already tuned for the Lithuanian stations.
 const paints = [...new Map(local.map((s) => [s.bg, [s.bg, s.ink]])).values()];
 const mine = new Set(local.flatMap((s) => s.streams));
+const bare = (n) => plain(n).replace(/radijas|radio|\bfm\b|\blt\b|[^\p{L}\p{N}]/gu, '');
+const homes = new Set(local.map((s) => bare(s.name)));
 export function tidy(r) {
   const url = r.url_resolved || r.url;
   if (!/^https:\/\//.test(url) || mine.has(url)) return null;
-  const name = (r.name || '').split(/\s*[|[(]|\s[-–]\s(?=.*\d)/)[0].replace(/[^\p{L}\p{N}\p{P}\p{S} ]/gu, ' ').replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}]+/u, '').trim().slice(0, 34).trim();
-  if (!name) return null;
+  const raw = (r.name || '').replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/gu, ' ').replace(/\s+/g, ' ');
+  let name = raw.split(/\s*[|[(]|\s[-–]\s(?=.*\d)|\s\d+\s?k(?:bps|bit)?\b/i)[0].replace(/^[^\p{L}\p{N}]+|[-=~_*<>.,:;\s]+$/gu, '');
+  if (name.length > 30) { const head = name.split(/\s[-–]\s|:\s|,\s/)[0]; if (head.length > 2) name = head; }
+  if (name.length > 34) name = name.slice(0, 35).replace(/\s+\S*$/, '').slice(0, 34).replace(/[\s,;:&-]+$/, '');
+  if (!name || (r.countrycode === 'LT' && homes.has(bare(name)))) return null;
   let h = 7; for (const c of r.stationuuid) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const [bg, ink] = paints[h % paints.length];
-  const about = (r.tags || '').split(',').map((t) => t.trim()).filter((t) => t && t.length < 24).slice(0, 3).join(', ');
-  return { id: 'w-' + r.stationuuid, name, about: about || 'Radijas', land: landName(r.countrycode) || r.countrycode || 'Pasaulis', fm: {}, tags: [], bg, ink, streams: [url], hls: !!r.hls, site: r.homepage };
+  const about = (r.tags || '').split(',').map((x) => x.trim()).filter((x) => x && x.length < 24).slice(0, 3).join(', ');
+  // Many names carry the station's frequency, such as "Radio ZET 107.5".
+  const f = +(/(?<![\d.,])(8[7-9]|9\d|10[0-8])[.,](\d)(?!\d)/.exec(raw)?.slice(1).join('.') ?? 0);
+  return { id: 'w-' + r.stationuuid, name, about: about || t.radio, cc: r.countrycode || '', mhz: f >= 87.5 && f <= 108 ? f : 0, fm: {}, tags: [], bg, ink, streams: [url], hls: !!r.hls };
 }
-function clean(list) {
+export function clean(list) {
   const seen = new Set();
-  return list.map(tidy).filter((s) => { if (!s) return false; const k = plain(s.name) + s.land; if (seen.has(k)) return false; seen.add(k); return true; });
+  return list.map(tidy).filter((s) => { if (!s) return false; const k = plain(s.name) + s.cc; if (seen.has(k)) return false; seen.add(k); return true; });
 }
+
+const SNAP = import.meta.env.PUBLIC_PREVIEW, baked = SNAP ? JSON.parse(SNAP).pages ?? {} : null;
 const pages = new Map();
-async function get(path) {
-  if (!pages.has(path)) {
-    const job = fetch(API + path, { signal: AbortSignal.timeout(9000) }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
-    pages.set(path, job); job.catch(() => pages.delete(path));
+async function load(path) {
+  if (baked) return baked[path] ?? [];
+  for (const h of HOSTS) {
+    try { const r = await fetch(`https://${h}.api.radio-browser.info/json/${path}`, { signal: AbortSignal.timeout(8000) }); if (r.ok) return await r.json(); } catch {}
   }
+  throw new Error('offline');
+}
+function get(path) {
+  if (!pages.has(path)) { const job = load(path); pages.set(path, job); job.catch(() => pages.delete(path)); }
   return pages.get(path);
 }
-const best = (n) => `hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=${n}`;
+const best = (n, from = 0) => `hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=${n}${from ? '&offset=' + from : ''}`;
+export const PAGE = 80;
 
-export async function top(land) {
-  if (import.meta.env.PUBLIC_PREVIEW) return clean(JSON.parse(import.meta.env.PUBLIC_PREVIEW).world ?? []).filter((s) => !land || s.land === landName(land));
-  return clean(await get(`stations/search?${land ? `countrycode=${land}&` : ''}${best(land ? 100 : 80)}`)).filter((s) => s.land !== landName('LT') || land);
+export async function countries() {
+  if (baked) return Object.keys(baked).map((k) => /countrycode=(..)/.exec(k)?.[1]).filter(Boolean);
+  return (await get('countrycodes')).filter((c) => c.name?.length === 2 && c.stationcount > 0 && c.name !== 'LT' && !GONE.has(c.name.toUpperCase())).map((c) => c.name.toUpperCase());
+}
+// One page of a country (or of the whole world when cc is empty), most listened first.
+export async function browse(cc, tags, page = 0) {
+  const land = cc ? `countrycode=${cc}&` : '';
+  const lists = await Promise.all((tags ?? ['']).map((g) => get(`stations/search?${land}${g ? `tag=${encodeURIComponent(g)}&` : ''}${best(PAGE, page * PAGE)}`)));
+  const all = lists.length > 1 ? lists.flat().sort((a, b) => b.clickcount - a.clickcount) : lists[0];
+  return { list: clean(all), more: lists.some((l) => l.length === PAGE) };
 }
 export async function search(q) {
-  if (import.meta.env.PUBLIC_PREVIEW) return (await top('')).filter((s) => plain(s.name + s.about + s.land).includes(plain(q)));
+  if (baked) { const land = landOf(q); return clean(Object.entries(baked).filter(([k]) => k.startsWith('stations')).flatMap(([, v]) => v)).filter((s) => s.cc === land || plain(s.name + s.about).includes(plain(q))); }
   const land = landOf(q), e = encodeURIComponent(q);
-  const jobs = [land && get(`stations/search?countrycode=${land}&${best(60)}`), get(`stations/search?name=${e}&${best(40)}`), get(`stations/search?tag=${e}&${best(20)}`)].filter(Boolean);
-  const done = await Promise.allSettled(jobs);
+  const jobs = [get(`stations/search?name=${e}&${best(60)}`), land ? get(`stations/search?countrycode=${land}&${best(60)}`) : get(`stations/search?tag=${e}&${best(30)}`)];
+  const done = await Promise.allSettled(land ? jobs.reverse() : jobs);
   if (done.every((d) => d.status === 'rejected')) throw new Error('offline');
   return clean(done.flatMap((d) => d.value ?? []));
 }
 export async function one(id) { return clean(await get(`stations/byuuid/${encodeURIComponent(id.slice(2))}`))[0]; }
 // Radio Browser asks players to report a listen; that keeps its popularity order honest.
-export function count(s, playing) { if (playing && !import.meta.env.PUBLIC_PREVIEW) fetch(`${API}url/${s.id.slice(2)}`).catch(() => {}); }
+export function count(s) { if (!baked) fetch(`https://${HOSTS[0]}.api.radio-browser.info/json/url/${s.id.slice(2)}`).catch(() => {}); }

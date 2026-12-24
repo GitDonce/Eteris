@@ -1,6 +1,6 @@
 // Reads the song name a station sends inside its own stream (ICY metadata).
 // Runs as a Cloudflare Worker (free plan) and locally through worker/local.mjs.
-// Only stations from stations.json can be asked for, so it is not an open proxy.
+// Only known stations can be asked for, so it is not an open proxy.
 import { parseSong, readIcy, watcher } from '../src/data/icy.js';
 import stations from '../src/data/stations.json' with { type: 'json' };
 
@@ -15,9 +15,20 @@ async function readPower(s) {
 
 const fresh = watcher();
 const memo = new Map();
+// Foreign stations are looked up by their Radio Browser id, so a caller can never pass an address.
+const abroad = new Map();
+async function lookUp(ids) {
+  const need = ids.filter((id) => !abroad.has(id));
+  if (need.length) {
+    const url = `https://de1.api.radio-browser.info/json/stations/byuuid?uuids=${need.map((id) => id.slice(2)).join(',')}`;
+    const found = await fetch(url, { signal: AbortSignal.timeout(6000) }).then((r) => r.json()).catch(() => []);
+    for (const r of found) if (/^https:\/\//.test(r.url_resolved) && !r.hls) abroad.set('w-' + r.stationuuid, { id: 'w-' + r.stationuuid, name: r.name.trim(), streams: [r.url_resolved], far: true });
+  }
+  return ids.map((id) => abroad.get(id)).filter(Boolean);
+}
 async function song(s) {
   const old = memo.get(s.id);
-  if (old && Date.now() - old.at < TTL * 1000) return old.value;
+  if (old && Date.now() - old.at < (s.far ? 45 : TTL) * 1000) return old.value;
   const value = (async () => {
     if (s.song === 'power') return readPower(s).catch(() => null);
     for (const url of s.streams) {
@@ -36,7 +47,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname !== '/songs') return new Response('Not found', { status: 404, headers: head });
     const ids = [...new Set((url.searchParams.get('ids') ?? '').split(','))].slice(0, 30);
+    const far = ids.filter((id) => /^w-[0-9a-f-]{36}$/.test(id)).slice(0, 12);
     const list = ids.map((id) => byId.get(id)).filter((s) => s?.song === 'icy' || s?.song === 'power');
+    if (far.length) list.push(...await lookUp(far));
     const pairs = await Promise.all(list.map(async (s) => [s.id, await song(s)]));
     return Response.json(Object.fromEntries(pairs), { headers: head });
   },

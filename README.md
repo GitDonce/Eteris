@@ -1,6 +1,6 @@
 # Eteris
 
-Lithuanian radio in one place: search, see what each station is playing, tap to listen.
+Lithuanian radio first, and the rest of the world behind it: search, see what each station is playing, tap to listen.
 Static site built with Astro. Sound goes straight from each station to the listener.
 
     npm install
@@ -15,9 +15,23 @@ Static site built with Astro. Sound goes straight from each station to the liste
 Stations put the song name inside their own stream. Only a station that allows it can be read by a web page
 (`"song": "direct"` in `src/data/stations.json`). The rest (`"icy"`) go through `worker/`, a small Cloudflare Worker:
 `cd worker && npx wrangler deploy`, then build the site with `PUBLIC_SONGS_URL=https://<worker address>/songs`.
-Without it the site works and shows what kind of music a station plays instead.
+Power Hit Radio (`"power"`) lists its songs on its own page instead. Foreign stations are asked for by their Radio Browser id.
+A name that has not changed for ten minutes is hidden, because some stations get stuck; `"wary": true` marks the known ones.
+Without the worker the site works and shows what kind of music a station plays instead.
 
 ## Stations
 
 `src/data/stations.json` holds names, FM frequencies by city, stream addresses and colours, most popular first.
 Music types are in `src/data/kinds.json`. Streams must be https.
+
+## The world
+
+Stations abroad come live from the free [Radio Browser](https://www.radio-browser.info/) list (`src/scripts/world.js`); nothing
+about them is stored here. The place picker chooses a Lithuanian city, a country or the whole world, and search looks
+everywhere, Lithuanian stations first. Visitors from abroad start in their own country, in English
+(`src/scripts/words.js` holds both languages).
+
+## On a phone
+
+`public/manifest.webmanifest` and `public/sw.js` let people add it to the home screen and open it without a connection.
+Change the `BOX` name in `sw.js` when old saved copies should be thrown away.

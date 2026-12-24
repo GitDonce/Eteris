@@ -9,7 +9,7 @@ const M = [
 ];
 export function weave(canvas, id, bg, ink, across, seen) {
   let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const a = h % 6, b = (a + 1 + ((h >> 5) % 5)) % 6;
+  const a = h % 6, b = (a + 1 + ((h >>> 5) % 5)) % 6;
   const tiles = [a, b, a, 3], W = 17 * across, H = tiles.length * 18;
   canvas.width = W; const T = H * (1 + Math.ceil(seen / H)); canvas.height = T;
   const g = canvas.getContext('2d');

@@ -2,130 +2,183 @@ import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
 import { parseSong, readIcy, watcher } from '../data/icy.js';
 import * as sound from './sound.js';
-import { weave } from './weave.js';
 import * as globe from './world.js';
+import { atHome, lang, t } from './words.js';
+import { weave } from './weave.js';
 
 const SONGS = import.meta.env.PUBLIC_SONGS_URL, SNAP = import.meta.env.PUBLIC_PREVIEW;
 const $ = (id) => document.getElementById(id);
-const byId = new Map(stations.map((s) => [s.id, s]));
+const make = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, props);
 const keep = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('eteris.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('eteris.' + k, JSON.stringify(v)); } catch {} },
 };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-const mhz = (f) => f.toFixed(1).replace('.', ',');
+const { plain } = globe;
+const mhz = (f) => (lang === 'lt' ? f.toFixed(1).replace('.', ',') : f.toFixed(1));
 const spotify = (g) => 'https://open.spotify.com/search/' + encodeURIComponent(g.artist + ' ' + g.title);
+const CITIES = ['vilnius', 'kaunas', 'klaipeda'];
 
-// Stations from abroad join the same map when they are first shown or remembered.
-for (const s of keep.get('abroad', [])) byId.set(s.id, s);
+/* Every station known so far: ours, plus any from abroad once shown or remembered */
+const byId = new Map(stations.map((s) => [s.id, s]));
+for (const s of keep.get('abroad', [])) if (s.cc !== undefined) byId.set(s.id, s);
+const learn = (list) => list.map((s) => { if (!byId.has(s.id)) byId.set(s.id, s); return byId.get(s.id); });
 const favs = new Set(keep.get('favs', []).filter((id) => byId.has(id)));
-let city = keep.get('city', 'vilnius'), kind = 'all', cur = null, want = false, state = 'off', songs = {}, lines = [];
 
-/* Station list */
-let far = [];
-const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const rows = [...$('list').querySelectorAll('a')].map((a) => {
-  const s = byId.get(a.dataset.id), mine = kinds.filter((k) => k.ids.includes(s.id));
-  a.onclick = (e) => { e.preventDefault(); want = true; pick(s.id, true); };
-  return { s, a, li: a.parentElement, kinds: mine.map((k) => k.id), words: plain([s.name, s.name.replace(/[\s-]/g, ''), s.about, ...s.tags, ...mine.map((k) => k.name)].join(' ')) };
-});
-const inKind = (r) => kind === 'all' || (kind === 'mine' ? favs.has(r.s.id) : r.kinds.includes(kind));
-function sift() {
-  const q = plain($('q').value).replace('.', ',').split(/\s+/).filter(Boolean);
-  const text = (r) => r.words + ' ' + Object.keys(r.s.fm).join(' ') + ' ' + (r.s.fm[city] ? mhz(r.s.fm[city]) : '') + ' ' + (songs[r.s.id] ? plain(songs[r.s.id].artist + ' ' + songs[r.s.id].title) : '');
-  // Typed words search everything. Lithuanian endings change ("roko", "rokas"), so a miss retries the stem.
-  const has = (cut) => new Set(rows.filter((r) => q.every((w) => text(r).includes(w.length - cut > 2 ? w.slice(0, w.length - cut) : w))));
-  let hit = q.length ? has(0) : new Set(rows.filter(inKind));
-  for (let cut = 1; q.length && !hit.size && cut < 3; cut++) hit = has(cut);
-  for (const r of rows) r.li.hidden = !hit.has(r);
-  abroad(q.length ? $('q').value.trim() : '');
-  $('none').hidden = hit.size > 0 || !$('world').hidden;
-  document.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', !q.length && b.dataset.kind === kind));
-}
-const seen = () => [...rows.filter((r) => !r.li.hidden).map((r) => r.s.id), ...($('world').hidden ? [] : far.map((s) => s.id))];
+let city = 'vilnius', land = 'LT'; // land: 'LT', another country code, or '' for the whole world
+let kind = 'all', cur = null, want = false, state = 'off', songs = {}, lines = [];
+let list = [], far = [], queue = [], hasty = false, seeking = false, page = 0, ticket = 0, farTicket = 0, timer;
+const freq = (s) => (s.cc === undefined ? s.fm[city] : s.mhz) || 0;
+const about = (s) => (lang === 'en' && s.en) || s.about;
+const where = (s) => (s.cc === undefined ? '' : globe.landName(s.cc) || t.world);
 
-/* Abroad: shown under its own tab, and under local results when searching */
-let asked = '', land = '', timer;
-function showFar(list, title, note = '') {
-  far = list; for (const s of list) if (!byId.has(s.id)) byId.set(s.id, s);
-  $('world-h').textContent = title; $('far-note').textContent = note;
-  $('far').replaceChildren(...list.map((s) => {
-    const li = document.createElement('li'), a = document.createElement('a');
-    a.href = '#' + s.id; a.dataset.id = s.id;
-    a.append(...['b', 'span', 'i'].map((t) => document.createElement(t)));
-    a.children[0].textContent = s.name;
-    a.onclick = (e) => { e.preventDefault(); want = true; pick(s.id, true); };
-    li.append(a); return li;
-  }));
-  fill();
+/* Words */
+function speak() {
+  document.documentElement.lang = lang;
+  const put = (id, text) => { $(id).textContent = text; }, say = (id, text) => $(id).setAttribute('aria-label', text);
+  $('q').placeholder = t.search; say('q', t.search); say('place', t.place); say('prev', t.prev); say('next', t.next); say('fav', t.fav); say('scale', t.scale); say('play', t.play);
+  put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard); put('fine', t.fine); put('src', t.src); put('lang', t.lang);
+  const names = { all: t.all, mine: t.mine, world: t.world, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
+  for (const b of document.querySelectorAll('[data-kind]')) b.textContent = names[b.dataset.kind];
 }
-async function ask(key, title, get) {
-  if (asked === key) return; asked = key;
-  showFar([], title, 'Ieškau');
-  try {
-    const list = await get(); if (asked !== key) return;
-    showFar(list, list.length || kind === 'world' ? title : '', list.length ? '' : key[0] === 'q' ? 'Pasaulyje nieko neradau.' : 'Čia stočių neradau.');
-  } catch { if (asked === key) { asked = ''; showFar([], title, 'Pasaulio stočių sąrašas dabar nepasiekiamas.'); } }
+$('lang').onclick = () => { keep.set('lang', lang === 'lt' ? 'en' : 'lt'); location.reload(); };
+
+/* Rows */
+function row(s) {
+  const li = make('li'), a = make('a', '', { href: '#' + s.id });
+  a.dataset.id = s.id; a.append(make('b', s.name), make('span'), make('i'));
+  a.onclick = (e) => { e.preventDefault(); choose(s.id); };
+  li.append(a); return li;
 }
-function abroad(q) {
-  clearTimeout(timer);
-  const saved = !q && kind === 'mine' ? [...favs].map((id) => byId.get(id)).filter((s) => s.land) : [];
-  $('world').hidden = !(q.length > 2 || (!q && kind === 'world') || saved.length);
-  $('lands').hidden = !!q || kind !== 'world';
-  if ($('world').hidden) return;
-  if (saved.length) { asked = 'mine'; showFar(saved, 'Iš pasaulio'); return; }
-  if (q) timer = setTimeout(() => ask('q' + q, 'Pasaulyje', () => globe.search(q)), 350);
-  else ask('l' + land, land ? globe.landName(land) : 'Klausomiausios pasaulyje', () => globe.top(land));
-}
-$('lands').append(...['', ...globe.LANDS].map((c) => {
-  const b = document.createElement('button'); b.textContent = c ? globe.landName(c) : 'Visas pasaulis'; b.setAttribute('aria-pressed', !c);
-  b.onclick = () => { land = c; [...$('lands').children].forEach((x) => x.setAttribute('aria-pressed', x === b)); abroad(''); };
-  return b;
-}));
 function fill() {
-  for (const { s, a } of rows) {
-    const g = songs[s.id], [, sub, f] = a.children;
-    sub.textContent = g ? `${g.artist}, ${g.title}` : s.about; sub.classList.toggle('song', !!g);
-    f.textContent = s.fm[city] ? mhz(s.fm[city]) : '';
+  for (const a of document.querySelectorAll('main a[data-id]')) {
+    const s = byId.get(a.dataset.id), g = songs[s.id], [, sub, side] = a.children, f = freq(s);
+    sub.textContent = g ? `${g.artist}, ${g.title}` : about(s); sub.classList.toggle('song', !!g);
+    side.textContent = s.cc !== undefined && (s.cc !== land || !f) ? (s.cc === land ? '' : where(s)) : f ? mhz(f) : '';
     a.toggleAttribute('aria-current', s.id === cur);
   }
-  [...$('far').querySelectorAll('a')].forEach((a) => {
-    const s = byId.get(a.dataset.id), g = songs[s.id], [, sub, f] = a.children;
-    sub.textContent = g ? `${g.artist}, ${g.title}` : s.about; sub.classList.toggle('song', !!g);
-    f.textContent = s.land; a.toggleAttribute('aria-current', s.id === cur);
-  });
 }
-$('q').oninput = () => {
-  const q = plain($('q').value).trim(), c = q.length > 3 && ['vilnius', 'kaunas', 'klaipeda'].find((x) => x.startsWith(q.slice(0, 5)));
-  if (c && c !== city) setCity(c);
-  sift();
-};
+function show(items) { list = learn(items); $('list').replaceChildren(...list.map(row)); fill(); if (land !== 'LT') stops(); }
+function showFar(items) { far = learn(items); $('far').replaceChildren(...far.map(row)); fill(); }
+// What was on screen when a station was chosen stays the run for previous and next.
+function choose(id) { queue = visible(); want = true; pick(id, true); }
+const visible = () => [...new Set([...list, ...($('world').hidden ? [] : far)])];
+
+const ours = stations.map((s) => {
+  const k = kinds.filter((x) => x.ids.includes(s.id));
+  return { s, words: plain([s.name, s.name.replace(/[\s-]/g, ''), s.about, s.en, ...s.tags, ...k.flatMap((x) => [x.name, x.en]), 'lietuva lithuania'].join(' ')) };
+});
+function searchHome(q) {
+  const words = plain(q).replace(/(\d)\.(\d)/g, '$1,$2').split(/\s+/);
+  const text = ({ s, words: w }) => `${w} ${Object.keys(s.fm).join(' ')} ${s.fm[city] ? s.fm[city].toFixed(1).replace('.', ',') : ''} ${songs[s.id] ? plain(songs[s.id].artist + ' ' + songs[s.id].title) : ''}`;
+  // Lithuanian endings change ("roko", "rokas"), so a miss retries the stem.
+  for (let cut = 0; cut < 3; cut++) {
+    const has = (r, w) => (cut && w.length - cut > 2 ? (' ' + text(r)).includes(' ' + w.slice(0, w.length - cut)) : text(r).includes(w));
+    const hit = ours.filter((r) => words.every((w) => has(r, w)));
+    if (hit.length) return hit.map((r) => r.s);
+  }
+  return [];
+}
+
+/* What the list shows: a search, remembered stations, a music type, or a whole place */
+const query = () => $('q').value.trim();
+async function view() {
+  const q = query(), me = ++ticket; clearTimeout(timer); farTicket++; hasty = seeking = false; far = [];
+  for (const b of document.querySelectorAll('[data-kind]')) {
+    const id = b.dataset.kind;
+    b.setAttribute('aria-pressed', !q && (id === 'world' ? !land && kind === 'all' : id === kind && !(id === 'all' && !land)));
+    b.hidden = (id === 'mine' && !favs.size) || (id === 'lietuviska' && land !== 'LT');
+  }
+  $('more').hidden = true; $('note').textContent = ''; $('world').hidden = true; page = 0;
+  if (q) {
+    const c = q.length > 3 && CITIES.find((x) => x.startsWith(plain(q).slice(0, 5)));
+    if (c && c !== city) { city = c; keep.set('city', c); if (land === 'LT') { keep.set('place', c); keep.set('home', c); $('place').value = c; stops(); paint(); } }
+    show(searchHome(q)); seek(q); return;
+  }
+  if (kind === 'mine') { show([...favs].map((id) => byId.get(id))); loadSongs(); return; }
+  const k = kinds.find((x) => x.id === kind);
+  if (land === 'LT') { show(k ? k.ids.map((id) => byId.get(id)) : stations); return; }
+  show([]); await turn(me, k);
+}
+async function turn(me, k) {
+  $('note').textContent = t.busy; $('more').hidden = true;
+  try {
+    const got = await globe.browse(land, k?.tags, page); if (me !== ticket) return;
+    const old = new Set(list.map((s) => s.id));
+    show([...list, ...got.list.filter((s) => !old.has(s.id))]);
+    if (newcomer && list.length) { newcomer = false; if (!want) pick(list[0].id); }
+    $('note').textContent = list.length ? '' : t.empty; $('more').hidden = !got.more; loadSongs();
+  } catch { if (me === ticket) retry($('note'), () => turn(me, k)); }
+}
+$('more').onclick = () => { page++; turn(ticket, kinds.find((x) => x.id === kind)); };
+function retry(box, again) { box.textContent = t.off + ' '; box.append(make('button', t.again, { onclick: again })); }
+function seek(q) {
+  const me = farTicket;
+  if (q.length < 3 && /^[\p{Script=Latin}\d\s]*$/u.test(q) && !globe.landOf(q)) { $('note').textContent = list.length ? '' : t.none; return; }
+  $('world').hidden = false; showFar([]); $('far-note').textContent = t.busy; seeking = true;
+  const go = async () => {
+    try {
+      const got = await globe.search(q); if (me !== farTicket) return;
+      seeking = false; showFar(got); if (hasty && got.length) choose(got[0].id); hasty = false; $('far-note').textContent = got.length || list.length ? '' : t.none; $('world').hidden = !got.length && !!list.length; loadSongs();
+    } catch { if (me === farTicket) { seeking = hasty = false; retry($('far-note'), go); } }
+  };
+  timer = setTimeout(go, 300);
+}
+$('q').oninput = view;
 $('q').onkeydown = (e) => {
-  if (e.key === 'Enter') { document.querySelector('main li:not([hidden]) > a[data-id]')?.click(); $('q').value = ''; $('q').blur(); sift(); }
-  if (e.key === 'Escape') { $('q').value = ''; sift(); $('q').blur(); }
+  if (e.key !== 'Enter' && e.key !== 'Escape') return;
+  const first = visible()[0]; $('q').blur();
+  if (e.key === 'Enter') { if (first) choose(first.id); else hasty = seeking; }
+  if (e.key === 'Escape' || (first && first.cc === undefined)) { $('q').value = ''; view(); }
 };
-document.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => {
-  kind = b.dataset.kind; $('q').value = ''; sift(); document.querySelector('main').scrollTop = 0;
+for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => {
+  $('q').value = '';
+  if (b.dataset.kind === 'world') { kind = 'all'; setPlace(land ? 'world' : keep.get('home', city)); }
+  else { kind = b.dataset.kind; if (kind === 'all' && !land) setPlace(keep.get('home', city)); else view(); }
+  document.querySelector('main').scrollTop = 0;
   b.parentElement.scrollTo({ left: b.offsetLeft - 80, behavior: 'smooth' });
-}; });
+};
+
+/* Place */
+function setPlace(v) {
+  const was = land;
+  if (CITIES.includes(v)) { land = 'LT'; city = v; keep.set('city', v); } else land = v === 'world' ? '' : v;
+  if (land) keep.set('home', v);
+  keep.set('place', v);
+  if (![...$('place').options].some((o) => o.value === v)) $('place').append(make('option', globe.landName(v), { value: v }));
+  $('place').value = v; if (kind === 'lietuviska' && land !== 'LT') kind = 'all';
+  if (was !== land || kind !== 'mine') { stops(); view(); }
+  if (cur) paint();
+}
+$('place').onchange = () => { $('q').value = ''; if (kind === 'mine') kind = 'all'; setPlace($('place').value); };
+function places(codes) {
+  const now = $('place').value, sort = (l) => l.sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
+  const group = (label, items) => { const g = document.createElement('optgroup'); g.label = label; g.append(...items); return g; };
+  const opt = (c) => make('option', globe.landName(c), { value: c });
+  $('place').replaceChildren(group(t.lithuania, [['vilnius', 'Vilnius'], ['kaunas', 'Kaunas'], ['klaipeda', 'Klaipėda']].map(([v, n]) => make('option', n, { value: v }))),
+    make('option', t.whole, { value: 'world' }), group(t.often, globe.NEAR.map(opt)), ...(codes ? [group(t.countries, sort([...new Set(codes)].filter((c) => !globe.NEAR.includes(c))).map(opt))] : []));
+  if (now) { if (![...$('place').options].some((o) => o.value === now)) $('place').append(opt(now)); $('place').value = now; }
+}
 
 /* The poster */
 function pick(id, tap) {
-  const s = byId.get(id), same = id === cur;
-  if (!same) { cur = id; if (s.land) { remember(); globe.count(s, want); } keep.set('last', id); history.replaceState(null, '', '#' + id); paint(); fill(); }
-  if (!tap || !same) document.querySelector(`main a[data-id="${id}"]`)?.parentElement.scrollIntoView({ block: 'nearest' });
+  const s = byId.get(id), same = id === cur; if (!s) return;
+  if (!same) { cur = id; keep.set('last', id); history.replaceState(null, '', '#' + id); }
   if (want && (!same || state === 'off' || state === 'dead')) sound.play(s, tap ? 0 : 250);
-  else if (state === 'dead') { state = 'off'; line(); }
+  else if (state === 'dead') state = 'off';
+  if (!same && s.cc !== undefined) { remember(); if (want) globe.count(s); }
+  paint(); fill();
+  if (!tap || !same) document.querySelector(`main a[data-id="${CSS.escape(id)}"]`)?.parentElement.scrollIntoView({ block: 'nearest' });
+  if (s.cc !== undefined && want) loadSongs();
 }
-const remember = () => keep.set('abroad', [...new Set([...favs, cur])].map((id) => byId.get(id)).filter((s) => s.land));
+const remember = () => keep.set('abroad', [...new Set([...favs, cur])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
 function paint() {
-  const s = byId.get(cur), f = s.fm[city];
+  const s = byId.get(cur), f = freq(s), w = where(s); if (!s) return;
   document.body.style.setProperty('--bg', s.bg); document.body.style.setProperty('--ink', s.ink);
-  $('freq').textContent = f ? mhz(f) + ' MHz' : s.land || 'Internetu';
+  $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
   $('fav').setAttribute('aria-pressed', favs.has(cur));
-  needle(f); $('needle').hidden = !f; $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
-  setName(s.name);
-  line();
+  needle(spot(s)); $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
+  setName(s.name); line();
   const cv = $('weave'), box = cv.parentElement; if (!box.clientWidth) return;
   const cell = box.clientWidth / 17 > 9 ? box.clientWidth / 34 : box.clientWidth / 17;
   const d = weave(cv, s.id, s.bg, s.ink, Math.round(box.clientWidth / cell / 17), box.clientHeight / cell);
@@ -141,60 +194,58 @@ function setName(name) {
     return o;
   }, []);
   const guess = (o) => Math.min(H / (o.length * 0.92 + 0.26), W / (Math.max(...o.map((w) => w.length)) * 0.46));
-  const out = [split(4), split(9), split(14), split(20), split(30)].reduce((a, b) => (guess(b) > guess(a) ? b : a));
-  el.replaceChildren(...out.map((w) => { const e = document.createElement('span'); e.textContent = w; return e; }));
-  el.setAttribute('aria-label', name);
+  const out = [4, 9, 14, 20, 40].map(split).reduce((a, b) => (guess(b) > guess(a) ? b : a));
+  el.replaceChildren(...out.map((w) => make('span', w))); el.setAttribute('aria-label', name);
   const els = [...el.children], wide = (e, w) => { e.style.fontStretch = w + '%'; return e.getBoundingClientRect().width; };
   let px = Math.min(H / (out.length * 0.92 + 0.26), W * 0.5); el.style.fontSize = px + 'px';
   const tight = Math.max(...els.map((e) => wide(e, 66)));
   if (tight > W) { px *= W / tight; el.style.fontSize = px - 0.5 + 'px'; }
   lines = els.map((e) => {
     const a = wide(e, 50), b = wide(e, 100), c = wide(e, 150);
-    const w = clamp((W >= c ? 150 : W >= b ? 100 + (50 * (W - b)) / (c - b) : 50 + (50 * (W - a)) / (b - a || 1)) - 0.6, 50, 150);
+    const w = clamp((W >= c ? 150 : W >= b ? 100 + (50 * (W - b)) / (c - b || 1) : 50 + (50 * (W - a)) / (b - a || 1)) - 0.6, 50, 150);
     e.style.fontStretch = w + '%'; return { e, w };
   });
 }
 function line() {
-  const s = byId.get(cur), g = songs[cur], p = $('line'); p.replaceChildren();
-  const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; p.append(e); return e; };
-  if (state === 'dead' && SNAP) { add('b', 'Peržiūroje garso nėra'); add('span', 'Tikroje svetainėje čia grotų radijas'); }
-  else if (state === 'dead') { add('b', 'Stotis dabar neatsako'); add('span', 'Pasirink kitą arba bandyk dar kartą'); }
-  else if (g) { add('b', g.title); add('span', g.artist); const a = add('a', 'Spotify'); a.href = spotify(g); a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', 'Ieškoti dainos „Spotify“'); }
-  else { add('b', s.about); if (state === 'load') add('span', 'Ieškau bangos'); }
+  const s = byId.get(cur), g = songs[cur], p = $('line'); if (!s) return; p.replaceChildren();
+  const add = (...a) => { const e = make(...a); p.append(e); return e; };
+  if (state === 'dead') { add('b', SNAP ? t.mute : t.dead); add('span', SNAP ? t.mute2 : t.dead2); }
+  else if (g) { add('b', g.title); add('span', g.artist); add('a', 'Spotify', { href: spotify(g), target: '_blank', rel: 'noopener' }).setAttribute('aria-label', t.spotify); }
+  else { add('b', about(s)); if (state === 'load') add('span', t.load); }
   $('skip').disabled = !others().length;
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: g?.title ?? s.name, artist: g?.artist ?? s.about, album: s.name });
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: g?.title ?? s.name, artist: g?.artist ?? about(s), album: s.name });
 }
 
 /* Controls */
-function toggle() { if (want && state !== 'dead') { want = false; sound.stop(); } else { want = true; sound.play(byId.get(cur)); } }
-function hop(by) { const ids = seen().length ? seen() : stations.map((s) => s.id), i = ids.indexOf(cur); pick(ids[i < 0 ? 0 : (i + by + ids.length) % ids.length]); }
-// Another song: stay in the chosen music type if it has one, otherwise look everywhere.
-function others() { const live = rows.filter((r) => songs[r.s.id] && r.s.id !== cur), near = live.filter(inKind); return (near.length ? near : live).map((r) => r.s.id); }
+function toggle() { if (want && state !== 'dead') { want = false; sound.stop(); } else { want = true; sound.play(byId.get(cur)); loadSongs(); } }
+function hop(by) { const l = [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : stations), i = l.findIndex((s) => s.id === cur); pick(l[i < 0 ? 0 : (i + by + l.length) % l.length].id); }
+// Another song: from the list on screen if it has one, otherwise from any station we know.
+function others() {
+  const live = (l) => l.filter((s) => songs[s.id] && s.id !== cur).map((s) => s.id), near = live(visible());
+  return near.length ? near : live(stations);
+}
 let passed = [];
-function skip() {
+$('skip').onclick = () => {
   let ids = others().filter((id) => !passed.includes(id)); if (!ids.length) { passed = []; ids = others(); }
   if (!ids.length) return;
   passed.push(cur); want = true; pick(ids[Math.floor(Math.random() * ids.length)]);
-}
-$('play').onclick = toggle; $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1); $('skip').onclick = skip;
+};
+$('play').onclick = toggle; $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
 $('fav').onclick = () => {
   favs.has(cur) ? favs.delete(cur) : favs.add(cur); keep.set('favs', [...favs]); remember();
-  $('fav').setAttribute('aria-pressed', favs.has(cur)); mine(); sift();
+  $('fav').setAttribute('aria-pressed', favs.has(cur));
+  if (kind === 'mine') { if (!favs.size) kind = 'all'; view(); } else document.querySelector('[data-kind=mine]').hidden = !favs.size;
 };
-function mine() { document.querySelector('[data-kind=mine]').hidden = !favs.size; if (!favs.size && kind === 'mine') kind = 'all'; }
-$('city').value = city;
-$('city').onchange = () => setCity($('city').value);
-function setCity(c) { city = $('city').value = c; keep.set('city', c); stops(); fill(); paint(); }
 $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value);
 $('vol').oninput = () => { sound.setVolume(+$('vol').value); keep.set('vol', +$('vol').value); };
 let nap = 0, napTimer;
 $('sleep').onclick = () => setNap({ 0: 15, 15: 30, 30: 60, 60: 0 }[nap]);
 function setNap(m) {
-  nap = m; clearTimeout(napTimer); $('sleep').lastElementChild.textContent = m ? m + ' min.' : '';
-  $('sleep').setAttribute('aria-label', m ? `Miego laikmatis: ${m} min.` : 'Miego laikmatis išjungtas');
-  if (m) napTimer = setTimeout(() => { if (want) toggle(); setNap(0); }, m * 60000);
+  nap = m; clearTimeout(napTimer); $('sleep').lastElementChild.textContent = m ? `${m} ${t.min}` : '';
+  $('sleep').title = m ? `${t.nap}: ${m} ${t.min}` : t.napOff; $('sleep').setAttribute('aria-label', $('sleep').title);
+  if (m) napTimer = setTimeout(() => { want = false; sound.stop(); setNap(0); }, m * 60000);
 }
-sound.onState((s) => { state = s; document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? 'Sustabdyti' : 'Klausyti'); line(); note(); });
+sound.onState((s) => { state = s; document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); });
 if ('mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['stop', toggle], ['nexttrack', () => hop(1)], ['previoustrack', () => hop(-1)]])
   try { navigator.mediaSession.setActionHandler(k, f); } catch {}
 addEventListener('keydown', (e) => {
@@ -205,45 +256,52 @@ addEventListener('keydown', (e) => {
   else if (/^[\p{L}\p{N}]$/u.test(e.key)) $('q').focus();
 });
 
-/* FM scale: a fixed ruler and a needle you can drag, as on an old set */
-const scale = $('scale'), run = scale.firstElementChild, pos = (f) => (f - 87) / 21.5;
-const onAir = () => stations.filter((s) => s.fm[city]).sort((a, b) => a.fm[city] - b.fm[city]);
-function stops() { $('stops').replaceChildren(...onAir().map((s) => { const i = document.createElement('i'); i.style.left = pos(s.fm[city]) * 100 + '%'; i.title = s.name; return i; })); }
-function needle(f) { if (f) { $('needle').style.left = pos(f) * 100 + '%'; scale.setAttribute('aria-valuenow', f); } }
-function along(by) { const l = onAir(), i = l.findIndex((s) => s.id === cur); pick(l[i < 0 ? 0 : clamp(i + by, 0, l.length - 1)].id); }
-let grip = false, near = null;
+/* The scale. In Lithuania it is the real FM band of the chosen city. Elsewhere frequencies are
+   mostly unknown, so it runs through the listed stations, most listened first. */
+const scale = $('scale'), track = scale.firstElementChild;
+const dial = () => (land === 'LT' ? stations.filter((s) => s.fm[city]).sort((a, b) => a.fm[city] - b.fm[city]) : list.slice(0, 60));
+const spot = (s) => { if (land === 'LT') return s.fm[city] ? (s.fm[city] - 87) / 21.5 : null; const l = dial(), i = l.indexOf(s); return i < 0 ? null : (i + 0.5) / l.length; };
+function stops() {
+  scale.classList.toggle('plain', land !== 'LT');
+  $('stops').replaceChildren(...dial().map((s) => { const i = make('i', '', { title: s.name }); i.style.left = spot(s) * 100 + '%'; return i; }));
+  if (cur) needle(spot(byId.get(cur)));
+}
+function needle(x) { $('needle').hidden = x === null; if (x !== null) { $('needle').style.left = x * 100 + '%'; scale.setAttribute('aria-valuenow', Math.round(x * 1000) / 10); } }
+function along(by) { const l = dial(), i = l.findIndex((s) => s.id === cur); if (l.length) pick(l[i < 0 ? 0 : clamp(i + by, 0, l.length - 1)].id); }
+let grip = false, near = null, before;
 function slide(e) {
-  const r = run.getBoundingClientRect(), f = clamp(87 + ((e.clientX - r.left) / r.width) * 21.5, 87.5, 108);
-  near = onAir().reduce((a, b) => (Math.abs(b.fm[city] - f) < Math.abs(a.fm[city] - f) ? b : a));
-  const off = clamp(Math.abs(near.fm[city] - f) / 0.5, 0, 1);
+  const l = dial(); if (!l.length) return;
+  const r = track.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0.02, 0.98);
+  near = l.reduce((a, b) => (Math.abs(spot(b) - x) < Math.abs(spot(a) - x) ? b : a));
+  const off = clamp(Math.abs(spot(near) - x) / 0.024, 0, 1);
   if (near.id !== cur) { cur = near.id; paint(); fill(); }
-  $('needle').hidden = false; needle(f); $('freq').textContent = mhz(f) + ' MHz';
-  for (const l of lines) l.e.style.fontStretch = l.w + (50 - l.w) * off + '%';
+  needle(x); if (land === 'LT') $('freq').textContent = mhz(87 + x * 21.5) + ' MHz';
+  for (const n of lines) n.e.style.fontStretch = n.w + (50 - n.w) * off + '%';
   sound.detune(Math.max(0.35, off));
 }
-let before;
-scale.onpointerdown = (e) => { grip = true; before = cur; scale.setPointerCapture(e.pointerId); scale.classList.add('grip'); slide(e); };
+scale.onpointerdown = (e) => { grip = true; near = null; before = cur; scale.setPointerCapture(e.pointerId); scale.classList.add('grip'); slide(e); };
 scale.onpointermove = (e) => grip && slide(e);
 scale.onpointerup = scale.onpointercancel = () => {
   if (!grip) return; grip = false; scale.classList.remove('grip');
-  const id = near.id; cur = before; if (id === before) { paint(); fill(); sound.detune(0); } else pick(id);
+  const id = near?.id ?? before; cur = before; if (id === before) { paint(); fill(); sound.detune(0); } else pick(id);
 };
 
 /* Songs playing now */
-const fresh = watcher();
+const fresh = watcher(), quiet = new Set();
 async function loadSongs() {
   if (SNAP) songs = JSON.parse(SNAP).songs;
   else {
     if (document.hidden && !want) return;
-    const jobs = stations.filter((s) => s.song === 'direct').map((s) => readIcy(s.streams[0]).then((raw) => ({ [s.id]: parseSong(raw, s.name) })));
-    const ids = stations.filter((s) => s.song === 'icy' || s.song === 'power').map((s) => s.id);
-    const s = byId.get(cur);
-    if (s?.land && want && !s.hls && s.quiet !== true) jobs.push(readIcy(s.streams[0]).then((raw) => ({ [s.id]: parseSong(raw, s.name) }), () => { s.quiet = true; return {}; }));
-    if (SONGS) for (let i = 0; i < ids.length; i += 30) jobs.push(fetch(`${SONGS}?ids=${ids.slice(i, i + 30)}`).then((r) => r.json()));
-    await Promise.all(jobs.map((j) => j.then((r) => { for (const id in r) songs[id] = fresh(id, r[id]); if (!grip) { fill(); line(); } }, () => {})));
+    const jobs = [], direct = (s) => readIcy(s.streams[0]).then((raw) => ({ [s.id]: parseSong(raw, s.name) }));
+    const s = byId.get(cur), abroad = [...new Set([...(s && want ? [s] : []), ...visible()])].filter((x) => x.cc !== undefined && !x.hls).slice(0, 12);
+    if (land === 'LT' || s?.cc === undefined || kind === 'mine') for (const x of stations) if (x.song === 'direct') jobs.push(direct(x));
+    if (SONGS) {
+      const ids = stations.filter((x) => x.song === 'icy' || x.song === 'power');
+      for (const part of [ids, abroad]) if (part.length) jobs.push(fetch(`${SONGS}?ids=${part.map((x) => x.id)}`).then((r) => r.json()));
+    } else if (s?.cc !== undefined && want && !s.hls && !quiet.has(s.id)) jobs.push(direct(s).catch(() => { quiet.add(s.id); return {}; }));
+    await Promise.all(jobs.map((j) => j.then((r) => { for (const id in r) songs[id] = fresh(id, r[id], byId.get(id)?.wary); if (!grip) { fill(); line(); } }, () => {})));
   }
-  if (grip) return;
-  fill(); line(); note(); if ($('q').value) sift();
+  if (!grip) { fill(); line(); note(); }
 }
 setInterval(loadSongs, 20000);
 document.addEventListener('visibilitychange', () => document.hidden || loadSongs());
@@ -252,34 +310,37 @@ let log = keep.get('log', []);
 function note() {
   const g = songs[cur];
   if (state === 'live' && g && !SNAP && !(log[0]?.title === g.title && log[0]?.artist === g.artist)) {
-    log = [{ ...g, on: byId.get(cur).name, at: Date.now() }, ...log].slice(0, 30); keep.set('log', log); history_();
+    log = [{ ...g, on: byId.get(cur).name, at: Date.now() }, ...log].slice(0, 30); keep.set('log', log); past();
   }
 }
-function history_() {
+function past() {
   $('heard').hidden = !log.length;
   $('log').replaceChildren(...log.map((g) => {
-    const li = document.createElement('li'), a = document.createElement('a'), t = document.createElement('span');
-    a.textContent = `${g.artist}, ${g.title}`; a.href = spotify(g); a.target = '_blank'; a.rel = 'noopener';
-    t.textContent = `${g.on} ${new Date(g.at).toLocaleTimeString('lt', { hour: '2-digit', minute: '2-digit' })}`;
-    li.append(a, t); return li;
+    const li = make('li');
+    li.append(make('a', `${g.artist}, ${g.title}`, { href: spotify(g), target: '_blank', rel: 'noopener' }), make('span', `${g.on} ${new Date(g.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}`));
+    return li;
   }));
 }
 
+/* Start */
+let newcomer = false; // first visit from abroad: begin on a station from there
 async function open(id) {
   if (!byId.has(id) && id.startsWith('w-')) { const s = await globe.one(id).catch(() => null); if (s) byId.set(id, s); }
-  if (byId.has(id) && id !== cur) pick(id);
+  if (!byId.has(id)) $('note').textContent = t.gone; else if (id !== cur) pick(id);
 }
 addEventListener('hashchange', () => open(location.hash.slice(1)));
 function begin() {
-  const h = location.hash.slice(1), last = keep.get('last', 'm1');
-  mine(); setNap(0); stops(); sift(); history_();
+  const h = location.hash.slice(1), last = keep.get('last'), region = new Intl.Locale(navigator.language || 'en').region;
+  city = keep.get('city', 'vilnius'); speak(); places(); setNap(0); past();
+  setPlace(keep.get('place', atHome ? city : region && region !== 'LT' ? region : 'world'));
+  newcomer = land !== 'LT' && !h && !last;
   pick(byId.has(h) ? h : byId.has(last) ? last : 'm1');
   if (h && !byId.has(h)) open(h);
   document.body.classList.add('ready'); loadSongs();
-  // Keep the page above an on-screen keyboard.
-  const vv = window.visualViewport;
-  vv?.addEventListener('resize', () => { document.body.style.height = vv.scale === 1 ? vv.height + 'px' : ''; scrollTo(0, 0); });
+  globe.countries().then(places, () => {});
   new ResizeObserver(() => paint()).observe($('face'));
+  const vv = window.visualViewport; // keep the page above an on-screen keyboard
+  vv?.addEventListener('resize', () => { document.body.style.height = vv.scale === 1 ? vv.height + 'px' : ''; scrollTo(0, 0); });
 }
 document.fonts.load('800 40px "Anybody Variable"', 'Žį').then(begin, begin);
 if (!SNAP && import.meta.env.PROD) navigator.serviceWorker?.register(import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'sw.js').catch(() => {});
