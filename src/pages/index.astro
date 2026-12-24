@@ -1,0 +1,64 @@
+---
+import '@fontsource-variable/anybody/wdth.css';
+import '../styles/site.css';
+import stations from '../data/stations.json';
+import kinds from '../data/kinds.json';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const preview = import.meta.env.PUBLIC_PREVIEW ?? '';
+const marks = Array.from({ length: 42 }, (_, i) => 87.5 + i / 2);
+const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
+---
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<title>Eteris radijas</title>
+<meta name="claude:search" content="A Lithuanian online radio player. A calm station list with search, music types and the song playing now sits beside one coloured poster for the tuned station, with a woven sash pattern and an FM scale whose needle can be dragged. Has favourites, a skip-song button, heard songs and a sleep timer. Radijas internetu, FM radio player.">
+<meta name="description" content="Lietuvos radijas vienoje vietoje. Matai, kas groja dabar, ir klausai vienu paspaudimu.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1f1ed">
+<link rel="icon" href={`${base}icon.svg`} type="image/svg+xml">
+</head>
+<body>
+<section id="face" aria-label="Pasirinkta stotis">
+  <div class="weave" aria-hidden="true"><canvas id="weave"></canvas></div>
+  <div class="body">
+    <div class="top">
+      <b id="freq"></b>
+      <select id="city" aria-label="Miestas, kurio FM dažnius rodyti"><option value="vilnius">Vilnius</option><option value="kaunas">Kaunas</option><option value="klaipeda">Klaipėda</option></select>
+      <button id="sleep" title="Miego laikmatis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3a8 8 0 1 0 7 11 7 7 0 0 1-7-11z"/></svg><span></span></button>
+      <button id="fav" aria-pressed="false" aria-label="Įsiminti stotį"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12V6l3-3h3l3 3 3-3h3l3 3v6z"/></svg></button>
+    </div>
+    <h1 id="name"></h1>
+    <p id="line" aria-live="polite"></p>
+    <div class="keys">
+      <button id="play" aria-label="Klausyti"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 3v18l14-9z"/><path class="stop" d="M5 5h14v14H5z"/></svg></button>
+      <button id="prev" aria-label="Ankstesnė stotis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 7 12l9 8z"/></svg></button>
+      <button id="next" aria-label="Kita stotis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 9 8-9 8z"/></svg></button>
+      <button id="skip" title="Peršoka į kitą stotį, kurioje dabar groja daina">Kita daina</button>
+      <label class="vol">Garsas <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+    </div>
+    <div id="scale" role="slider" tabindex="0" aria-label="FM skalė" aria-valuemin="87.5" aria-valuemax="108" aria-valuenow="103.1">
+      <div class="run">
+        {marks.map((f) => <i class={f % 1 ? '' : 'one'} style={`left:${x(f)}`}></i>)}
+        {[88, 92, 96, 100, 104, 108].map((f) => <span style={`left:${x(f)}`}>{f}</span>)}
+        <div id="stops"></div><div id="needle"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<main>
+  <header>
+    <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Stotis, daina ar stilius" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"></div>
+    <nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine" hidden>Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.name}</button>)}</nav>
+  </header>
+  <ul id="list">
+    {stations.map((s) => <li><a href={`#${s.id}`} data-id={s.id}><b>{s.name}</b><span>{s.about}</span><i></i></a></li>)}
+  </ul>
+  <p id="none" hidden>Nieko neradau. Pabandyk trumpesnį žodį.</p>
+  <section id="heard" hidden><h2>Ką girdėjai</h2><ol id="log"></ol></section>
+  <footer>{preview && <p><b>Peržiūra be garso.</b> Dainos užrašytos {JSON.parse(preview).at}.</p>}<p>Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja.</p></footer>
+</main>
+<script>import '../scripts/app.js';</script>
+</body>
+</html>

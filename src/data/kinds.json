@@ -1,0 +1,11 @@
+[
+ {"id": "lietuviska", "name": "Lietuviška", "ids": ["lietus", "geras"]},
+ {"id": "hitai", "name": "Hitai", "ids": ["m1", "rc", "power", "ehr", "laluna", "top", "vilnius", "geras"]},
+ {"id": "sokiai", "name": "Šokiai", "ids": ["zip", "dance", "power", "kasete", "opus"]},
+ {"id": "rokas", "name": "Rokas", "ids": ["rock", "radio3", "start"]},
+ {"id": "rami", "name": "Rami", "ids": ["relax", "easy", "neringa", "palanga", "senti"]},
+ {"id": "retro", "name": "Retro", "ids": ["gold", "plius", "pgold", "kasete", "senti"]},
+ {"id": "dziazas", "name": "Džiazas, klasika", "ids": ["jazz", "klasika"]},
+ {"id": "kitokia", "name": "Alternatyva", "ids": ["start", "opus"]},
+ {"id": "naujienos", "name": "Naujienos", "ids": ["lrt", "ziniu"]}
+]

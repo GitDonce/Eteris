@@ -1,0 +1,16 @@
+{
+  "name": "eteris",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "songs": "node worker/local.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
+    "astro": "^7.5.3",
+    "hls.js": "^1.7.5"
+  }
+}
