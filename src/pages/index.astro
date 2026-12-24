@@ -17,6 +17,8 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 <meta name="description" content="Lietuvos radijas vienoje vietoje. Matai, kas groja dabar, ir klausai vienu paspaudimu.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f1f1ed">
+<link rel="manifest" href={`${base}manifest.webmanifest`}>
+<link rel="apple-touch-icon" href={`${base}icon-192.png`}>
 <link rel="icon" href={`${base}icon.svg`} type="image/svg+xml">
 </head>
 <body>
@@ -49,14 +51,20 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 <main>
   <header>
     <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Ieškoti" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"><select id="city" aria-label="Miestas, kurio FM dažnius rodyti"><option value="vilnius">Vilnius</option><option value="kaunas">Kaunas</option><option value="klaipeda">Klaipėda</option></select></div>
-    <nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine" hidden>Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.name}</button>)}</nav>
+    <nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine" hidden>Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.name}</button>)}<button data-kind="world">Pasaulis</button></nav>
   </header>
   <ul id="list">
     {stations.map((s) => <li><a href={`#${s.id}`} data-id={s.id}><b>{s.name}</b><span>{s.about}</span><i></i></a></li>)}
   </ul>
+  <section id="world" hidden>
+    <div id="lands" role="group" aria-label="Šalys"></div>
+    <h2 id="world-h"></h2>
+    <ul id="far"></ul>
+    <p id="far-note" role="status"></p>
+  </section>
   <p id="none" hidden>Nieko neradau. Pabandyk trumpesnį žodį.</p>
   <section id="heard" hidden><h2>Ką girdėjai</h2><ol id="log"></ol></section>
-  <footer>{preview && <p><b>Peržiūra be garso.</b> Dainos užrašytos {JSON.parse(preview).at}.</p>}<p>Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja.</p></footer>
+  <footer>{preview && <p><b>Peržiūra be garso.</b> Dainos užrašytos {JSON.parse(preview).at}.</p>}<p>Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja. Pasaulio stočių sąrašas: <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a>.</p></footer>
 </main>
 <script>import '../scripts/app.js';</script>
 </body>

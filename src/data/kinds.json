@@ -1,5 +1,5 @@
 [
- {"id": "lietuviska", "name": "Lietuviška", "ids": ["lietus", "geras"]},
+ {"id": "lietuviska", "name": "Lietuviška", "ids": ["lietus", "lrt100", "geras"]},
  {"id": "hitai", "name": "Hitai", "ids": ["m1", "rc", "power", "ehr", "laluna", "top", "vilnius", "geras"]},
  {"id": "sokiai", "name": "Šokiai", "ids": ["zip", "dance", "power", "kasete", "opus"]},
  {"id": "rokas", "name": "Rokas", "ids": ["rock", "radio3", "start"]},

@@ -37,7 +37,7 @@ async function attempt(s, i, mine) {
   audio.onerror = fail;
   audio.onplaying = () => { if (mine === run) { done = true; clearTimeout(guard); noise(0); say('live'); } };
   audio.onwaiting = () => { if (mine === run) { say('load'); noise(0.5); } };
-  if (url.includes('.m3u8') && !audio.canPlayType('application/vnd.apple.mpegurl')) {
+  if ((s.hls || url.includes('.m3u8')) && !audio.canPlayType('application/vnd.apple.mpegurl')) {
     const { default: Hls } = await import('hls.js/light');
     if (mine !== run) return;
     hls = new Hls(); hls.on(Hls.Events.ERROR, (_, e) => e.fatal && fail());

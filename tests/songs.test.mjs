@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, streamTitle, parseSong, readIcy } from '../src/data/icy.js';
+import { decode, streamTitle, parseSong, readIcy, watcher } from '../src/data/icy.js';
 import stations from '../src/data/stations.json' with { type: 'json' };
 
 test('titles with apostrophes survive', () => {
@@ -30,10 +30,17 @@ test('station list is sound', () => {
   assert.equal(new Set(stations.map((s) => s.id)).size, stations.length);
   for (const s of stations) {
     assert.ok(s.streams.length && s.streams.every((u) => u.startsWith('https://')), s.id);
+    assert.ok(!s.streams.some((u) => /master\.m3u8/.test(u)), `${s.id} must not use LRT's studio video`);
     assert.ok(s.web || Object.keys(s.fm).length, s.id);
   }
   for (const c of ['vilnius', 'kaunas', 'klaipeda']) {
     const f = stations.map((s) => s.fm[c]).filter(Boolean);
     assert.equal(new Set(f).size, f.length, c);
   }
+});
+test('stuck song names are hidden', () => {
+  const f = watcher(600), a = { artist: 'A', title: '1' }, b = { artist: 'B', title: '2' };
+  assert.equal(f('x', a, false, 0), a); assert.equal(f('x', a, false, 500), a);
+  assert.equal(f('x', a, false, 700), null); assert.equal(f('x', b, false, 800), b);
+  assert.equal(f('zip', a, true, 0), null); assert.equal(f('zip', a, true, 100), null); assert.equal(f('zip', b, true, 200), b);
 });

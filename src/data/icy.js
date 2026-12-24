@@ -49,3 +49,16 @@ export async function readIcy(url, get = fetch) {
     return streamTitle(decode(buf.subarray(every + 1, every + 1 + len)));
   } finally { clearTimeout(timer); stop.abort(); }
 }
+
+// Some stations get stuck on one song name for hours. A name that has not changed for ten minutes
+// is hidden. A "wary" station, known to get stuck, shows a name only after it has been seen changing.
+export function watcher(limit = 10 * 60 * 1000) {
+  const seen = new Map();
+  return (id, song, wary = false, now = Date.now()) => {
+    if (!song) return null;
+    const key = song.artist + '|' + song.title, old = seen.get(id);
+    if (!old || old.key !== key) seen.set(id, { key, at: now, moved: !!old });
+    const s = seen.get(id);
+    return now - s.at > limit || (wary && !s.moved) ? null : song;
+  };
+}
