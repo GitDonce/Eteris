@@ -537,6 +537,12 @@ for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListene
   if ((k === 'pointerdown' || k === 'touchend') && e.target.closest?.('#tuner, button, a, select, label')) return;
   greet();
 });
+// After its own refresh button or key, Chrome forgets that this page was ever touched and holds the sound back.
+// When the page asks for the same refresh, it remembers. Ctrl+Shift+R and Ctrl+F5 stay with the browser.
+addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.repeat || e.shiftKey || e.altKey) return;
+  if ((e.key === 'F5' && !e.ctrlKey && !e.metaKey) || (e.code === 'KeyR' && e.ctrlKey !== e.metaKey)) { e.preventDefault(); location.reload(); }
+});
 // Installed as an app, browsers usually let the radio start by itself.
 let offer; $('app-in').lastElementChild.children[0].textContent = t.app; $('app-in').lastElementChild.children[1].textContent = t.app2;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; $('app-in').hidden = false; });
