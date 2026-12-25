@@ -230,3 +230,14 @@ nav button{min-width:32px}
 @media(max-width:560px) and (orientation:landscape){#skip{display:flex;min-width:40px;padding:0 6px}#skip svg{display:block}#skip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @container(max-width:460px){.far .keys{gap:0}.far .keys button{min-width:30px;padding-inline:4px}.far #play{width:52px}.far #skip{min-width:38px;padding:0 4px;margin-left:4px}.far #skip svg{width:22px;height:22px;margin:auto}.far .vol{margin-left:8px}.far #vol{min-width:0}}@media(max-width:300px),(max-width:600px) and (orientation:landscape){.far #skip{display:none!important}}@container(max-width:300px){.gates button{font-size:17px!important}}
 @container(min-width:560px) and (max-width:600px){#app:has(#cast:not([hidden])) #fav .long{display:none}}
+/* Moments (a trial): big words instead of a list, the cloth beside each has its own weave. The open one takes the poster's colour. */
+#moments h2{margin:0;padding:18px 18px 8px;font-size:17px;font-weight:700;color:var(--soft)}
+#moments :is(#doing,#going) button[data-moment]{display:flex;align-items:center;gap:16px;width:100%;min-height:62px;padding:0 18px;text-align:start;border-bottom:1px solid var(--hair)}
+#moments [data-moment]>b{font-size:28px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap}
+#moments [data-moment] i{flex:1;height:34px;min-width:0;background:currentColor;opacity:.16;-webkit-mask:var(--cloth) 0 0/auto 100%;mask:var(--cloth) 0 0/auto 100%;image-rendering:pixelated}
+#moments [data-moment]:hover i{opacity:.5}#moments [data-moment][aria-expanded=true]{background:var(--bg);color:var(--ink);border-color:var(--bg);position:sticky;top:var(--under,0);z-index:0}#moments [data-moment][aria-expanded=true] i{opacity:.9}
+#going{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 18px 18px}#moments #going button[data-moment]{border:2px solid var(--hair);min-height:50px;padding:0 14px}#going b{font-size:20px!important}#going i{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px}.acts:empty{display:none}.acts button{border:2px solid;padding:9px 14px;font-weight:700}
+#inside{border-bottom:5px solid var(--bg)}
+@media(min-width:900px){#moments h2,.acts{padding-inline:28px}#moments #doing button[data-moment]{padding-inline:28px;min-height:70px}#moments [data-moment]>b{font-size:34px}#going{padding-inline:28px}}
+#moments li{scroll-margin:calc(var(--under,90px) + 72px) 0 8px}#moments nav button[hidden]{display:none}

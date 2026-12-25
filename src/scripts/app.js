@@ -9,6 +9,7 @@ import { onNow } from '../data/shows.js';
 import * as moving from './show.js';
 import * as globe from './world.js';
 import { here, lang, t, tongues } from './words.js';
+import moments from '../data/moments.json';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
 import { played, visit } from './count.js';
@@ -52,7 +53,7 @@ function speak() {
   put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard);
   $('who').placeholder = t.name; say('who', t.name); put('favs-h', t.favs); put('favs-none', t.noFavs); put('top-h', t.top); put('local', t.local); put('wipe', t.wipe);
   for (const b of document.querySelectorAll('[data-period]')) b.textContent = b.dataset.period === 'week' ? t.week : t.ever;
-  const names = { all: t.all, mine: t.mine, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
+  const names = { do: t.tab, all: t.all, mine: t.mine, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
   for (const b of document.querySelectorAll('[data-kind]')) b.textContent = names[b.dataset.kind];
 }
 
@@ -84,6 +85,53 @@ function show(items) { list = learn(items); $('list').replaceChildren(...list.ma
 function showFar(items) { far = learn(items); $('far').replaceChildren(...far.map(row)); fill(); }
 // What was on screen when a station was chosen stays the run for previous and next.
 function choose(id) { spare = 0; lucky = false; queue = visible(); want = true; pick(id, true); }
+
+/* Moments: what somebody is doing, or where they would rather be. One tap plays, and the stations open right there.
+   A trial, only at ?moments. The stations are picked by hand in data/moments.json, the listener's own ones come first. */
+const trial = new URLSearchParams(location.search).has('moments');
+let moment = null; const kept = keep.get('moments', {});
+const saved = (m) => kept[m.id] ?? [];
+const inside = (id) => { const l = saved(moment); kept[moment.id] = l.includes(id) ? l.filter((x) => x !== id) : [...l, id]; keep.set('moments', kept); };
+// All of them are asked for ahead in two goes, so that a tap answers at once.
+const pools = {}, pool = (box) => (pools[box] ??= globe.some([...new Set(moments[box].flatMap((m) => m.stations.map((x) => x.id)))].filter((id) => id.startsWith('w-'))).catch((e) => { delete pools[box]; throw e; }));
+async function stationsOf(m) {
+  const own = (x) => !x.id.startsWith('w-'), known = new Map(m.stations.map((x) => [x.id, x])); // Lithuanian ones first only in Lithuania
+  const ids = [...new Set([...saved(m), ...[...m.stations].sort((a, b) => (home === 'LT' ? own(b) - own(a) : own(a) - own(b))).map((x) => x.id)])];
+  const got = learn((await pool(moments.do.includes(m) ? 'do' : 'go')).filter((s) => known.has(s.id)).map((s) => { const x = known.get(s.id); return { ...s, name: x.name, about: x[lang] ?? x.en ?? s.about, bare: false, ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }; })); // no bright poster in a dark bedroom
+  const has = new Map([...stations, ...got].map((s) => [s.id, s]));
+  return ids.map((id) => has.get(id) ?? (saved(m).includes(id) ? byId.get(id) : null)).filter(Boolean);
+}
+function drawMoments() {
+  $('do-h').textContent = t.moments; $('go-h').textContent = t.go;
+  for (const [box, all] of [['doing', moments.do], ['going', moments.go]]) $(box).replaceChildren(...all.map((m) => {
+    const b = make('button', '', { onclick: () => enter(m) }), cloth = document.createElement('canvas'), i = make('i');
+    band(cloth, m.id + 'x', 'transparent', '#000', 144); i.style.setProperty('--cloth', `url(${cloth.toDataURL()})`);
+    b.dataset.moment = m.id; b.append(make('b', m[lang] ?? m.en), i); const li = make('li'); li.append(b); return li;
+  }));
+}
+async function enter(m, quiet) {
+  const me = ++ticket, open = moment === m && !quiet; moment = open ? null : m; showMoment();
+  document.querySelector('main').scrollTop = 0; if (open) { show([]); return; }
+  try {
+    const got = await stationsOf(m); if (me !== ticket) return;
+    show(got); showMoment(); loadSongs(); if (quiet || !got.length) return;
+    const top = $('inside').previousElementSibling.offsetTop - document.querySelector('header').offsetHeight; document.querySelector('main').scrollTop = Math.max(0, top);
+    const last = keep.get('lastIn', {})[m.id]; spare = 4; lucky = false; queue = list; want = true;
+    pick((list.find((s) => s.id === (saved(m)[0] ?? last)) ?? list[0]).id, true);
+  } catch { if (me === ticket) retry($('note'), () => enter(m, quiet)); }
+}
+function showMoment() {
+  const box = $('inside'), on = kind === 'do' && !query(); $('moments').hidden = !on;
+  for (const b of document.querySelectorAll('[data-moment]')) b.setAttribute('aria-expanded', on && b.dataset.moment === moment?.id);
+  if (!on) { box.after($('list')); $('moments').after($('list')); return; }
+  const at = document.querySelector(`[data-moment="${moment?.id}"]`), row = at?.parentElement; box.hidden = !moment; if (!moment) { $('moments').append(box); return; }
+  (row.parentElement.id === 'doing' ? row : row.parentElement)[row.parentElement.id === 'doing' ? 'append' : 'after'](box);
+  const acts = make('div', '', { className: 'acts' }), act = (text, does) => acts.append(make('button', text, { onclick: does }));
+  if (moment.id === 'sleep') act(t.nap1, () => { setNap(60); });
+  if (moment.id === 'drive') act(t.car, () => drive(true));
+  if (cur && list.length && !list.some((s) => s.id === cur)) act(t.nowIn, () => { inside(cur); if (!favs.has(cur)) like(cur); remember(); enter(moment, true); });
+  box.replaceChildren(acts, $('list'));
+}
 const visible = () => [...new Set([...list, ...($('world').hidden ? [] : far), ...($('top').hidden ? [] : ranks)])];
 
 const ours = stations.map((s) => {
@@ -111,6 +159,7 @@ async function view() {
     b.setAttribute('aria-pressed', !q && id === kind);
   }
   const own = !q && kind === 'mine';
+  if (trial) showMoment();
   for (const id of ['me', 'top']) $(id).hidden = !own; $('heard').hidden = !own || !log.length;
   $('more').hidden = true; $('note').textContent = ''; $('world').hidden = true; page = 0;
   if (q) {
@@ -118,6 +167,7 @@ async function view() {
     show((land || home) === 'LT' || q.length < 3 ? searchHome(q) : []); seek(q); return;
   }
   if (kind === 'mine') { show([...favs].map((id) => byId.get(id))); profile(); loadSongs(); return; }
+  if (kind === 'do') { if (moment) enter(moment, true); else show([]); return; }
   const k = kinds.find((x) => x.id === kind);
   if (land === 'LT') { show(k ? k.ids.map((id) => byId.get(id)) : stations); return; }
   show([]); await turn(me, k);
@@ -177,7 +227,7 @@ function setPlace(v, auto) {
   if (was !== land || kind !== 'mine') { stops(); view(); }
   if (cur) paint();
 }
-$('place').onchange = () => { $('q').value = ''; if (kind === 'mine') kind = 'all'; setPlace($('place').value); };
+$('place').onchange = () => { $('q').value = ''; if (kind === 'mine' || kind === 'do') kind = 'all'; setPlace($('place').value); };
 function places(codes = []) {
   const now = $('place').value, all = [...new Set(['LT', here, now === 'world' ? '' : now, ...codes])].filter((c) => c && c !== globe.OTHER);
   all.sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
@@ -193,7 +243,8 @@ function pick(id, tap) {
   if (want && (!same || state === 'off' || state === 'dead')) sound.play(s, tap || car ? 0 : 250);
   else if (state === 'dead') state = 'off';
   if (!same && s.cc !== undefined) { remember(); if (want) globe.count(s); }
-  paint(); fill(); marks(); if (!same && document.activeElement !== $('scale')) say(s.name);
+  if (kind === 'do' && moment && list.includes(s)) keep.set('lastIn', { ...keep.get('lastIn', {}), [moment.id]: id });
+  paint(); fill(); marks(); if (trial && !same) showMoment(); if (!same && document.activeElement !== $('scale')) say(s.name);
   if (!tap || !same) reveal();
   if (s.cc !== undefined && want) loadSongs();
 }
@@ -202,7 +253,7 @@ function paint() {
   const s = byId.get(cur); if (!s) return; const f = freq(s);
   const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink);
   const city = s.cc === undefined && land === 'LT' ? CITIES[cityOf(s)] : '', w = (landOf(s) || globe.OTHER) === land ? '' : where(s);
-  $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
+  $('freq').textContent = [kind === 'do' && moment && list.includes(s) && (moment[lang] ?? moment.en), f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
   if (city) $('freq').append(make('span', ', ' + city, { className: 'long' }));
   liked(); fit();
   needle(spot(s)); $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
@@ -320,7 +371,7 @@ const music = (s) => kind === 'naujienos' || !(s.talk || newsy.has(s.id));
 let hand = [], handOf = '', dealing = '', lucky = false; // `hand` is drawn ahead, so a press answers at once
 const passed = new Set();
 async function deal() {
-  const of = land + '|' + kind; if (land === 'LT' || kind === 'mine' || query() || dealing === of || (handOf === of && hand.length > 3)) return;
+  const of = land + '|' + kind; if (land === 'LT' || kind === 'mine' || kind === 'do' || query() || dealing === of || (handOf === of && hand.length > 3)) return;
   dealing = of;
   try {
     const some = learn((await globe.deal(land, kinds.find((k) => k.id === kind))).filter((s) => music(s) && !passed.has(s.id)).slice(0, 12));
@@ -350,7 +401,7 @@ $('fav').onclick = () => like(cur);
 function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed', on); $('fav').lastElementChild.textContent = on ? t.kept : t.keepIt; }
 // In the favourites list an unliked station stays until you leave, so a slip is undone by tapping again.
 function like(id) {
-  const add = !favs.has(id); add ? favs.add(id) : favs.delete(id);
+  const add = !favs.has(id); if (kind === 'do' && moment && list.some((s) => s.id === id) && saved(moment).includes(id) !== add) inside(id); add ? favs.add(id) : favs.delete(id);
   keep.set('favs', [...favs]); remember(); liked();
   if (add && kind === 'mine' && !query() && !list.some((s) => s.id === id)) view(); else fill();
   $('favs-none').hidden = favs.size > 0 || list.length > 0;
@@ -697,11 +748,12 @@ async function open(id) {
   if (!byId.has(id) && id.startsWith('w-')) { const s = await globe.one(id).catch(() => null); if (s) byId.set(id, s); }
   if (!byId.has(id)) $('note').textContent = t.gone; else if (id !== cur) pick(id);
 }
+if (trial) { kind = 'do'; const b = document.querySelector('[data-kind=do]'); b.hidden = false; drawMoments(); for (const x of ['do', 'go']) pool(x).catch(() => {}); new ResizeObserver(([e]) => $('moments').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header')); }
 addEventListener('hashchange', () => open(location.hash.slice(1)));
 function begin() {
   const h = location.hash.slice(1), last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
   home = keep.get('homeland') ?? here; speak(); setPlace(keep.get('land') ?? (here || 'world'), true); places(); setNap(0); tuneTo({}, true); past();
-  newcomer = land !== 'LT' && !h && !last;
+  newcomer = !trial && land !== 'LT' && !h && !last;
   if (!newcomer) pick(known ?? 'm1');
   const wanted = h && !byId.has(h) ? open(h) : null;
   if (new URLSearchParams(location.search).has('car') || keep.get('car')) drive(true);
