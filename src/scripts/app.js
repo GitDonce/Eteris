@@ -889,13 +889,17 @@ moment = Object.values(moments).flat().find((m) => m.id === keep.get('moment')) 
 for (const x of Object.keys(moments)) pool(x).catch(() => {});
 new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header'));
 addEventListener('hashchange', () => open(location.hash.slice(1)));
+// There is one page, so the address keeps nothing but the station: anything after a question mark is read once and taken off.
+// Only ?tv stays, for a TV that does not say it is one, as it is needed after a refresh too.
+const extra = new URLSearchParams(location.search), byCar = extra.has('car');
+if (location.search) history.replaceState(null, '', location.pathname + (extra.has('tv') ? '?tv' : '') + location.hash);
 function begin() {
-  const h = location.hash.slice(1), last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
+  const asked = location.hash.slice(1), h = byId.has(asked) || /^w-[0-9a-f-]{36}$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
   home = keep.get('homeland') ?? here; speak(); setPlace(keep.get('land') ?? (here || 'world'), true); places(); setNap(0); tuneTo({}, true); past();
   newcomer = land !== 'LT' && !h && !last;
   if (!newcomer) pick(known ?? 'm1');
   const wanted = h && !byId.has(h) ? open(h) : null;
-  if (new URLSearchParams(location.search).has('car') || keep.get('car')) drive(true);
+  if (byCar || keep.get('car')) drive(true);
   else if (keep.get('car') === undefined) inCar().then((yes) => { if (yes && !car) drive(true, true); }); // leaving car mode by hand is remembered too
   if (wanted) wanted.finally(greet); else greet();
   // Stations remembered as Afghan before wrong labels were caught are looked up again.

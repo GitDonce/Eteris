@@ -1,0 +1,17 @@
+---
+// GitHub shows this for any address that does not exist. There is only one page, so it leads there. A station in the address is kept.
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<meta name="robots" content="noindex" />
+<title>Eteris</title>
+<script is:inline define:vars={{ base }}>location.replace(base + location.hash);</script>
+<noscript><meta http-equiv="refresh" content={`0;url=${base}`} /></noscript>
+<style>body{margin:0;background:#f1f1ed;color:#181815;font:700 20px sans-serif}a{display:block;padding:24px;color:inherit}@media(prefers-color-scheme:dark){body{background:#181815;color:#f1f1ed}}</style>
+</head>
+<body><noscript><a href={base}>Eteris</a></noscript></body>
+</html>
