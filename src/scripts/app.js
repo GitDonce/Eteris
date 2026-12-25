@@ -100,21 +100,24 @@ function choose(id) { spare = 0; lucky = false; queue = visible(); want = true; 
 
 /* Moments: what somebody is doing, or where they would rather be. One tap plays, and the menu stays where it is:
    the row only shows what is on. A second tap opens its stations on a page of their own, with one bar that leads back.
-   A trial, only at ?moments. The stations are picked by hand in data/moments.json. Favourites among them come first. */
+   A trial, only at ?moments. The stations are picked by hand in data/moments.json. Favourites among them come first.
+   The hidden gems are for finding something new: they begin with another one each day, and each tap goes on to the next. */
 const trial = new URLSearchParams(location.search).has('moments');
 let moment = null, pack = [], opened = false; // the one chosen, its stations, whether they are on show
 // All of them are asked for ahead in two goes, so that a tap answers at once.
 const pools = {}, pool = (box) => (pools[box] ??= globe.some([...new Set(moments[box].flatMap((m) => m.stations.map((x) => x.id)))].filter((id) => id.startsWith('w-'))).catch((e) => { delete pools[box]; throw e; }));
+const boxOf = (m) => Object.keys(moments).find((k) => moments[k].includes(m)), gems = (m) => boxOf(m) === 'dig';
+const spun = (l, n) => [...l.slice(n % l.length), ...l.slice(0, n % l.length)];
 async function stationsOf(m) {
   const own = (x) => !x.id.startsWith('w-'), known = new Map(m.stations.map((x) => [x.id, x])); // Lithuanian ones first only in Lithuania
-  const ids = [...m.stations].sort((a, b) => favs.has(b.id) - favs.has(a.id) || (home === 'LT' ? own(b) - own(a) : own(a) - own(b))).map((x) => x.id);
-  const got = learn((await pool(moments.do.includes(m) ? 'do' : 'go')).filter((s) => known.has(s.id)).map((s) => { const x = known.get(s.id); return { ...s, name: x.name, about: x[lang] ?? x.en ?? s.about, bare: false, ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }; })); // no bright poster in a dark bedroom
+  const ids = (gems(m) ? spun(m.stations, Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5)) : [...m.stations].sort((a, b) => favs.has(b.id) - favs.has(a.id) || (home === 'LT' ? own(b) - own(a) : own(a) - own(b)))).map((x) => x.id);
+  const got = learn((await pool(boxOf(m))).filter((s) => known.has(s.id)).map((s) => { const x = known.get(s.id); return { ...s, name: x.name, about: x[lang] ?? x.en ?? s.about, bare: false, ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }; })); // no bright poster in a dark bedroom
   const has = new Map([...stations, ...got].map((s) => [s.id, s]));
   return ids.map((id) => has.get(id)).filter(Boolean);
 }
 function drawMoments() {
-  $('do-h').textContent = t.moments; $('go-h').textContent = t.go;
-  for (const [box, all] of [['doing', moments.do], ['going', moments.go]]) $(box).replaceChildren(...all.map((m) => {
+  $('do-h').textContent = t.moments; $('dig-h').textContent = t.dig; $('go-h').textContent = t.go;
+  for (const [box, all] of [['doing', moments.do], ['digging', moments.dig], ['going', moments.go]]) $(box).replaceChildren(...all.map((m) => {
     const b = make('button', '', { onclick: () => enter(m) }), cloth = document.createElement('canvas'), i = make('i');
     band(cloth, m.id + 'x', 'transparent', '#000', 144); i.style.setProperty('--cloth', `url(${cloth.toDataURL()})`);
     b.dataset.moment = m.id; b.append(make('b', m[lang] ?? m.en), i, make('span')); const li = make('li'); li.append(b); return li;
@@ -130,8 +133,8 @@ async function enter(m, quiet) {
     moment = m; pack = got; keep.set('moment', m.id); $('note').textContent = '';
     if (!quiet && got.length) {
       const last = got.find((s) => s.id === keep.get('lastIn', {})[m.id]); spare = 4; lucky = false; queue = pack; want = true;
-      const first = got.find((s) => !alive.mute(s.id)) ?? got[0];
-      pick((last && !alive.mute(last.id) && favs.has(last.id) >= favs.has(first.id) ? last : first).id, true); // where it was left, unless only another one is a favourite
+      const line = gems(m) ? spun(got, got.indexOf(last) + 1) : got, first = line.find((s) => !alive.mute(s.id)) ?? line[0];
+      pick((!gems(m) && last && !alive.mute(last.id) && favs.has(last.id) >= favs.has(first.id) ? last : first).id, true); // where it was left, unless only another one is a favourite
     }
     if (opened) { show(pack); loadSongs(); } stops(); showMoment(); paint();
   } catch { if (me === ticket) retry($('note'), () => enter(m, quiet)); }
@@ -147,6 +150,7 @@ function showMoment() {
   const on = kind === 'do' && !query(), page = on && opened && moment, live = on && moment && inPack(cur) ? moment.id : '';
   $('moments').hidden = !on || page; $('inside').hidden = !page;
   for (const b of document.querySelectorAll('[data-moment]')) { const it = b.dataset.moment === live; b.setAttribute('aria-current', it); b.lastElementChild.textContent = it ? byId.get(cur).name : ''; }
+  $('list').classList.toggle('gems', page && gems(moment));
   showStyles(); if (!page) return;
   $('back').lastElementChild.textContent = moment[lang] ?? moment.en;
   const act = { sleep: [t.nap1, () => { setNap(60); }], drive: [t.car, () => drive(true)] }[moment.id];
@@ -864,7 +868,7 @@ async function open(id) {
   if (!byId.has(id) && id.startsWith('w-')) { const s = await globe.one(id).catch(() => null); if (s) byId.set(id, s); }
   if (!byId.has(id)) $('note').textContent = t.gone; else if (id !== cur) pick(id);
 }
-if (trial) { kind = 'do'; moment = [...moments.do, ...moments.go].find((m) => m.id === keep.get('moment')) ?? null; const b = document.querySelector('[data-kind=do]'); b.hidden = false; document.querySelector('[data-kind=styles]').hidden = false; drawMoments(); drawFamilies(); for (const x of ['do', 'go']) pool(x).catch(() => {}); new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header')); }
+if (trial) { kind = 'do'; moment = Object.values(moments).flat().find((m) => m.id === keep.get('moment')) ?? null; const b = document.querySelector('[data-kind=do]'); b.hidden = false; document.querySelector('[data-kind=styles]').hidden = false; drawMoments(); drawFamilies(); for (const x of Object.keys(moments)) pool(x).catch(() => {}); new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header')); }
 addEventListener('hashchange', () => open(location.hash.slice(1)));
 function begin() {
   const h = location.hash.slice(1), last = keep.get('last'), known = [h, last].find((id) => byId.has(id));

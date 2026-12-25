@@ -236,16 +236,18 @@ nav button{min-width:32px}
 #moments [data-moment]>b{font-size:26px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap;flex:none}
 #moments [data-moment] i{flex:1;height:30px;background:currentColor;opacity:.16;-webkit-mask:var(--cloth) 0 0/auto 100%;mask:var(--cloth) 0 0/auto 100%;image-rendering:pixelated}
 #moments [data-moment] span{display:none;flex:1;text-align:end;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#doing [data-moment]{border-bottom:1px solid var(--hair)}#moments [data-moment]:hover i{opacity:.5}
+:is(#doing,#digging) [data-moment]{border-bottom:1px solid var(--hair)}#moments [data-moment]:hover i{opacity:.5}
 #moments [data-moment][aria-current=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
-#doing [aria-current=true] i{display:none}#doing [aria-current=true] span{display:block}
+:is(#doing,#digging) [aria-current=true] i{display:none}:is(#doing,#digging) [aria-current=true] span{display:block}
 #moments [aria-current=true]::after{content:"";flex:none;width:11px;height:11px;border:solid;border-width:3px 3px 0 0;rotate:45deg;margin-inline:auto 3px}
 #going{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 18px 14px}
 #going [data-moment]{border:2px solid var(--hair);min-height:46px;padding:0 10px}#moments #going b{font-size:16px;font-stretch:76%}#going [data-moment]::after{width:8px!important;height:8px!important}#going i{display:none!important}
 #inside{position:sticky;top:var(--under,0);z-index:1;display:flex;align-items:center;gap:12px;background:var(--bg);color:var(--ink);padding-inline-end:18px}
-#back{display:flex;align-items:center;gap:8px;flex:1;min-height:52px;padding:0 12px;text-align:start}#back svg{margin:0;fill:none;stroke:currentColor;stroke-width:3.5}#back:focus-visible{outline-offset:-5px}#doing :focus-visible{outline-offset:-4px}#back b{font-size:24px;font-weight:850;font-stretch:112%;line-height:1.1}
+#back{display:flex;align-items:center;gap:8px;flex:1;min-height:52px;padding:0 12px;text-align:start}#back svg{margin:0;fill:none;stroke:currentColor;stroke-width:3.5}#back:focus-visible{outline-offset:-5px}:is(#doing,#digging) :focus-visible{outline-offset:-4px}#back b{font-size:24px;font-weight:850;font-stretch:112%;line-height:1.1}
 #act{border:2px solid;padding:7px 12px;font-weight:700;flex:none}
-@media(min-width:900px){#moments h2{padding-inline:28px}#doing [data-moment]{padding-inline:28px;min-height:66px}#doing [data-moment]>b{font-size:34px!important}#going{padding-inline:28px}#moments #going b{font-size:19px;font-stretch:100%}#back{padding-inline:20px}#inside{padding-inline-end:28px}}
+@media(min-width:900px){#moments h2{padding-inline:28px}:is(#doing,#digging) [data-moment]{padding-inline:28px;min-height:66px}:is(#doing,#digging) [data-moment]>b{font-size:34px!important}#going{padding-inline:28px}#moments #going b{font-size:19px;font-stretch:100%}#back{padding-inline:20px}#inside{padding-inline-end:28px}}
+/* A gem's line is the reason to try it, so it gets the whole width */
+#list.gems i{grid-area:1/2;align-self:start;line-height:24px}#list.gems span{grid-column:1/-1;white-space:normal}
 /* Genres in depth (a trial): the families as rows, then one family's styles as buttons above its stations */
 #families button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 14px;width:100%;padding:9px 18px 10px;text-align:start;border-bottom:1px solid var(--hair)}
 #families b{font-size:26px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap}#families span{grid-column:1/-1;color:var(--soft);font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

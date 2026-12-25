@@ -81,7 +81,10 @@ test('stations that refuse most countries come last, and none is among the Momen
   assert.deepEqual(l.map((s) => s.name), ['Techno Two', 'Techno One']);
   assert.ok(shy({ url: 'https://0nlineradio.radioho.st/90s' }) && !shy({ url: 'https://x.radiohost.de/a' }));
   const m = JSON.parse(readFileSync(new URL('../src/data/moments.json', import.meta.url)));
-  assert.ok([...m.do, ...m.go].every((x) => x.stations.length > 6 && !x.stations.some((s) => /^RM |Technolovers|^Epic /.test(s.name ?? ''))));
+  assert.ok(Object.values(m).flat().every((x) => x.stations.length > 6 && !x.stations.some((s) => /^RM |Technolovers|^Epic /.test(s.name ?? ''))));
+  for (const x of Object.values(m).flat()) assert.equal(new Set(x.stations.map((s) => s.id)).size, x.stations.length, x.id);
+  const loved = new Set([...m.do, ...m.go].flatMap((x) => x.stations.map((s) => s.id)));
+  for (const s of m.dig[0].stations) assert.ok((s.id === 'palanga' || (s.en && s.lt)) && !loved.has(s.id), s.name); // each gem says what it is, and is nowhere else
 });
 test('fine styles are told apart, and each has a name in both languages', async () => {
   const { suits, wants } = await import('../src/data/genres.js');
