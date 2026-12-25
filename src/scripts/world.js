@@ -1,6 +1,6 @@
 // Stations of the whole world, from the free Radio Browser list (radio-browser.info).
 import local from '../data/stations.json';
-import { EMPTY, describe, kindOf, mend, plays } from '../data/genres.js';
+import { EMPTY, describe, kindOf, mend, plays, talks } from '../data/genres.js';
 import { lang, t } from './words.js';
 
 const HOSTS = ['de1', 'fi1'];
@@ -41,7 +41,7 @@ export function tidy(r) {
   const about = describe(r);
   // Many names carry the station's frequency, such as "Radio ZET 107.5".
   const f = +(/(?:^|[^\d.,])(8[7-9]|9\d|10[0-8])[.,](\d)(?!\d)/.exec(raw)?.slice(1).join('.') ?? 0);
-  return { id: 'w-' + r.stationuuid, name, about: about ? about[0].toUpperCase() + about.slice(1) : t.radio, bare: !about, cc: r.countrycode || '', mhz: f >= 87.5 && f <= 108 ? f : 0, fm: {}, tags: [], bg, ink, streams: [url], hls: !!r.hls };
+  return { id: 'w-' + r.stationuuid, name, about: about ? about[0].toUpperCase() + about.slice(1) : t.radio, bare: !about, talk: talks(r), cc: r.countrycode || '', mhz: f >= 87.5 && f <= 108 ? f : 0, fm: {}, tags: [], bg, ink, streams: [url], hls: !!r.hls };
 }
 // Browsers refuse a server whose certificate is wrong. The list marks most of these; SHUT holds servers it missed.
 const SHUT = ['157.254.194.202'];
@@ -85,6 +85,14 @@ export async function browse(cc, kind, page = 0) {
   const lists = await Promise.all((kind?.tags ?? ['']).map((g) => get(`stations/search?${land}${g ? `tag=${encodeURIComponent(g)}&` : ''}${best(size, page * size)}`)));
   const all = lists.length > 1 ? lists.flat().sort((a, b) => b.clickcount - a.clickcount) : lists[0];
   return { list: clean(all.filter((r) => (!cc || r.countrycode === cc) && (!kind || plays(r, kind.id)))), more: lists.some((l) => l.length === size) };
+}
+// Random stations for the random button. Those hardly anyone opens are left out, as many of them no longer play.
+export async function deal(cc, kind) {
+  if (baked || cc === OTHER) return [];
+  const tag = kind?.tags?.length ? kind.tags[Math.floor(Math.random() * kind.tags.length)] : '';
+  const ask = (from) => load(`stations/search?${cc ? `countrycode=${cc}&` : ''}${tag ? `tag=${encodeURIComponent(tag)}&` : ''}hidebroken=true&is_https=true&order=random&limit=150&offset=${from}`);
+  let l = await ask(Math.floor(Math.random() * (cc || tag ? 200 : 5000))); if (l.length < 40) l = await ask(0);
+  return clean(l.filter((r) => r.clickcount > 2 && !r.hls && (!cc || r.countrycode === cc) && (!kind || plays(r, kind.id)))).sort(() => Math.random() - 0.5);
 }
 export async function search(q) {
   if (baked) { const land = landOf(q); return clean(Object.entries(baked).filter(([k]) => k.startsWith('stations')).flatMap(([, v]) => v)).filter((s) => s.cc === land || plain(s.name + s.about).includes(plain(q))); }

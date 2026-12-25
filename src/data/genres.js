@@ -44,6 +44,8 @@ export const seasonal = (r) => SEASON.test(r.name || '') || tagsOf(r).filter((t)
 // The type a typed word such as "rock" or "jazz" asks for.
 export const kindOf = (word) => { const k = Object.keys(G).filter((g) => G[g].test(word)); return k.length === 1 ? k[0] : null; };
 export const plays = (r, kind) => !seasonal(r) && (shares(r)[kind] ?? 0) >= LEAST[kind];
+// Mostly news and talk, so hardly any songs. "News, pop, rock" is not.
+export const talks = (r) => (shares(r).naujienos ?? 0) >= 0.5;
 // The tags worth showing: the ones that say what the station mostly is.
 export function describe(r) {
   const s = shares(r), rank = (t) => Math.max(0, ...kindsOf(t).map((k) => s[k] ?? 0)) || (SEASON.test(t) ? 0.4 : 0);

@@ -36,7 +36,7 @@ h1 span{display:block}
 #play{width:76px;background:var(--ink);color:var(--bg);margin-right:6px}#play svg{width:28px;height:28px}
 #play .stop,[data-sound=live] #play .go,[data-sound=load] #play .go{display:none}[data-sound=live] #play .stop,[data-sound=load] #play .stop{display:block}
 [data-sound=load] #play svg{animation:blink .7s steps(2) infinite}@keyframes blink{50%{opacity:.35}}
-#skip{border:2px solid;padding:0 12px;margin-left:auto;white-space:nowrap;line-height:1.1;text-align:start}#skip b,#skip small{display:block}#skip small{font-size:13px;font-stretch:76%}#skip:disabled{opacity:.45;cursor:default}
+#skip{display:flex;align-items:center;gap:10px;border:2px solid;padding:0 12px;margin-left:auto;white-space:nowrap;line-height:1.1;text-align:start}#skip b,#skip small{display:block}#skip small{font-size:13px;font-stretch:76%}#skip:disabled{opacity:.45;cursor:default}
 .vol{display:none;align-items:center;gap:10px;margin-left:18px}#vol{width:110px;height:44px;accent-color:var(--ink)}
 #scale{height:48px;margin-top:4px;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;flex:none}
 .run{position:relative;height:100%}
@@ -211,3 +211,5 @@ nav button{min-width:32px}
 @media(hover:hover){#seek :is(a,button):hover{background:var(--ink);color:var(--bg)}}#seek :is(a,button):is(:active,:focus-visible){background:var(--ink);color:var(--bg);outline-offset:-6px}
 @media(max-height:480px){#seek{width:min(420px,calc(100vw - 16px))}#seek div{display:grid;grid-template-columns:1fr 1fr}#seek h2{padding-block:8px}#seek :is(a,button){min-height:44px}}
 .tv #seek{width:min(420px,calc(100vw/var(--big,1) - 32px));margin:auto}
+/* The random station button: the dice only where there is room for it */
+#skip svg{display:none;width:26px;height:26px;flex:none}@container(min-width:600px){#skip svg{display:block}}

@@ -81,7 +81,7 @@ function fill() {
 function show(items) { list = learn(items); $('list').replaceChildren(...list.map(row)); fill(); roads(); if (land !== 'LT') stops(); }
 function showFar(items) { far = learn(items); $('far').replaceChildren(...far.map(row)); fill(); }
 // What was on screen when a station was chosen stays the run for previous and next.
-function choose(id) { spare = 0; queue = visible(); want = true; pick(id, true); }
+function choose(id) { spare = 0; lucky = false; queue = visible(); want = true; pick(id, true); }
 const visible = () => [...new Set([...list, ...($('world').hidden ? [] : far), ...($('top').hidden ? [] : ranks)])];
 
 const ours = stations.map((s) => {
@@ -273,7 +273,7 @@ function line() {
   else { add('b', show?.title ?? about(s)); const more = state === 'load' && !sound.lost ? t.load : device && state === 'live' ? t.castOn(device) : show && [show.host, t.till(clock(show.until))].filter(Boolean).join(', '); if (more) add('span', more); }
   if (state === 'off' && sound.blocked) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
   if (sound.lost && state === 'load') { p.replaceChildren(); add('b', t.lost); }
-  $('skip').disabled = !others().length; $('skip').hidden = land !== 'LT' && $('skip').disabled; // abroad most stations tell no song names
+  $('skip').disabled = !byId.size;
   if ('mediaSession' in navigator) {
     const m = { title: g?.title ?? s.name, artist: g?.artist ?? show?.title ?? about(s), album: s.name }, same = JSON.stringify(m); // car screens blink when told the same thing twice
     if (same !== told) { told = same; navigator.mediaSession.metadata = new MediaMetadata({ ...m, artwork: [{ src: cover(s), sizes: '512x512', type: 'image/png' }] }); }
@@ -313,17 +313,33 @@ if (!tv && !SNAP && cast.could()) {
 /* Controls */
 function toggle() { if (!cur) return; if (want && state !== 'dead') { want = false; hush(); sound.stop(true); } else { want = true; keep.set('quiet', false); sound.play(byId.get(cur)); loadSongs(); } }
 function hop(by) { const l = car && road.length ? road : [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : stations), i = l.findIndex((s) => s.id === cur); pick(l[i < 0 ? 0 : (i + by + l.length) % l.length].id); }
-// Another song: from the list on screen if it has one, otherwise from any station we know.
-function others() {
-  const live = (l) => l.filter((s) => songs[s.id] && s.id !== cur).map((s) => s.id), near = live(visible());
-  return near.length ? near : land === 'LT' ? live(stations) : [];
+/* The random button: a station of the country and the kind chosen, playing a song right now if one is known, not news. */
+const newsy = new Set(kinds.find((k) => k.id === 'naujienos').ids);
+const music = (s) => kind === 'naujienos' || !(s.talk || newsy.has(s.id));
+let hand = [], handOf = '', dealing = '', lucky = false; // `hand` is drawn ahead, so a press answers at once
+const passed = new Set();
+async function deal() {
+  const of = land + '|' + kind; if (land === 'LT' || kind === 'mine' || query() || dealing === of || (handOf === of && hand.length > 3)) return;
+  dealing = of;
+  try {
+    const some = learn((await globe.deal(land, kinds.find((k) => k.id === kind))).filter((s) => music(s) && !passed.has(s.id)).slice(0, 12));
+    if (some.length) await askSongs(some).catch(() => {});
+    if (of === land + '|' + kind) { const more = [...some.filter((s) => songs[s.id]), ...some.filter((s) => !songs[s.id])].map((s) => s.id); hand = handOf === of ? [...new Set([...hand, ...more])] : more; handOf = of; }
+  } catch {} finally { if (dealing === of) dealing = ''; }
 }
-let passed = [];
-$('skip').onclick = () => {
-  let ids = others().filter((id) => !passed.includes(id)); if (!ids.length) { passed = []; ids = others(); }
+function draw() {
+  const ready = !query() && handOf === land + '|' + kind ? hand : [], here = visible().length > 1 ? visible() : stations;
+  const some = (f) => here.filter((s) => s.id !== cur && f(s)).map((s) => s.id), fresh = (l) => l.filter((id) => !passed.has(id));
+  const next = ready.find((id) => id !== cur && songs[id] && !passed.has(id));
+  let ids = next ? [next] : [some((s) => songs[s.id] && music(s)), some(music), some(() => true)].map(fresh).find((l) => l.length);
+  if (!ids) { passed.clear(); ids = some(music); if (!ids.length) ids = some(() => true); }
   if (!ids.length) return;
-  passed.push(cur); want = true; pick(ids[Math.floor(Math.random() * ids.length)]);
-};
+  if (cur) passed.add(cur);
+  const id = ids[Math.floor(Math.random() * ids.length)]; hand = hand.filter((x) => x !== id);
+  want = true; pick(id); deal();
+}
+$('skip').onclick = () => { spare = 4; lucky = true; draw(); };
+$('skip').onpointerenter = $('skip').onfocus = deal;
 $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs send one press of OK twice
 // The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
 $('tuner').onclick = (e) => { if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
@@ -447,7 +463,8 @@ function changed(s) {
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
   tally(); state = s; allowed(); mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
   if (s === 'dead' && !SNAP && byId.has(cur)) say(`${byId.get(cur).name}. ${t.dead}`);
-  if (s === 'dead' && spare-- > 0) { const n = list[list.findIndex((x) => x.id === cur) + 1]; if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
+  if (s === 'dead' && lucky && spare-- > 0) setTimeout(() => { if (state === 'dead') draw(); });
+  else if (s === 'dead' && spare-- > 0) { const n = list[list.findIndex((x) => x.id === cur) + 1]; if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
 }
 // Buttons on a steering wheel, headset or keyboard. Most arrive through the media session, some car browsers send them as plain keys.
 let pressed = [];
@@ -523,21 +540,23 @@ function onScreen() {
   const box = document.querySelector('main').getBoundingClientRect();
   return [...document.querySelectorAll('main a[data-id]')].filter((a) => { const r = a.getBoundingClientRect(); return r.height && r.bottom > box.top && r.top < box.bottom; }).map((a) => byId.get(a.dataset.id));
 }
+const names = (part) => fetch(`${SONGS}?ids=${part.map((x) => x.id)}`).then((r) => { if (!r.ok) throw r.status; return r.json(); });
+async function askSongs(some) { const r = await names(some); for (const s of some) asked.set(s.id, Date.now()); for (const id in r) songs[id] = fresh(id, r[id]); }
 async function loadSongs() {
   if (SNAP) songs = JSON.parse(SNAP).songs;
   else {
     if (document.hidden && !want) return;
     loadShows();
     const jobs = [], s = byId.get(cur), now = Date.now(), direct = (x) => readIcy(x.streams[0]).then((raw) => ({ [x.id]: parseSong(raw, x.name) }));
-    if (land === 'LT' || s?.cc === undefined || kind === 'mine') for (const x of stations) if (x.song === 'direct') jobs.push(direct(x));
-    // The helper is free up to a daily number of questions: the station heard is asked about often, those on screen once a minute.
+    const late = (x) => now - (asked.get(x.id) ?? 0) > (x.id === cur && want ? 15000 : 55000);
+    if (land === 'LT' || s?.cc === undefined || kind === 'mine') for (const x of stations) if (x.song === 'direct' && late(x)) { asked.set(x.id, now); jobs.push(direct(x)); }
+    // The helper is free up to a daily number of questions: the station heard is asked about often, others once a minute and only if their rows may show a song.
     const told = (x) => x && (x.cc === undefined ? x.song === 'icy' || x.song === 'power' : !x.hls);
-    const due = (x) => told(x) && now - (asked.get(x.id) ?? 0) > (x.id === cur && want ? 15000 : 55000);
-    const ask = [...new Set([...(want ? [s] : []), ...(atHome() ? stations : []), ...onScreen()])].filter(due);
+    const ask = [...new Set([...(want ? [s] : []), ...(atHome() ? stations : []), ...onScreen().filter((x) => x.bare)])].filter((x) => told(x) && late(x));
     for (const x of ask) asked.set(x.id, now);
     const own = ask.filter((x) => x.cc === undefined), abroad = ask.filter((x) => x.cc !== undefined), parts = own.length ? [own] : [];
     for (let n = 0; n < abroad.length && n < 36; n += 12) parts.push(abroad.slice(n, n + 12));
-    for (const part of parts) jobs.push(fetch(`${SONGS}?ids=${part.map((x) => x.id)}`).then((r) => { if (!r.ok) throw r.status; return r.json(); })
+    for (const part of parts) jobs.push(names(part)
       .catch(() => { if (!part.includes(s) || !want || quiet.has(s.id)) return {}; return direct(s).catch(() => { quiet.add(s.id); return {}; }); }));
     await Promise.all(jobs.map((j) => j.then((r) => { for (const id in r) songs[id] = fresh(id, r[id], byId.get(id)?.wary); if (!grip) { fill(); line(); } }, () => {})));
   }
