@@ -101,7 +101,7 @@ function choose(id) { spare = 0; lucky = false; queue = visible(); want = true; 
 /* Moments: what somebody is doing, or where they would rather be. One tap plays, and the menu stays where it is:
    the row only shows what is on. A second tap opens its stations on a page of their own, with one bar that leads back.
    A trial, only at ?moments. The stations are picked by hand in data/moments.json. Favourites among them come first.
-   The hidden gems are for finding something new: they begin with another one each day, and each tap goes on to the next. */
+   The hidden gems are for finding something new: each tap plays one at random, never the same twice in a row, and the list begins with it. */
 const trial = new URLSearchParams(location.search).has('moments');
 let moment = null, pack = [], opened = false; // the one chosen, its stations, whether they are on show
 // All of them are asked for ahead in two goes, so that a tap answers at once.
@@ -110,13 +110,13 @@ const boxOf = (m) => Object.keys(moments).find((k) => moments[k].includes(m)), g
 const spun = (l, n) => [...l.slice(n % l.length), ...l.slice(0, n % l.length)];
 async function stationsOf(m) {
   const own = (x) => !x.id.startsWith('w-'), known = new Map(m.stations.map((x) => [x.id, x])); // Lithuanian ones first only in Lithuania
-  const ids = (gems(m) ? spun(m.stations, Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5)) : [...m.stations].sort((a, b) => favs.has(b.id) - favs.has(a.id) || (home === 'LT' ? own(b) - own(a) : own(a) - own(b)))).map((x) => x.id);
+  const ids = (gems(m) ? spun(m.stations, Math.max(0, m.stations.findIndex((x) => x.id === keep.get('lastIn', {})[m.id]))) : [...m.stations].sort((a, b) => favs.has(b.id) - favs.has(a.id) || (home === 'LT' ? own(b) - own(a) : own(a) - own(b)))).map((x) => x.id);
   const got = learn((await pool(boxOf(m))).filter((s) => known.has(s.id)).map((s) => { const x = known.get(s.id); return { ...s, name: x.name, about: x[lang] ?? x.en ?? s.about, bare: false, ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }; })); // no bright poster in a dark bedroom
   const has = new Map([...stations, ...got].map((s) => [s.id, s]));
   return ids.map((id) => has.get(id)).filter(Boolean);
 }
 function drawMoments() {
-  $('do-h').textContent = t.moments; $('dig-h').textContent = t.dig; $('go-h').textContent = t.go;
+  $('do-h').textContent = t.moments; $('go-h').textContent = t.go;
   for (const [box, all] of [['doing', moments.do], ['digging', moments.dig], ['going', moments.go]]) $(box).replaceChildren(...all.map((m) => {
     const b = make('button', '', { onclick: () => enter(m) }), cloth = document.createElement('canvas'), i = make('i');
     band(cloth, m.id + 'x', 'transparent', '#000', 144); i.style.setProperty('--cloth', `url(${cloth.toDataURL()})`);
@@ -128,12 +128,13 @@ async function enter(m, quiet) {
   if (!quiet && m === moment && inPack(cur) && want) { unfold(true); return; }
   const me = ++ticket;
   try {
-    const got = await stationsOf(m); if (me !== ticket) return;
+    let got = await stationsOf(m); if (me !== ticket) return;
+    if (gems(m) && !quiet && got.length > 1) { const rest = got.slice(got[0].id === keep.get('lastIn', {})[m.id] ? 1 : 0), good = rest.filter((s) => !alive.mute(s.id)), l = good.length ? good : rest; got = spun(got, got.indexOf(l[Math.floor(Math.random() * l.length)])); }
     if (quiet && moment === m && !got.some((s) => s.id === cur) && !opened) { pack = []; stops(); showMoment(); paint(); return; }
     moment = m; pack = got; keep.set('moment', m.id); $('note').textContent = '';
     if (!quiet && got.length) {
       const last = got.find((s) => s.id === keep.get('lastIn', {})[m.id]); spare = 4; lucky = false; queue = pack; want = true;
-      const line = gems(m) ? spun(got, got.indexOf(last) + 1) : got, first = line.find((s) => !alive.mute(s.id)) ?? line[0];
+      const first = got.find((s) => !alive.mute(s.id)) ?? got[0];
       pick((!gems(m) && last && !alive.mute(last.id) && favs.has(last.id) >= favs.has(first.id) ? last : first).id, true); // where it was left, unless only another one is a favourite
     }
     if (opened) { show(pack); loadSongs(); } stops(); showMoment(); paint();
