@@ -200,7 +200,7 @@ nav button{min-width:32px}
 #cast span{display:none;max-width:9em;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:650;white-space:nowrap}@container(min-width:800px){#cast span:not(:empty){display:block;font-size:18px}}
 .car #cast,.tv #cast{display:none!important}@container(max-width:360px){#cast:not([hidden])~#fav{min-width:40px}#sleep:has(~#cast:not([hidden])) span{display:none}}
 /* The phone's own volume buttons do not reach the device, so its volume takes the place of the other-song button. */
-.far #skip{display:none}.far .vol{display:flex}
+@container(max-width:760px){.far #skip{min-width:44px;padding:0 8px;margin-left:8px}.far #skip svg{display:block}.far #skip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}.far .vol{display:flex}
 @container(max-width:660px){.far .vol{flex:1;min-width:0;margin-left:8px}.far .vol span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:340px) and (orientation:portrait),(min-width:561px) and (max-width:600px) and (orientation:landscape){.keys{gap:0}#play{width:60px}#skip{padding:0 6px;font-size:15px;font-stretch:78%}#skip small{font-size:12px}}
 @media(max-width:300px){.keys button{min-width:32px}#play{width:52px}}
@@ -225,3 +225,8 @@ nav button{min-width:32px}
 #wide{display:none}@container(min-width:420px){#wide{display:block}}.car #wide,.car #full{display:none!important}
 @media(prefers-reduced-motion:reduce){#show canvas{animation:go 90s steps(12) infinite running!important}#show>div{animation-timing-function:steps(6)}#show>div>div{animation-timing-function:steps(4)}}
 #night .sun,#night[aria-pressed=true] .moon{display:none}#night[aria-pressed=true] .sun{display:inline}
+/* Random station in the car: a big button above the list. On the smallest screens the dice alone */
+.gates #dice{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--text);border:2px solid var(--hair);background:var(--field)}#dice svg{width:36px;height:36px;flex:none;margin:0}
+#drive{container-type:inline-size}@container(max-width:660px){.gates:has([data-road]:not([hidden])) #dice{flex:0 0 76px}.gates:has([data-road]:not([hidden])) #dice span{display:none}}@container(max-width:440px){.gates{gap:8px;padding-inline:10px}.gates button{font-size:21px;padding:0 2px}.gates #leave,.gates:has([data-road]:not([hidden])) #dice{flex-basis:58px}}
+@media(max-width:560px) and (orientation:landscape){#skip{display:flex;min-width:40px;padding:0 6px}#skip svg{display:block}#skip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@container(max-width:460px){.far .keys{gap:0}.far .keys button{min-width:30px;padding-inline:4px}.far #play{width:52px}.far #skip{min-width:38px;padding:0 4px;margin-left:4px}.far #skip svg{width:22px;height:22px;margin:auto}.far .vol{margin-left:8px}.far #vol{min-width:0}}@media(max-width:300px),(max-width:600px) and (orientation:landscape){.far #skip{display:none!important}}@container(max-width:300px){.gates button{font-size:17px!important}}

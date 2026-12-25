@@ -328,7 +328,8 @@ async function deal() {
   } catch {} finally { if (dealing === of) dealing = ''; }
 }
 function draw() {
-  const ready = !query() && handOf === land + '|' + kind ? hand : [], here = visible().length > 1 ? visible() : stations;
+  const own = car && way === 'mine' && road.length > 1; // in the car, whichever list is open there
+  const ready = !own && !query() && handOf === land + '|' + kind ? hand : [], here = own ? road : visible().length > 1 ? visible() : stations;
   const some = (f) => here.filter((s) => s.id !== cur && f(s)).map((s) => s.id), fresh = (l) => l.filter((id) => !passed.has(id));
   const next = ready.find((id) => id !== cur && songs[id] && !passed.has(id));
   let ids = next ? [next] : [some((s) => songs[s.id] && music(s)), some(music), some(() => true)].map(fresh).find((l) => l.length);
@@ -338,8 +339,8 @@ function draw() {
   const id = ids[Math.floor(Math.random() * ids.length)]; hand = hand.filter((x) => x !== id);
   want = true; pick(id); deal();
 }
-$('skip').onclick = () => { spare = 4; lucky = true; draw(); };
-$('skip').onpointerenter = $('skip').onfocus = deal;
+for (const b of [$('skip'), $('dice')]) { b.onclick = () => { spare = 4; lucky = true; draw(); }; b.onpointerenter = b.onfocus = deal; }
+$('dice').lastElementChild.textContent = t.skip1; $('dice').setAttribute('aria-label', `${t.skip1} ${t.skip2}`);
 $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs send one press of OK twice
 // The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
 $('tuner').onclick = (e) => { if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
