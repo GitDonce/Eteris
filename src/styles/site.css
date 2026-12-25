@@ -230,14 +230,38 @@ nav button{min-width:32px}
 @media(max-width:560px) and (orientation:landscape){#skip{display:flex;min-width:40px;padding:0 6px}#skip svg{display:block}#skip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @container(max-width:460px){.far .keys{gap:0}.far .keys button{min-width:30px;padding-inline:4px}.far #play{width:52px}.far #skip{min-width:38px;padding:0 4px;margin-left:4px}.far #skip svg{width:22px;height:22px;margin:auto}.far .vol{margin-left:8px}.far #vol{min-width:0}}@media(max-width:300px),(max-width:600px) and (orientation:landscape){.far #skip{display:none!important}}@container(max-width:300px){.gates button{font-size:17px!important}}
 @container(min-width:560px) and (max-width:600px){#app:has(#cast:not([hidden])) #fav .long{display:none}}
-/* Moments (a trial): big words instead of a list, the cloth beside each has its own weave. The open one takes the poster's colour. */
-#moments h2{margin:0;padding:18px 18px 8px;font-size:17px;font-weight:700;color:var(--soft)}
-#moments :is(#doing,#going) button[data-moment]{display:flex;align-items:center;gap:16px;width:100%;min-height:62px;padding:0 18px;text-align:start;border-bottom:1px solid var(--hair)}
-#moments [data-moment]>b{font-size:28px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap}
-#moments [data-moment] i{flex:1;height:34px;min-width:0;background:currentColor;opacity:.16;-webkit-mask:var(--cloth) 0 0/auto 100%;mask:var(--cloth) 0 0/auto 100%;image-rendering:pixelated}
-#moments [data-moment]:hover i{opacity:.5}#moments [data-moment][aria-expanded=true]{background:var(--bg);color:var(--ink);border-color:var(--bg);position:sticky;top:var(--under,0);z-index:0}#moments [data-moment][aria-expanded=true] i{opacity:.9}
-#going{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 18px 18px}#moments #going button[data-moment]{border:2px solid var(--hair);min-height:50px;padding:0 14px}#going b{font-size:20px!important}#going i{display:none}
-.acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px}.acts:empty{display:none}.acts button{border:2px solid;padding:9px 14px;font-weight:700}
-#inside{border-bottom:5px solid var(--bg)}
-@media(min-width:900px){#moments h2,.acts{padding-inline:28px}#moments #doing button[data-moment]{padding-inline:28px;min-height:70px}#moments [data-moment]>b{font-size:34px}#going{padding-inline:28px}}
-#moments li{scroll-margin:calc(var(--under,90px) + 72px) 0 8px}#moments nav button[hidden]{display:none}
+/* Moments (a trial): big words instead of a list, the cloth beside each has its own weave. The one that is on takes the poster's colour and says what plays. */
+#moments h2{margin:0;padding:14px 18px 6px;font-size:17px;font-weight:700;color:var(--soft)}
+#moments [data-moment]{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 18px;text-align:start}
+#moments [data-moment]>b{font-size:26px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap;flex:none}
+#moments [data-moment] i{flex:1;height:30px;background:currentColor;opacity:.16;-webkit-mask:var(--cloth) 0 0/auto 100%;mask:var(--cloth) 0 0/auto 100%;image-rendering:pixelated}
+#moments [data-moment] span{display:none;flex:1;text-align:end;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#doing [data-moment]{border-bottom:1px solid var(--hair)}#moments [data-moment]:hover i{opacity:.5}
+#moments [data-moment][aria-current=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
+#doing [aria-current=true] i{display:none}#doing [aria-current=true] span{display:block}
+#moments [aria-current=true]::after{content:"";flex:none;width:11px;height:11px;border:solid;border-width:3px 3px 0 0;rotate:45deg;margin-inline:auto 3px}
+#going{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 18px 14px}
+#going [data-moment]{border:2px solid var(--hair);min-height:46px;padding:0 10px}#moments #going b{font-size:16px;font-stretch:76%}#going [data-moment]::after{width:8px!important;height:8px!important}#going i{display:none!important}
+#to{display:block;margin:0 18px 18px;font-weight:700;text-align:start;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+#inside{position:sticky;top:var(--under,0);z-index:1;display:flex;align-items:center;gap:12px;background:var(--bg);color:var(--ink);padding-inline-end:18px}
+#back{display:flex;align-items:center;gap:8px;flex:1;min-height:52px;padding:0 12px;text-align:start}#back svg{margin:0;fill:none;stroke:currentColor;stroke-width:3.5}#back:focus-visible{outline-offset:-5px}#doing :focus-visible{outline-offset:-4px}#back b{font-size:24px;font-weight:850;font-stretch:112%;line-height:1.1}
+#act{border:2px solid;padding:7px 12px;font-weight:700;flex:none}
+@media(min-width:900px){#moments h2{padding-inline:28px}#doing [data-moment]{padding-inline:28px;min-height:66px}#doing [data-moment]>b{font-size:34px!important}#going{padding-inline:28px}#moments #going b{font-size:19px;font-stretch:100%}#to{margin-inline:28px}#back{padding-inline:20px}#inside{padding-inline-end:28px}}
+/* One bar instead of the poster, on phones (a trial) */
+#fold{display:none}
+@media(max-width:599px) and (orientation:portrait){
+ #app.trial:not(.slim,.car) #fold{display:block;position:absolute;z-index:1;top:0;left:0;right:var(--sash);height:26px}#fold svg{width:28px;height:18px;fill:none;stroke:currentColor;stroke-width:3}
+ #app.trial:not(.slim,.car) .body{padding-top:22px}
+ #app.slim:not(.car,:has(#q:focus)){grid-template-rows:minmax(0,1fr) calc(78px + env(safe-area-inset-bottom,0px))}
+ #app.slim:not(.car,:has(#q:focus)) #tuner{--sash:34px}
+ #app.slim:not(.car,:has(#q:focus)) :is(.top,#scale,#prev,.vol,#line .seek,#fold){display:none}
+ #app.slim:not(.car,:has(#q:focus)) #skip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #app.slim:not(.car,:has(#q:focus)) .body{display:grid;grid-template:minmax(0,1fr) auto/auto minmax(0,1fr) auto auto;column-gap:4px;align-items:center;padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px)) 10px}
+ #app.slim:not(.car,:has(#q:focus)) .keys{display:contents}
+ #app.slim:not(.car,:has(#q:focus)) .keys button{grid-row:1/3;margin:0;height:54px;min-width:44px;padding:0;border:0}
+ #app.slim:not(.car,:has(#q:focus)) #play{width:58px;grid-column:1}#app.slim:not(.car,:has(#q:focus)) #next{grid-column:3}#app.slim:not(.car,:has(#q:focus)) #skip{grid-column:4;margin:0}#app.slim:not(.car) #skip svg{display:block;margin:auto}
+ #app.slim:not(.car,:has(#q:focus)) h1{grid-area:1/2;height:100%;min-height:0;margin-inline:10px 4px;width:auto;align-self:stretch}
+ #app.slim:not(.car,:has(#q:focus)) #line{grid-area:2/2;display:block;height:1.3em;margin-inline:10px 4px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #app.slim:not(.car,:has(#q:focus)) #line>*{display:inline}#app.slim:not(.car,:has(#q:focus)) #line>:nth-child(2)::before{content:"\00a0\00a0"}
+}
+@media(max-width:345px){#moments #going b{font-stretch:62%;font-size:15px}#moments #going [data-moment]{padding:0 7px}#going [aria-current=true]::after{display:none}#act{font-size:14px;font-stretch:74%;padding-inline:8px}#back b{font-size:21px;font-stretch:90%}#inside{padding-inline-end:10px;gap:4px}}

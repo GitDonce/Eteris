@@ -35,6 +35,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 <body>
 <div id="app">
 <section id="tuner" aria-label="Pasirinkta stotis">
+  <button id="fold" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
   <div class="weave" aria-hidden="true"><canvas id="weave"></canvas></div>
   <div class="body">
     <div class="top">
@@ -74,7 +75,8 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
     <p id="sum"></p>
     <h2 id="favs-h"></h2><p id="favs-none"></p>
   </section>
-  <section id="moments" hidden><h2 id="do-h"></h2><ul id="doing"></ul><h2 id="go-h"></h2><ul id="going"></ul><div id="inside" hidden></div></section>
+  <section id="moments" hidden><h2 id="do-h"></h2><ul id="doing"></ul><h2 id="go-h"></h2><ul id="going"></ul><button id="to"></button></section>
+  <div id="inside" hidden><button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5"/></svg><b></b></button><button id="act"></button></div>
   <ul id="list">
     {stations.map((s) => <li><a href={`#${s.id}`} data-id={s.id}><b>{s.name}</b><span>{s.about}</span><i></i></a></li>)}
   </ul>

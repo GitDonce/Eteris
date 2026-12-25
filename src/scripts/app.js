@@ -87,10 +87,12 @@ function showFar(items) { far = learn(items); $('far').replaceChildren(...far.ma
 // What was on screen when a station was chosen stays the run for previous and next.
 function choose(id) { spare = 0; lucky = false; queue = visible(); want = true; pick(id, true); }
 
-/* Moments: what somebody is doing, or where they would rather be. One tap plays, and the stations open right there.
+/* Moments: what somebody is doing, or where they would rather be. One tap plays, and the menu stays where it is:
+   the row only shows what is on. A second tap opens its stations on a page of their own, with one bar that leads back.
    A trial, only at ?moments. The stations are picked by hand in data/moments.json, the listener's own ones come first. */
 const trial = new URLSearchParams(location.search).has('moments');
-let moment = null; const kept = keep.get('moments', {});
+let moment = null, pack = [], opened = false, adding = false; // the one chosen, its stations, whether they are on show
+const kept = keep.get('moments', {});
 const saved = (m) => kept[m.id] ?? [];
 const inside = (id) => { const l = saved(moment); kept[moment.id] = l.includes(id) ? l.filter((x) => x !== id) : [...l, id]; keep.set('moments', kept); };
 // All of them are asked for ahead in two goes, so that a tap answers at once.
@@ -107,33 +109,44 @@ function drawMoments() {
   for (const [box, all] of [['doing', moments.do], ['going', moments.go]]) $(box).replaceChildren(...all.map((m) => {
     const b = make('button', '', { onclick: () => enter(m) }), cloth = document.createElement('canvas'), i = make('i');
     band(cloth, m.id + 'x', 'transparent', '#000', 144); i.style.setProperty('--cloth', `url(${cloth.toDataURL()})`);
-    b.dataset.moment = m.id; b.append(make('b', m[lang] ?? m.en), i); const li = make('li'); li.append(b); return li;
+    b.dataset.moment = m.id; b.append(make('b', m[lang] ?? m.en), i, make('span')); const li = make('li'); li.append(b); return li;
   }));
 }
+const inPack = (id) => kind === 'do' && !query() && pack.some((s) => s.id === id);
 async function enter(m, quiet) {
-  const me = ++ticket, open = moment === m && !quiet; moment = open ? null : m; showMoment();
-  document.querySelector('main').scrollTop = 0; if (open) { show([]); return; }
+  if (adding) { adding = false; moment = m; if (!saved(m).includes(cur)) inside(cur); if (!favs.has(cur)) { favs.add(cur); keep.set('favs', [...favs]); liked(); } remember(); keep.set('moment', m.id); quiet = true; }
+  else if (!quiet && m === moment && inPack(cur) && want) { unfold(true); return; }
+  const me = ++ticket;
   try {
     const got = await stationsOf(m); if (me !== ticket) return;
-    show(got); showMoment(); loadSongs(); if (quiet || !got.length) return;
-    const top = $('inside').previousElementSibling.offsetTop - document.querySelector('header').offsetHeight; document.querySelector('main').scrollTop = Math.max(0, top);
-    const last = keep.get('lastIn', {})[m.id]; spare = 4; lucky = false; queue = list; want = true;
-    pick((list.find((s) => s.id === (saved(m)[0] ?? last)) ?? list[0]).id, true);
+    if (quiet && moment === m && !got.some((s) => s.id === cur) && !opened) { pack = []; showMoment(); return; }
+    moment = m; pack = got; keep.set('moment', m.id); $('note').textContent = '';
+    if (!quiet && got.length) {
+      const last = keep.get('lastIn', {})[m.id]; spare = 4; lucky = false; queue = pack; want = true;
+      pick((got.find((s) => s.id === (saved(m)[0] ?? last)) ?? got[0]).id, true);
+    }
+    if (opened) { show(pack); loadSongs(); } showMoment(); paint();
   } catch { if (me === ticket) retry($('note'), () => enter(m, quiet)); }
 }
-function showMoment() {
-  const box = $('inside'), on = kind === 'do' && !query(); $('moments').hidden = !on;
-  for (const b of document.querySelectorAll('[data-moment]')) b.setAttribute('aria-expanded', on && b.dataset.moment === moment?.id);
-  if (!on) { box.after($('list')); $('moments').after($('list')); return; }
-  const at = document.querySelector(`[data-moment="${moment?.id}"]`), row = at?.parentElement; box.hidden = !moment; if (!moment) { $('moments').append(box); return; }
-  (row.parentElement.id === 'doing' ? row : row.parentElement)[row.parentElement.id === 'doing' ? 'append' : 'after'](box);
-  const acts = make('div', '', { className: 'acts' }), act = (text, does) => acts.append(make('button', text, { onclick: does }));
-  if (moment.id === 'sleep') act(t.nap1, () => { setNap(60); });
-  if (moment.id === 'drive') act(t.car, () => drive(true));
-  if (cur && list.length && !list.some((s) => s.id === cur)) act(t.nowIn, () => { inside(cur); if (!favs.has(cur)) like(cur); remember(); enter(moment, true); });
-  box.replaceChildren(acts, $('list'));
+let menuAt = 0;
+function unfold(yes) {
+  const box = document.querySelector('main'); if (yes) menuAt = box.scrollTop;
+  opened = yes; show(yes ? pack : []); if (yes) loadSongs(); showMoment(); box.scrollTop = yes ? 0 : menuAt;
+  (yes ? $('back') : document.querySelector(`[data-moment="${moment.id}"]`)).focus({ preventScroll: true });
 }
-const visible = () => [...new Set([...list, ...($('world').hidden ? [] : far), ...($('top').hidden ? [] : ranks)])];
+$('back').onclick = () => unfold(false);
+function showMoment() {
+  const on = kind === 'do' && !query(), page = on && opened && moment, live = on && moment && inPack(cur) ? moment.id : '';
+  $('moments').hidden = !on || page; $('inside').hidden = !page; $('to').hidden = !on || page || !cur || !!live; $('to').setAttribute('aria-pressed', adding);
+  $('do-h').textContent = adding ? t.where(byId.get(cur)?.name) : t.moments; $('to').textContent = adding ? t.cancel : t.addTo(byId.get(cur)?.name);
+  for (const b of document.querySelectorAll('[data-moment]')) { const it = b.dataset.moment === live; b.setAttribute('aria-current', it); b.lastElementChild.textContent = it ? byId.get(cur).name : ''; }
+  if (!page) return;
+  $('back').lastElementChild.textContent = moment[lang] ?? moment.en;
+  const act = { sleep: [t.nap1, () => { setNap(60); }], drive: [t.car, () => drive(true)] }[moment.id];
+  $('act').hidden = !act; if (act) { $('act').textContent = act[0]; $('act').onclick = act[1]; }
+}
+$('to').onclick = () => { adding = !adding; showMoment(); if (adding) document.querySelector('main').scrollTop = 0; };
+const visible = () => (kind === 'do' && !opened && !query() ? pack : [...new Set([...list, ...($('world').hidden ? [] : far), ...($('top').hidden ? [] : ranks)])]);
 
 const ours = stations.map((s) => {
   const k = kinds.filter((x) => x.ids.includes(s.id));
@@ -168,7 +181,7 @@ async function view() {
     show((land || home) === 'LT' || q.length < 3 ? searchHome(q) : []); seek(q); return;
   }
   if (kind === 'mine') { show([...favs].map((id) => byId.get(id))); profile(); loadSongs(); return; }
-  if (kind === 'do') { if (moment) enter(moment, true); else show([]); return; }
+  if (kind === 'do') { show(opened ? pack : []); if (moment) enter(moment, true); return; }
   const k = kinds.find((x) => x.id === kind);
   if (land === 'LT') { show(k ? k.ids.map((id) => byId.get(id)) : stations); return; }
   show([]); await turn(me, k);
@@ -213,7 +226,7 @@ $('q').onkeydown = (e) => {
 };
 for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => {
   $('q').value = '';
-  kind = b.dataset.kind; view();
+  opened = adding = false; kind = b.dataset.kind; view();
   document.querySelector('main').scrollTop = 0;
   b.parentElement.scrollTo({ left: b.offsetLeft - 80, behavior: 'smooth' });
 };
@@ -244,8 +257,8 @@ function pick(id, tap) {
   if (want && (!same || state === 'off' || state === 'dead')) sound.play(s, tap || car ? 0 : 250);
   else if (state === 'dead') state = 'off';
   if (!same && s.cc !== undefined) { remember(); if (want) globe.count(s); }
-  if (kind === 'do' && moment && list.includes(s)) keep.set('lastIn', { ...keep.get('lastIn', {}), [moment.id]: id });
-  paint(); fill(); marks(); if (trial && !same) showMoment(); if (!same && document.activeElement !== $('scale')) say(s.name);
+  if (inPack(id)) keep.set('lastIn', { ...keep.get('lastIn', {}), [moment.id]: id });
+  paint(); fill(); marks(); if (trial) showMoment(); if (!same && document.activeElement !== $('scale')) say(s.name);
   if (!tap || !same) reveal();
   if (s.cc !== undefined && want) loadSongs();
 }
@@ -254,7 +267,7 @@ function paint() {
   const s = byId.get(cur); if (!s) return; const f = freq(s);
   const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink);
   const city = s.cc === undefined && land === 'LT' ? CITIES[cityOf(s)] : '', w = (landOf(s) || globe.OTHER) === land ? '' : where(s);
-  $('freq').textContent = [kind === 'do' && moment && list.includes(s) && (moment[lang] ?? moment.en), f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
+  $('freq').textContent = [inPack(s.id) && (moment[lang] ?? moment.en), f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
   if (city) $('freq').append(make('span', ', ' + city, { className: 'long' }));
   liked(); fit();
   needle(spot(s)); $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
@@ -396,13 +409,21 @@ for (const b of [$('skip'), $('dice')]) { b.onclick = () => { spare = 4; lucky =
 $('dice').lastElementChild.textContent = t.skip1; $('dice').setAttribute('aria-label', `${t.skip1} ${t.skip2}`);
 $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs send one press of OK twice
 // The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
-$('tuner').onclick = (e) => { if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
+// On a phone the poster can shrink to one bar, so that the list has the screen (a trial). A tap or a swipe up brings it back.
+const phone = matchMedia('(max-width:599px) and (orientation:portrait)'), slim = () => trial && !car && phone.matches && $('app').classList.contains('slim');
+function shrink(yes) { $('app').classList.toggle('slim', yes); keep.set('slim', yes); }
+if (trial) {
+  $('fold').hidden = false; $('fold').setAttribute('aria-label', t.fold); $('fold').onclick = () => shrink(true); $('app').classList.add('trial'); $('app').classList.toggle('slim', keep.get('slim', true));
+  let from = null; $('tuner').addEventListener('touchstart', (e) => { from = e.target.closest('#scale, input') ? null : e.touches[0]; }, { passive: true });
+  $('tuner').addEventListener('touchend', (e) => { if (!from || !phone.matches) return; const to = e.changedTouches[0], y = to.clientY - from.clientY; if (Math.abs(y) > 40 && Math.abs(y) > 2 * Math.abs(to.clientX - from.clientX)) { e.preventDefault(); shrink(y > 0); } });
+}
+$('tuner').onclick = (e) => { if (slim()) { if (!e.target.closest('button, a')) shrink(false); return; } if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
 $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
 $('fav').onclick = () => like(cur);
 function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed', on); $('fav').lastElementChild.textContent = on ? t.kept : t.keepIt; }
 // In the favourites list an unliked station stays until you leave, so a slip is undone by tapping again.
 function like(id) {
-  const add = !favs.has(id); if (kind === 'do' && moment && list.some((s) => s.id === id) && saved(moment).includes(id) !== add) inside(id); add ? favs.add(id) : favs.delete(id);
+  const add = !favs.has(id); if (inPack(id) && saved(moment).includes(id) !== add) inside(id); add ? favs.add(id) : favs.delete(id);
   keep.set('favs', [...favs]); remember(); liked();
   if (add && kind === 'mine' && !query() && !list.some((s) => s.id === id)) view(); else fill();
   $('favs-none').hidden = favs.size > 0 || list.length > 0;
@@ -749,7 +770,7 @@ async function open(id) {
   if (!byId.has(id) && id.startsWith('w-')) { const s = await globe.one(id).catch(() => null); if (s) byId.set(id, s); }
   if (!byId.has(id)) $('note').textContent = t.gone; else if (id !== cur) pick(id);
 }
-if (trial) { kind = 'do'; const b = document.querySelector('[data-kind=do]'); b.hidden = false; drawMoments(); for (const x of ['do', 'go']) pool(x).catch(() => {}); new ResizeObserver(([e]) => $('moments').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header')); }
+if (trial) { kind = 'do'; moment = [...moments.do, ...moments.go].find((m) => m.id === keep.get('moment')) ?? null; const b = document.querySelector('[data-kind=do]'); b.hidden = false; drawMoments(); for (const x of ['do', 'go']) pool(x).catch(() => {}); new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header')); }
 addEventListener('hashchange', () => open(location.hash.slice(1)));
 function begin() {
   const h = location.hash.slice(1), last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
