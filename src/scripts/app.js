@@ -103,7 +103,7 @@ async function view() {
 async function turn(me, k) {
   $('note').textContent = t.busy; $('more').hidden = true;
   try {
-    const got = await globe.browse(land, k?.tags, page); if (me !== ticket) return;
+    const got = await globe.browse(land, k, page); if (me !== ticket) return;
     const old = new Set(list.map((s) => s.id));
     show([...list, ...got.list.filter((s) => !old.has(s.id))]);
     if (newcomer && list.length) { newcomer = false; if (!want) pick(list[0].id); }

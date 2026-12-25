@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 const data = new URL('../src/data/stations.json', import.meta.url);
 const code = readFileSync(new URL('../src/scripts/world.js', import.meta.url), 'utf8')
   .replace("'../data/stations.json'", `'${data}' with { type: 'json' }`)
+  .replace("'../data/genres.js'", `'${new URL('../src/data/genres.js', import.meta.url)}'`)
   .replace(/import \{ lang, t \}.*/, "const lang = 'lt', t = { radio: 'Radijas' };").replaceAll('import.meta.env.PUBLIC_PREVIEW', 'undefined');
 const { landOf, tidy } = await import('data:text/javascript,' + encodeURIComponent(code));
 const raw = (o) => ({ stationuuid: 'abc', name: 'X', countrycode: 'FR', url_resolved: 'https://a/b', tags: '', ...o });
@@ -30,4 +31,13 @@ test('every sash can be drawn', async () => {
   const { weave } = await import('../src/scripts/weave.js');
   const canvas = { getContext: () => ({ fillRect() {} }) };
   for (let i = 0; i < 400; i++) assert.ok(weave(canvas, 'w-' + i * 7919, '#000', '#fff', 1, 80).H);
+});
+test('a station is in a music type only when that is its main thing', async () => {
+  const { plays } = await import('../src/data/genres.js'), r = (name, tags) => ({ name, tags });
+  const out = [['Christmas Hits Radio NL', 'season,seasonal,xmas,xmas rock'], ['DJ DUGEM', 'dance,easy listening,general,local music,pop,pop rock'], ['Anon.FM', 'anime,dnb,downtempo,experimental,jazz,psychedelic,rock,trance'], ['SWR3', 'news,pop,rock'], ['Power POP', '1970s,1980s,1990s,2000s,pop,rock']];
+  for (const [n, t] of out) assert.equal(plays(r(n, t), 'rokas'), false, n);
+  for (const [n, t] of [['Slow Rock 90', '1990s,classic rock,general,rock,slow rock'], ['Rock Antenne', 'rock'], ['Megarock Radio', 'classic rock,hard rock,metal,requests']]) assert.equal(plays(r(n, t), 'rokas'), true, n);
+  assert.equal(plays(r('DJ DUGEM', out[1][1]), 'sokiai'), true); assert.equal(plays(r('SWR3', out[3][1]), 'hitai'), true);
+  assert.equal(plays(r('SomaFM Christmas Lounge', 'chillout,christmas'), 'rami'), false);
+  assert.equal(plays(r('Jazz Radio', 'jazz'), 'dziazas'), true); assert.equal(plays(r('Fox News Radio', 'news'), 'naujienos'), true);
 });
