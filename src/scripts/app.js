@@ -7,6 +7,7 @@ import * as sound from './sound.js';
 import * as cast from './cast.js';
 import { onNow } from '../data/shows.js';
 import * as moving from './show.js';
+import * as sheet from './sheet.js';
 import * as globe from './world.js';
 import { here, lang, t, tongues } from './words.js';
 import { blockedKept } from '../data/blocked.js';
@@ -271,7 +272,8 @@ function paint() {
   if (city) $('freq').append(make('span', ', ' + city, { className: 'long' }));
   liked(); fit();
   needle(spot(s)); $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
-  setName(s.name); line(); sash();
+  sheet.named(() => setName(s.name)); line(); sash();
+  if (sheet.active()) { sheet.sash(s.id, bg, ink); return; }
   const cv = $('weave'), box = cv.parentElement; if (!box.clientWidth) return;
   const cell = box.clientWidth / 17 > 9 ? box.clientWidth / 34 : box.clientWidth / 17;
   const d = weave(cv, s.id, bg, ink, Math.round(box.clientWidth / cell / 17), box.clientHeight / cell);
@@ -339,6 +341,7 @@ function line() {
   if (state === 'off' && sound.blocked) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
   if (sound.lost && state === 'load') { p.replaceChildren(); add('b', t.lost); }
   if (moving.showing()) moving.tell(picture());
+  sheet.mind({ title: s.name, sub: [...p.children].filter((e) => e !== finder).map((e) => e.textContent).join('\u00a0\u00a0') });
   $('skip').disabled = !byId.size;
   if ('mediaSession' in navigator) {
     const m = { title: g?.title ?? s.name, artist: g?.artist ?? show?.title ?? about(s), album: s.name }, same = JSON.stringify(m); // car screens blink when told the same thing twice
@@ -409,15 +412,9 @@ for (const b of [$('skip'), $('dice')]) { b.onclick = () => { spare = 4; lucky =
 $('dice').lastElementChild.textContent = t.skip1; $('dice').setAttribute('aria-label', `${t.skip1} ${t.skip2}`);
 $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs send one press of OK twice
 // The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
-// On a phone the poster can shrink to one bar, so that the list has the screen (a trial). A tap or a swipe up brings it back.
-const phone = matchMedia('(max-width:599px) and (orientation:portrait)'), slim = () => trial && !car && phone.matches && $('app').classList.contains('slim');
-function shrink(yes) { $('app').classList.toggle('slim', yes); keep.set('slim', yes); }
-if (trial) {
-  $('fold').hidden = false; $('fold').setAttribute('aria-label', t.fold); $('fold').onclick = () => shrink(true); $('app').classList.add('trial'); $('app').classList.toggle('slim', keep.get('slim', true));
-  let from = null; $('tuner').addEventListener('touchstart', (e) => { from = e.target.closest('#scale, input') ? null : e.touches[0]; }, { passive: true });
-  $('tuner').addEventListener('touchend', (e) => { if (!from || !phone.matches) return; const to = e.changedTouches[0], y = to.clientY - from.clientY; if (Math.abs(y) > 40 && Math.abs(y) > 2 * Math.abs(to.clientX - from.clientX)) { e.preventDefault(); shrink(y > 0); } });
-}
-$('tuner').onclick = (e) => { if (slim()) { if (!e.target.closest('button, a')) shrink(false); return; } if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
+// On a phone the player is pulled up from a bar as far as wanted (a trial, see sheet.js).
+if (trial) { $('fold').setAttribute('aria-label', t.fold); sheet.start({ first: keep.get('sheet', 'bar'), saved: (at) => keep.set('sheet', at), name: () => { const s = byId.get(cur); if (s) setName(s.name); } }); for (const [k, n] of [['play', t.play], ['next', t.next], ['skip', `${t.skip1} ${t.skip2}`]]) document.querySelector(`[data-as=${k}]`).setAttribute('aria-label', n); }
+$('tuner').onclick = (e) => { if (sheet.tapped(e)) return; if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
 $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
 $('fav').onclick = () => like(cur);
 function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed', on); $('fav').lastElementChild.textContent = on ? t.kept : t.keepIt; }
@@ -460,7 +457,7 @@ async function inCar() {
   try { return (await navigator.userAgentData.getHighEntropyValues(['formFactors'])).formFactors.includes('Automotive'); } catch { return false; }
 }
 function drive(yes, auto) {
-  car = yes; if (!auto) keep.set('car', yes); $('app').classList.toggle('car', yes); $('drive').hidden = !yes; document.querySelector('main').hidden = yes;
+  car = yes; if (!auto) keep.set('car', yes); $('app').classList.toggle('car', yes); sheet.lay(); $('drive').hidden = !yes; document.querySelector('main').hidden = yes;
   if (yes) { const h = new Date().getHours(); night = h >= 20 || h < 7 || matchMedia('(prefers-color-scheme:dark)').matches; way = 'mine'; $('q').value = ''; if (kind !== 'all') { kind = 'all'; view(); } }
   shade(); roads(); stayAwake();
 }
@@ -609,9 +606,12 @@ function slide(e) {
   for (const n of lines) n.e.style.fontStretch = n.w + (50 - n.w) * off + '%';
   sound.detune(Math.max(0.35, off));
 }
-scale.onpointerdown = (e) => { grip = true; near = null; before = cur; scale.setPointerCapture(e.pointerId); scale.classList.add('grip'); slide(e); };
-scale.onpointermove = (e) => grip && slide(e);
-scale.onpointerup = scale.onpointercancel = () => {
+// On a phone the same finger may be pulling the player up, so its first move decides: sideways tunes.
+let wait = null; const take = (e) => { wait = null; grip = true; near = null; before = cur; scale.setPointerCapture(e.pointerId); scale.classList.add('grip'); slide(e); };
+scale.onpointerdown = (e) => { if (sheet.active()) wait = { x: e.clientX, y: e.clientY }; else take(e); };
+scale.onpointermove = (e) => { if (wait) { const x = Math.abs(e.clientX - wait.x), y = Math.abs(e.clientY - wait.y); if (Math.max(x, y) < 7) return; if (x > y) take(e); else wait = null; } else if (grip) slide(e); };
+scale.onpointerup = scale.onpointercancel = (e) => {
+  if (wait && e.type === 'pointerup') take(e); wait = null;
   if (!grip) return; grip = false; scale.classList.remove('grip');
   const id = near?.id ?? before; cur = before; if (id === before) { paint(); fill(); sound.detune(0); } else pick(id);
 };
@@ -785,7 +785,7 @@ function begin() {
   for (const s of byId.values()) if (s.cc === 'AF') globe.one(s.id).then((x) => { if (x && x.cc !== s.cc) { Object.assign(s, x); remember(); fill(); if (s.id === cur) paint(); } }, () => {});
   document.body.classList.add('ready'); loadSongs(); if (tv && !car) $('play').focus();
   globe.countries().then(places, () => {});
-  new ResizeObserver(() => paint()).observe($('tuner'));
+  new ResizeObserver(() => { sheet.lay(); paint(); }).observe($('tuner'));
   const vv = window.visualViewport; // keep the page above an on-screen keyboard
   vv?.addEventListener('resize', () => { $('app').style.height = vv.scale === 1 ? vv.height + 'px' : ''; scrollTo(0, 0); });
 }
