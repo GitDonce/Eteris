@@ -1,6 +1,59 @@
 {
  "do": [
   {
+   "id": "drive",
+   "en": "Driving",
+   "lt": "Vairuoju",
+   "stations": [
+    {"id": "rock"},
+    {"id": "w-7afae7e3-8d06-42f5-b59e-a52d6e09e60e", "name": "RdMix Classic Rock"},
+    {"id": "w-dc7e3511-79b2-41f5-8b1f-a6e8098fcda4", "name": "Rock FM Classic Rock"},
+    {"id": "w-49ad5236-61ab-4c07-b4b6-a8da11bffe83", "name": "80s Drive", "en": "80s rock and hits", "lt": "80-ųjų rokas ir hitai"},
+    {"id": "w-097a7899-d8d7-4cde-a6a2-a0a2d4edb069", "name": "Rock Antenne", "en": "Rock", "lt": "Rokas"},
+    {"id": "w-386941dd-f125-4268-83d6-e137ceb15daa", "name": "Outlaw Country"},
+    {"id": "w-961e37ee-0601-11e8-ae97-52543be04c81", "name": "SomaFM Left Coast 70s"},
+    {"id": "w-960d4889-0601-11e8-ae97-52543be04c81", "name": "181.FM Highway"},
+    {"id": "w-83bb028f-9cd6-489d-a9e0-6dc0821a071b", "name": "Radio X Classic Rock"},
+    {"id": "w-c827c5a6-4105-437f-a4a3-d5a2bb5be5b8", "name": "Virgin Radio Classic Rock"},
+    {"id": "w-9ca5d25c-f979-48e1-a269-8e71bf74479b", "name": "Night Drive Radio"},
+    {"id": "w-4dc166c7-acde-405e-b134-eba17c514215", "name": "Radio Bob Classic Rock"}
+   ]
+  },
+  {
+   "id": "chill",
+   "en": "Chilling",
+   "lt": "Ilsiuosi",
+   "stations": [
+    {"id": "relax"},
+    {"id": "w-960cf833-0601-11e8-ae97-52543be04c81", "name": "SomaFM Groove Salad"},
+    {"id": "w-c6c669a7-6db3-42e2-a38d-02405e882699", "name": "Chillhouse Live"},
+    {"id": "w-7b6aca3d-dfa3-47dd-9f57-820b04c3f339", "name": "FIP", "en": "A bit of everything", "lt": "Visko po truputį"},
+    {"id": "w-478fd7f4-dc36-11e9-a8ba-52543be04c81", "name": "Smooth Chill"},
+    {"id": "w-960c7c81-0601-11e8-ae97-52543be04c81", "name": "SomaFM Secret Agent"},
+    {"id": "w-cb136507-425b-4934-8991-d7fc8873c849", "name": "Sunset Chillout Lounge"},
+    {"id": "w-31044e47-bc49-47d4-9b17-5262a88cb113", "name": "Cafe Roma Lounge"},
+    {"id": "w-633cc18f-ee4a-4afe-a33f-c545a758d864", "name": "Café del Mar", "en": "Ibiza sunset music", "lt": "Ibisos saulėlydžių muzika"},
+    {"id": "w-4aad9a26-15ef-4c13-a947-74c483181b4f", "name": "Radio Paradise", "en": "Hand-picked mix", "lt": "Rankomis atrinkta muzika"},
+    {"id": "w-282facce-8ae7-46a5-9e24-a946abe9fc7d", "name": "Lounge.FM"},
+    {"id": "w-1c2eb3a7-ea78-4caf-9900-916422aec119", "name": "Hirschmilch Chillout", "en": "Chillout", "lt": "Rami elektronika"}
+   ]
+  },
+  {
+   "id": "home",
+   "en": "Housework",
+   "lt": "Namų ruoša",
+   "stations": [
+    {"id": "w-735c02c5-461d-4a6e-95cd-06ac47e4af05", "name": "Sublime Soul Classics", "en": "Soul and disco classics", "lt": "Soul ir disko klasika"},
+    {"id": "w-439fafd7-b35b-4a6c-b22f-d9e4fbd9dfd4", "name": "Funky Radio", "en": "60s and 70s funk", "lt": "60-ųjų ir 70-ųjų funk"},
+    {"id": "w-9f61ef81-bf7d-4bc4-8135-3fc8be52dafb", "name": "Soul Radio", "en": "60s and 70s soul hits", "lt": "60-ųjų ir 70-ųjų soul hitai"},
+    {"id": "w-bafbd6cc-65e0-4af7-907b-dd1c425e8917", "name": "Disco Funk Boogie", "en": "70s and 80s disco, funk", "lt": "70-ųjų ir 80-ųjų disko, funk"},
+    {"id": "w-fc1d4165-28ef-465e-96e9-77f0b24b5361", "name": "Radio Motown", "en": "Motown hits", "lt": "Motown hitai"},
+    {"id": "w-aefcbe21-f203-4678-ad89-3fa6a22a5461", "name": "Nostalgie Disco Fever", "en": "Disco hits", "lt": "Disko hitai"},
+    {"id": "w-9719c3de-3975-42d5-b182-0489768d4f96", "name": "Amsterdam Funk Channel", "en": "80s funk", "lt": "80-ųjų funk"},
+    {"id": "w-9612102b-0601-11e8-ae97-52543be04c81", "name": "SomaFM Seven Inch Soul", "en": "Old soul singles", "lt": "Senos soul plokštelės"}
+   ]
+  },
+  {
    "id": "workout",
    "en": "Working out",
    "lt": "Sportuoju",
@@ -30,25 +83,6 @@
     {"id": "w-ae154423-8adb-40d2-b0e3-0c2d4089d852", "name": "bigFM Lofi Focus"},
     {"id": "w-58d3cce6-62b5-43f1-8f41-8d024998aabc", "name": "FluxFM Chillhop", "en": "Chillhop beats", "lt": "Chillhop ritmai"},
     {"id": "w-7a540c6b-a9d6-4722-a833-a6676629f539", "name": "Radio Relax Lo-Fi", "en": "Lofi beats", "lt": "Lofi ritmai"}
-   ]
-  },
-  {
-   "id": "chill",
-   "en": "Chilling",
-   "lt": "Ilsiuosi",
-   "stations": [
-    {"id": "relax"},
-    {"id": "w-960cf833-0601-11e8-ae97-52543be04c81", "name": "SomaFM Groove Salad"},
-    {"id": "w-c6c669a7-6db3-42e2-a38d-02405e882699", "name": "Chillhouse Live"},
-    {"id": "w-7b6aca3d-dfa3-47dd-9f57-820b04c3f339", "name": "FIP", "en": "A bit of everything", "lt": "Visko po truputį"},
-    {"id": "w-478fd7f4-dc36-11e9-a8ba-52543be04c81", "name": "Smooth Chill"},
-    {"id": "w-960c7c81-0601-11e8-ae97-52543be04c81", "name": "SomaFM Secret Agent"},
-    {"id": "w-cb136507-425b-4934-8991-d7fc8873c849", "name": "Sunset Chillout Lounge"},
-    {"id": "w-31044e47-bc49-47d4-9b17-5262a88cb113", "name": "Cafe Roma Lounge"},
-    {"id": "w-633cc18f-ee4a-4afe-a33f-c545a758d864", "name": "Café del Mar", "en": "Ibiza sunset music", "lt": "Ibisos saulėlydžių muzika"},
-    {"id": "w-4aad9a26-15ef-4c13-a947-74c483181b4f", "name": "Radio Paradise", "en": "Hand-picked mix", "lt": "Rankomis atrinkta muzika"},
-    {"id": "w-282facce-8ae7-46a5-9e24-a946abe9fc7d", "name": "Lounge.FM"},
-    {"id": "w-1c2eb3a7-ea78-4caf-9900-916422aec119", "name": "Hirschmilch Chillout", "en": "Chillout", "lt": "Rami elektronika"}
    ]
   },
   {
@@ -100,25 +134,6 @@
     {"id": "w-4a76321b-05a7-4d25-b412-2c7312d91f1c", "name": "Gamesboro Radio"},
     {"id": "w-e5d79de3-81aa-4ebd-aaed-51861f41552e", "name": "Atomicradio Synthwave"},
     {"id": "w-b9ee66ff-d196-4bfd-b4b2-2ad87657e2f9", "name": "RadioSEGA", "en": "Sega game music", "lt": "Sega žaidimų muzika"}
-   ]
-  },
-  {
-   "id": "drive",
-   "en": "Driving",
-   "lt": "Vairuoju",
-   "stations": [
-    {"id": "rock"},
-    {"id": "w-7afae7e3-8d06-42f5-b59e-a52d6e09e60e", "name": "RdMix Classic Rock"},
-    {"id": "w-dc7e3511-79b2-41f5-8b1f-a6e8098fcda4", "name": "Rock FM Classic Rock"},
-    {"id": "w-49ad5236-61ab-4c07-b4b6-a8da11bffe83", "name": "80s Drive", "en": "80s rock and hits", "lt": "80-ųjų rokas ir hitai"},
-    {"id": "w-097a7899-d8d7-4cde-a6a2-a0a2d4edb069", "name": "Rock Antenne", "en": "Rock", "lt": "Rokas"},
-    {"id": "w-386941dd-f125-4268-83d6-e137ceb15daa", "name": "Outlaw Country"},
-    {"id": "w-961e37ee-0601-11e8-ae97-52543be04c81", "name": "SomaFM Left Coast 70s"},
-    {"id": "w-960d4889-0601-11e8-ae97-52543be04c81", "name": "181.FM Highway"},
-    {"id": "w-83bb028f-9cd6-489d-a9e0-6dc0821a071b", "name": "Radio X Classic Rock"},
-    {"id": "w-c827c5a6-4105-437f-a4a3-d5a2bb5be5b8", "name": "Virgin Radio Classic Rock"},
-    {"id": "w-9ca5d25c-f979-48e1-a269-8e71bf74479b", "name": "Night Drive Radio"},
-    {"id": "w-4dc166c7-acde-405e-b134-eba17c514215", "name": "Radio Bob Classic Rock"}
    ]
   }
  ],
