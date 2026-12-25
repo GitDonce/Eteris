@@ -1,25 +1,6 @@
 {
  "do": [
   {
-   "id": "drive",
-   "en": "Driving",
-   "lt": "Vairuoju",
-   "stations": [
-    {"id": "rock"},
-    {"id": "w-7afae7e3-8d06-42f5-b59e-a52d6e09e60e", "name": "RdMix Classic Rock"},
-    {"id": "w-dc7e3511-79b2-41f5-8b1f-a6e8098fcda4", "name": "Rock FM Classic Rock"},
-    {"id": "w-49ad5236-61ab-4c07-b4b6-a8da11bffe83", "name": "80s Drive", "en": "80s rock and hits", "lt": "80-ųjų rokas ir hitai"},
-    {"id": "w-097a7899-d8d7-4cde-a6a2-a0a2d4edb069", "name": "Rock Antenne", "en": "Rock", "lt": "Rokas"},
-    {"id": "w-386941dd-f125-4268-83d6-e137ceb15daa", "name": "Outlaw Country"},
-    {"id": "w-961e37ee-0601-11e8-ae97-52543be04c81", "name": "SomaFM Left Coast 70s"},
-    {"id": "w-960d4889-0601-11e8-ae97-52543be04c81", "name": "181.FM Highway"},
-    {"id": "w-83bb028f-9cd6-489d-a9e0-6dc0821a071b", "name": "Radio X Classic Rock"},
-    {"id": "w-c827c5a6-4105-437f-a4a3-d5a2bb5be5b8", "name": "Virgin Radio Classic Rock"},
-    {"id": "w-9ca5d25c-f979-48e1-a269-8e71bf74479b", "name": "Night Drive Radio"},
-    {"id": "w-4dc166c7-acde-405e-b134-eba17c514215", "name": "Radio Bob Classic Rock"}
-   ]
-  },
-  {
    "id": "chill",
    "en": "Chilling",
    "lt": "Ilsiuosi",
@@ -100,6 +81,25 @@
     {"id": "w-7b9af690-c17d-4356-a022-8f052b920c1b", "name": "Moon Phase Radio", "en": "Ambient, still as the moon", "lt": "Rami kaip mėnulis muzika"},
     {"id": "w-a8fa8771-648a-4b70-8ee6-5994b8b2a315", "name": "Sleep Radio", "en": "Slow music for sleeping", "lt": "Lėta muzika miegui"},
     {"id": "w-4dad0ae3-720a-434e-b350-7186e4c5ea6f", "name": "myNoise Pure Nature"}
+   ]
+  },
+  {
+   "id": "drive",
+   "en": "Driving",
+   "lt": "Vairuoju",
+   "stations": [
+    {"id": "rock"},
+    {"id": "w-7afae7e3-8d06-42f5-b59e-a52d6e09e60e", "name": "RdMix Classic Rock"},
+    {"id": "w-dc7e3511-79b2-41f5-8b1f-a6e8098fcda4", "name": "Rock FM Classic Rock"},
+    {"id": "w-49ad5236-61ab-4c07-b4b6-a8da11bffe83", "name": "80s Drive", "en": "80s rock and hits", "lt": "80-ųjų rokas ir hitai"},
+    {"id": "w-097a7899-d8d7-4cde-a6a2-a0a2d4edb069", "name": "Rock Antenne", "en": "Rock", "lt": "Rokas"},
+    {"id": "w-386941dd-f125-4268-83d6-e137ceb15daa", "name": "Outlaw Country"},
+    {"id": "w-961e37ee-0601-11e8-ae97-52543be04c81", "name": "SomaFM Left Coast 70s"},
+    {"id": "w-960d4889-0601-11e8-ae97-52543be04c81", "name": "181.FM Highway"},
+    {"id": "w-83bb028f-9cd6-489d-a9e0-6dc0821a071b", "name": "Radio X Classic Rock"},
+    {"id": "w-c827c5a6-4105-437f-a4a3-d5a2bb5be5b8", "name": "Virgin Radio Classic Rock"},
+    {"id": "w-9ca5d25c-f979-48e1-a269-8e71bf74479b", "name": "Night Drive Radio"},
+    {"id": "w-4dc166c7-acde-405e-b134-eba17c514215", "name": "Radio Bob Classic Rock"}
    ]
   },
   {
