@@ -9,6 +9,7 @@ import { onNow } from '../data/shows.js';
 import * as moving from './show.js';
 import * as globe from './world.js';
 import { here, lang, t, tongues } from './words.js';
+import { blockedKept } from '../data/blocked.js';
 import moments from '../data/moments.json';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
@@ -30,7 +31,7 @@ const CITIES = { vilnius: 'Vilnius', kaunas: 'Kaunas', klaipeda: 'Klaipėda' };
 
 /* Every station known so far: ours, plus any from abroad once shown or remembered */
 const byId = new Map(stations.map((s) => [s.id, s]));
-for (const s of keep.get('abroad', [])) if (s.cc !== undefined) byId.set(s.id, s);
+for (const s of keep.get('abroad', [])) if (s.cc !== undefined && !blockedKept(s)) byId.set(s.id, s);
 const learn = (list) => list.map((s) => { const had = byId.get(s.id); if (had && had !== s && s.cc !== undefined) Object.assign(had, s); if (!had) byId.set(s.id, s); return byId.get(s.id); });
 const favs = new Set(keep.get('favs', []).filter((id) => byId.has(id)));
 
@@ -700,7 +701,7 @@ function reread() { const saved = keep.get('stats'); if (saved) st = { ...stats.
 addEventListener('storage', ({ key }) => {
   if (key === 'eteris.stats') reread();
   if (key === 'eteris.log') { log = keep.get('log', []); past(); }
-  if (key === 'eteris.favs') { learn(keep.get('abroad', [])); favs.clear(); for (const id of keep.get('favs', [])) if (byId.has(id)) favs.add(id); liked(); if (kind === 'mine' && !query()) view(); else fill(); }
+  if (key === 'eteris.favs') { learn(keep.get('abroad', []).filter((s) => !blockedKept(s))); favs.clear(); for (const id of keep.get('favs', [])) if (byId.has(id)) favs.add(id); liked(); if (kind === 'mine' && !query()) view(); else fill(); }
 });
 function tally() {
   const now = Date.now(), pos = sound.position();

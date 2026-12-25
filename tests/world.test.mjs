@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const data = new URL('../src/data/stations.json', import.meta.url);
 const code = readFileSync(new URL('../src/scripts/world.js', import.meta.url), 'utf8')
   .replace("'../data/stations.json'", `'${data}' with { type: 'json' }`)
-  .replace("'../data/genres.js'", `'${new URL('../src/data/genres.js', import.meta.url)}'`)
+  .replace("'../data/genres.js'", `'${new URL('../src/data/genres.js', import.meta.url)}'`).replace("'../data/blocked.js'", `'${new URL('../src/data/blocked.js', import.meta.url)}'`)
   .replace(/import \{ lang, t \}.*/, "const lang = 'lt', t = { radio: 'Radijas' };").replaceAll('import.meta.env.PUBLIC_PREVIEW', 'undefined');
 const { clean, landOf, tidy } = await import('data:text/javascript,' + encodeURIComponent(code));
 const raw = (o) => ({ stationuuid: 'abc', name: 'X', countrycode: 'FR', url_resolved: 'https://a/b', tags: '', ...o });

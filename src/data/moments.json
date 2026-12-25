@@ -7,7 +7,6 @@
    "stations": [
     {"id": "w-877fb292-0e44-46a1-9673-5cac9ce60152", "name": "RM Workout", "en": "Music for training", "lt": "Muzika sportui"},
     {"id": "w-540955c9-c17e-4f0e-a984-5228d2705c43", "name": "Naxi Fitness"},
-    {"id": "w-af6711e8-d21c-4dab-8340-57ca55c84220", "name": "Fitness Mixadance", "en": "Dance mixes for training", "lt": "Šokių miksai sportui"},
     {"id": "w-bbd2fa5a-0b6c-4833-81b4-ca69acb8f264", "name": "Hip Hop Workout", "en": "Hip hop for training", "lt": "Hiphopas sportui"},
     {"id": "w-674e1f9d-4686-4bc0-8fc3-7e1517ed543a", "name": "Q-Dance Radio"},
     {"id": "w-cbcff885-49bb-4db1-8b78-7060e70ff06d", "name": "Drum and Bass, Technolovers"},
@@ -34,8 +33,7 @@
     {"id": "w-241e1e0d-dbd0-4797-9fb9-ed3b391ac60a", "name": "Nightride Chillsynth"},
     {"id": "w-e44b3091-c21e-435a-aaef-88bbbe2a6ce5", "name": "Hunter.FM Lo-Fi"},
     {"id": "w-2d966e74-6c29-418e-a2a6-14bc66ba8bba", "name": "Chillhop Coding"},
-    {"id": "w-5143bb9a-3c5e-4c53-a6ec-0108435caf5a", "name": "Epic Piano Chillout"},
-    {"id": "w-d6771328-2529-4893-a8ed-1c0e1dda6db7", "name": "North Lofi"}
+    {"id": "w-5143bb9a-3c5e-4c53-a6ec-0108435caf5a", "name": "Epic Piano Chillout"}
    ]
   },
   {
@@ -89,8 +87,7 @@
     {"id": "w-d382abcc-961a-4458-9eba-fee99e94c6bc", "name": "RM PartyHits"},
     {"id": "w-fa76f16f-dc31-11e9-a8ba-52543be04c81", "name": "Heart Dance"},
     {"id": "w-b4d31236-5e24-40c8-8cb2-8c4a8417f815", "name": "PulsRadio Club"},
-    {"id": "w-bee4aa5e-e55c-499d-9bbd-75ad1b9c76b9", "name": "Capital Dance"},
-    {"id": "w-d847db37-5f89-48a5-be32-b10e5406f0e6", "name": "Mixadance FM"}
+    {"id": "w-bee4aa5e-e55c-499d-9bbd-75ad1b9c76b9", "name": "Capital Dance"}
    ]
   },
   {

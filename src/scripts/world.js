@@ -1,6 +1,7 @@
 // Stations of the whole world, from the free Radio Browser list (radio-browser.info).
 import local from '../data/stations.json';
 import { EMPTY, describe, kindOf, mend, plays, talks } from '../data/genres.js';
+import { blocked } from '../data/blocked.js';
 import { lang, t } from './words.js';
 
 const HOSTS = ['de1', 'fi1'];
@@ -56,7 +57,7 @@ const pages = new Map();
 async function load(path) {
   if (baked) return baked[path] ?? [];
   for (const h of HOSTS) {
-    try { const r = await fetch(`https://${h}.api.radio-browser.info/json/${path}`, { signal: within(8000) }); if (r.ok) { const l = await r.json(); return path.startsWith('stations') ? l.map(mend) : l; } } catch {}
+    try { const r = await fetch(`https://${h}.api.radio-browser.info/json/${path}`, { signal: within(8000) }); if (r.ok) { const l = await r.json(); return path.startsWith('stations') ? Object.assign(l.filter((x) => !blocked(x)).map(mend), { asked: l.length }) : l; } } catch {}
   }
   throw new Error('offline');
 }
@@ -71,7 +72,7 @@ const PAGE = 80, WIDE = 200; // a music type drops many stations, so it asks for
 
 export async function countries() {
   if (baked) return Object.keys(baked).map((k) => /countrycode=(..)/.exec(k)?.[1]).filter(Boolean);
-  return (await get('countrycodes')).filter((c) => c.name?.length === 2 && c.stationcount > 0 && !GONE.has(c.name.toUpperCase()) && !EMPTY.has(c.name.toUpperCase())).map((c) => c.name.toUpperCase());
+  return (await get('countrycodes')).filter((c) => c.name?.length === 2 && c.stationcount > 0 && !GONE.has(c.name.toUpperCase()) && !EMPTY.has(c.name.toUpperCase()) && c.name.toUpperCase() !== 'KP').map((c) => c.name.toUpperCase());
 }
 // `kind` is a music type from kinds.json. One page of a country (or of the whole world when cc is empty), most listened first.
 export async function browse(cc, kind, page = 0) {
@@ -84,7 +85,7 @@ export async function browse(cc, kind, page = 0) {
   const land = cc ? `countrycode=${cc}&` : '', size = kind ? WIDE : PAGE;
   const lists = await Promise.all((kind?.tags ?? ['']).map((g) => get(`stations/search?${land}${g ? `tag=${encodeURIComponent(g)}&` : ''}${best(size, page * size)}`)));
   const all = lists.length > 1 ? lists.flat().sort((a, b) => b.clickcount - a.clickcount) : lists[0];
-  return { list: clean(all.filter((r) => (!cc || r.countrycode === cc) && (!kind || plays(r, kind.id)))), more: lists.some((l) => l.length === size) };
+  return { list: clean(all.filter((r) => (!cc || r.countrycode === cc) && (!kind || plays(r, kind.id)))), more: lists.some((l) => l.asked === size) };
 }
 // Random stations for the random button. Those hardly anyone opens are left out, as many of them no longer play.
 export async function deal(cc, kind) {
@@ -113,6 +114,6 @@ export async function some(ids) { // several at once, by id, in the order asked.
   const got = new Map((await get(`stations/byuuid?uuids=${ids.map((id) => id.slice(2))}`)).filter((r) => safe(r) && r.lastcheckok !== 0).map(tidy).filter(Boolean).map((s) => [s.id, s]));
   return ids.map((id) => got.get(id)).filter(Boolean);
 }
-export async function one(id) { return (await get(`stations/byuuid/${encodeURIComponent(id.slice(2))}`)).map(tidy).find(Boolean); } // also for hidden ones, as a favourite or a link may name them
+export async function one(id) { return (await get(`stations/byuuid/${encodeURIComponent(id.slice(2))}`)).map(tidy).find(Boolean); } // also for ones left out of lists, as a favourite or a link may name them
 // Radio Browser asks players to report a listen; that keeps its popularity order honest.
 export function count(s) { if (!baked) fetch(`https://${HOSTS[0]}.api.radio-browser.info/json/url/${s.id.slice(2)}`).catch(() => {}); }
