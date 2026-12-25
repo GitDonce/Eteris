@@ -41,3 +41,12 @@ test('a station is in a music type only when that is its main thing', async () =
   assert.equal(plays(r('SomaFM Christmas Lounge', 'chillout,christmas'), 'rami'), false);
   assert.equal(plays(r('Jazz Radio', 'jazz'), 'dziazas'), true); assert.equal(plays(r('Fox News Radio', 'news'), 'naujienos'), true);
 });
+test('listening time adds up and ranks', async () => {
+  const S = await import('../src/scripts/stats.js'), st = S.empty(), now = new Date(2026, 11, 25, 12).getTime(), old = now - 9 * 864e5;
+  S.add(st, 'lrt', 7200, old); S.add(st, 'm1', 1200, now); S.add(st, 'rock', 3600, now); S.add(st, 'zip', 30, now); S.add(st, 'zip', -5, now);
+  assert.deepEqual(S.rank(st, 'all', now).map((x) => x[0]), ['lrt', 'rock', 'm1']);
+  assert.deepEqual(S.rank(st, 'week', now).map((x) => x[0]), ['rock', 'm1']);
+  assert.equal(st.since, old); assert.equal(Object.keys(st.days).length, 1);
+  assert.equal(S.lasted(3600, 'val.', 'min.'), '1 val.'); assert.equal(S.lasted(5400, 'val.', 'min.'), '1 val. 30 min.'); assert.equal(S.lasted(90, 'h', 'min'), '1 min');
+  assert.equal(S.taste([['rock', 90], ['m1', 10]], [{ id: 'rokas', ids: ['rock'] }, { id: 'hitai', ids: ['m1'] }]).id, 'rokas');
+});

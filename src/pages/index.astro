@@ -28,8 +28,8 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
   <div class="body">
     <div class="top">
       <b id="freq"></b>
-      <button id="sleep" title="Miego laikmatis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3a8 8 0 1 0 7 11 7 7 0 0 1-7-11z"/></svg><span></span></button>
-      <button id="fav" aria-pressed="false" aria-label="Įsiminti stotį"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12V6l3-3h3l3 3 3-3h3l3 3v6z"/></svg></button>
+      <button id="sleep" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3a8 8 0 1 0 7 11 7 7 0 0 1-7-11z"/></svg><span></span></button>
+      <button id="fav" aria-pressed="false" aria-label="Įsiminti stotį"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12V6l3-3h3l3 3 3-3h3l3 3v6z"/></svg><span class="long"></span></button>
     </div>
     <h1 id="name"></h1>
     <p id="line" aria-live="polite"></p>
@@ -52,8 +52,14 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 <main>
   <header>
     <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Ieškoti" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"><select id="place" aria-label="Vieta"><optgroup label="Lietuva"><option value="vilnius">Vilnius</option><option value="kaunas">Kaunas</option><option value="klaipeda">Klaipėda</option></optgroup><option value="world">Visas pasaulis</option></select></div>
-    <nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine" hidden>Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.name}</button>)}<button data-kind="world">Pasaulis</button></nav>
+    <nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine">Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.name}</button>)}<button data-kind="world">Pasaulis</button></nav>
   </header>
+  <section id="me" hidden>
+    <canvas id="sash" aria-hidden="true"></canvas>
+    <input id="who" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done">
+    <p id="sum"></p>
+    <h2 id="favs-h"></h2><p id="favs-none"></p>
+  </section>
   <ul id="list">
     {stations.map((s) => <li><a href={`#${s.id}`} data-id={s.id}><b>{s.name}</b><span>{s.about}</span><i></i></a></li>)}
   </ul>
@@ -61,9 +67,19 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
   <p id="note" role="status"></p>
   <button id="more" hidden>Rodyti daugiau</button>
   <section id="world" hidden><h2 id="world-h">Pasaulyje</h2><ul id="far"></ul><p id="far-note" role="status"></p></section>
+  <section id="top" hidden>
+    <div class="head"><h2 id="top-h"></h2><button data-period="week"></button><button data-period="all"></button></div>
+    <ol id="ranks"></ol><p id="top-none"></p>
+  </section>
   <section id="heard" hidden><h2 id="heard-h">Ką girdėjai</h2><ol id="log"></ol></section>
+  <p id="local" hidden><span></span> <button id="wipe"></button></p>
   <footer>{preview && <p><b>Peržiūra be garso / Preview without sound.</b> {JSON.parse(preview).at}, dalis pasaulio stočių.</p>}<p id="fine">Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja. </p><p><span id="src">Pasaulio stočių sąrašas:</span> <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a>. <button id="lang">In English</button></p></footer>
 </main>
+<dialog id="nap" aria-labelledby="nap-h">
+  <h2 id="nap-h"></h2><p id="nap-p"></p>
+  <div>{[15, 30, 60, 120].map((m) => <button data-nap={m}></button>)}</div>
+  <button data-nap="0"></button>
+</dialog>
 </div>
 <script>import '../scripts/app.js';</script>
 </body>

@@ -4,7 +4,8 @@ import { parseSong, readIcy, watcher } from '../data/icy.js';
 import * as sound from './sound.js';
 import * as globe from './world.js';
 import { atHome, lang, t } from './words.js';
-import { weave } from './weave.js';
+import { band, weave } from './weave.js';
+import * as stats from './stats.js';
 
 const SONGS = import.meta.env.PUBLIC_SONGS_URL, SNAP = import.meta.env.PUBLIC_PREVIEW;
 const $ = (id) => document.getElementById(id);
@@ -25,9 +26,10 @@ for (const s of keep.get('abroad', [])) if (s.cc !== undefined) byId.set(s.id, s
 const learn = (list) => list.map((s) => { if (!byId.has(s.id)) byId.set(s.id, s); return byId.get(s.id); });
 const favs = new Set(keep.get('favs', []).filter((id) => byId.has(id)));
 
+let st = { ...stats.empty(), ...keep.get('stats', {}) };
 let city = 'vilnius', land = 'LT'; // land: 'LT', another country code, or '' for the whole world
 let kind = 'all', cur = null, want = false, state = 'off', songs = {}, lines = [];
-let list = [], far = [], queue = [], hasty = false, seeking = false, page = 0, ticket = 0, farTicket = 0, timer;
+let list = [], far = [], ranks = [], queue = [], hasty = false, seeking = false, page = 0, ticket = 0, farTicket = 0, timer;
 const freq = (s) => (s.cc === undefined ? s.fm[city] : s.mhz) || 0;
 const about = (s) => (lang === 'en' && s.en) || s.about;
 const where = (s) => (s.cc === undefined ? '' : globe.landName(s.cc) || t.world);
@@ -38,6 +40,8 @@ function speak() {
   const put = (id, text) => { $(id).textContent = text; }, say = (id, text) => $(id).setAttribute('aria-label', text);
   $('q').placeholder = t.search; say('q', t.search); say('place', t.place); say('prev', t.prev); say('next', t.next); say('fav', t.fav); say('scale', t.scale); say('play', t.play);
   put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard); put('fine', t.fine); put('src', t.src); put('lang', t.lang);
+  $('who').placeholder = t.name; say('who', t.name); put('favs-h', t.favs); put('favs-none', t.noFavs); put('top-h', t.top); $('local').firstElementChild.textContent = t.local; put('wipe', t.wipe);
+  for (const b of document.querySelectorAll('[data-period]')) b.textContent = b.dataset.period === 'week' ? t.week : t.ever;
   const names = { all: t.all, mine: t.mine, world: t.world, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
   for (const b of document.querySelectorAll('[data-kind]')) b.textContent = names[b.dataset.kind];
 }
@@ -48,13 +52,17 @@ function row(s) {
   const li = make('li'), a = make('a', '', { href: '#' + s.id });
   a.dataset.id = s.id; a.append(make('b', s.name), make('span'), make('i'));
   a.onclick = (e) => { e.preventDefault(); choose(s.id); };
-  li.append(a); return li;
+  const h = make('button', '', { className: 'heart', onclick: () => like(s.id) });
+  h.append($('fav').firstElementChild.cloneNode(true)); h.setAttribute('aria-label', `${t.fav}: ${s.name}`);
+  li.append(a, h); return li;
 }
 function fill() {
+  for (const h of document.querySelectorAll('main .heart')) h.setAttribute('aria-pressed', favs.has(h.previousElementSibling.dataset.id));
   for (const a of document.querySelectorAll('main a[data-id]')) {
     const s = byId.get(a.dataset.id), g = songs[s.id], [, sub, side] = a.children, f = freq(s);
     sub.textContent = g ? `${g.artist}, ${g.title}` : about(s); sub.classList.toggle('song', !!g);
-    side.textContent = s.cc !== undefined && (s.cc !== land || !f) ? (s.cc === land ? '' : where(s)) : f ? mhz(f) : '';
+    if (a.dataset.time) side.textContent = a.dataset.time;
+    else side.textContent = s.cc !== undefined && (s.cc !== land || !f) ? (s.cc === land ? '' : where(s)) : f ? mhz(f) : '';
     a.toggleAttribute('aria-current', s.id === cur);
   }
 }
@@ -62,7 +70,7 @@ function show(items) { list = learn(items); $('list').replaceChildren(...list.ma
 function showFar(items) { far = learn(items); $('far').replaceChildren(...far.map(row)); fill(); }
 // What was on screen when a station was chosen stays the run for previous and next.
 function choose(id) { queue = visible(); want = true; pick(id, true); }
-const visible = () => [...new Set([...list, ...($('world').hidden ? [] : far)])];
+const visible = () => [...new Set([...list, ...($('world').hidden ? [] : far), ...($('top').hidden ? [] : ranks)])];
 
 const ours = stations.map((s) => {
   const k = kinds.filter((x) => x.ids.includes(s.id));
@@ -87,15 +95,17 @@ async function view() {
   for (const b of document.querySelectorAll('[data-kind]')) {
     const id = b.dataset.kind;
     b.setAttribute('aria-pressed', !q && (id === 'world' ? !land && kind === 'all' : id === kind && !(id === 'all' && !land)));
-    b.hidden = (id === 'mine' && !favs.size) || (id === 'lietuviska' && land !== 'LT');
+    b.hidden = id === 'lietuviska' && land !== 'LT';
   }
+  const own = !q && kind === 'mine';
+  for (const id of ['me', 'top', 'local']) $(id).hidden = !own; $('heard').hidden = !own || !log.length;
   $('more').hidden = true; $('note').textContent = ''; $('world').hidden = true; page = 0;
   if (q) {
     const c = q.length > 3 && CITIES.find((x) => x.startsWith(plain(q).slice(0, 5)));
     if (c && c !== city) { city = c; keep.set('city', c); if (land === 'LT') { keep.set('place', c); keep.set('home', c); $('place').value = c; stops(); paint(); } }
     show(searchHome(q)); seek(q); return;
   }
-  if (kind === 'mine') { show([...favs].map((id) => byId.get(id))); loadSongs(); return; }
+  if (kind === 'mine') { show([...favs].map((id) => byId.get(id))); profile(); loadSongs(); return; }
   const k = kinds.find((x) => x.id === kind);
   if (land === 'LT') { show(k ? k.ids.map((id) => byId.get(id)) : stations); return; }
   show([]); await turn(me, k);
@@ -172,14 +182,14 @@ function pick(id, tap) {
   if (!tap || !same) reveal();
   if (s.cc !== undefined && want) loadSongs();
 }
-const remember = () => keep.set('abroad', [...new Set([...favs, cur])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
+const remember = () => keep.set('abroad', [...new Set([...favs, cur, ...stats.rank(st).slice(0, 40).map(([id]) => id)])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
 function paint() {
   const s = byId.get(cur), f = freq(s), w = where(s); if (!s) return;
   document.body.style.setProperty('--bg', s.bg); document.body.style.setProperty('--ink', s.ink);
   $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
-  $('fav').setAttribute('aria-pressed', favs.has(cur));
+  liked();
   needle(spot(s)); $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
-  setName(s.name); line();
+  setName(s.name); line(); sash();
   const cv = $('weave'), box = cv.parentElement; if (!box.clientWidth) return;
   const cell = box.clientWidth / 17 > 9 ? box.clientWidth / 34 : box.clientWidth / 17;
   const d = weave(cv, s.id, s.bg, s.ink, Math.round(box.clientWidth / cell / 17), box.clientHeight / cell);
@@ -232,25 +242,35 @@ $('skip').onclick = () => {
   passed.push(cur); want = true; pick(ids[Math.floor(Math.random() * ids.length)]);
 };
 $('play').onclick = toggle; $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
-$('fav').onclick = () => {
-  favs.has(cur) ? favs.delete(cur) : favs.add(cur); keep.set('favs', [...favs]); remember();
-  $('fav').setAttribute('aria-pressed', favs.has(cur));
-  if (kind === 'mine') { if (!favs.size) kind = 'all'; view(); } else document.querySelector('[data-kind=mine]').hidden = !favs.size;
-};
+$('fav').onclick = () => like(cur);
+function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed', on); $('fav').lastElementChild.textContent = on ? t.kept : t.keepIt; }
+// In the favourites list an unliked station stays until you leave, so a slip is undone by tapping again.
+function like(id) {
+  const add = !favs.has(id); add ? favs.add(id) : favs.delete(id);
+  keep.set('favs', [...favs]); remember(); liked();
+  if (add && kind === 'mine' && !query() && !list.some((s) => s.id === id)) view(); else fill();
+  $('favs-none').hidden = favs.size > 0 || list.length > 0;
+}
 $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value);
 $('vol').oninput = () => { sound.setVolume(+$('vol').value); keep.set('vol', +$('vol').value); };
 let nap = 0, napTimer;
-$('sleep').onclick = () => setNap({ 0: 15, 15: 30, 30: 60, 60: 0 }[nap]);
+const clock = (at) => new Date(at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+const naps = document.querySelectorAll('[data-nap]'), napText = { 0: t.never, 60: t.hour1, 120: t.hour2 };
+$('sleep').onclick = () => { for (const b of naps) b.setAttribute('aria-pressed', nap === +b.dataset.nap); $('nap').showModal(); };
+$('nap').onclick = (e) => { if (e.target === $('nap')) $('nap').close(); };
+for (const b of naps) { b.textContent = napText[b.dataset.nap] ?? `${b.dataset.nap} ${t.minutes}`; b.onclick = () => { setNap(+b.dataset.nap); $('nap').close(); }; }
+$('nap-h').textContent = t.napH; $('nap-p').textContent = t.napP;
 function setNap(m) {
-  nap = m; clearTimeout(napTimer); $('sleep').lastElementChild.textContent = m ? `${m} ${t.min}` : '';
-  $('sleep').title = m ? `${t.nap}: ${m} ${t.min}` : t.napOff; $('sleep').setAttribute('aria-label', $('sleep').title);
-  if (m) napTimer = setTimeout(() => { want = false; sound.stop(); setNap(0); }, m * 60000);
+  nap = m; clearInterval(napTimer); const end = Date.now() + m * 60000;
+  $('sleep').lastElementChild.textContent = m ? `${t.ends} ${clock(end)}` : t.off;
+  $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : t.napH); $('sleep').title = t.napH;
+  if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; sound.stop(); setNap(0); } }, 1000);
 }
-sound.onState((s) => { state = s; document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); });
+sound.onState((s) => { tally(); state = s; mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); });
 if ('mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['stop', toggle], ['nexttrack', () => hop(1)], ['previoustrack', () => hop(-1)]])
   try { navigator.mediaSession.setActionHandler(k, f); } catch {}
 addEventListener('keydown', (e) => {
-  if (e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ($('nap').open || e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (by) { e.preventDefault(); e.target === $('scale') ? along(by) : hop(by); }
   else if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); toggle(); }
@@ -315,13 +335,58 @@ function note() {
   }
 }
 function past() {
-  $('heard').hidden = !log.length;
+  $('heard').hidden = !log.length || $('me').hidden;
   $('log').replaceChildren(...log.map((g) => {
     const li = make('li');
     li.append(make('a', `${g.artist}, ${g.title}`, { href: spotify(g), target: '_blank', rel: 'noopener' }), make('span', `${g.on} ${new Date(g.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}`));
     return li;
   }));
 }
+
+/* The listener's own page */
+let period = keep.get('period', 'week');
+function profile() {
+  if ($('me').hidden) return;
+  const all = stats.rank(st), total = Object.values(st.all).reduce((a, b) => a + b, 0), kindest = stats.taste(all, kinds);
+  $('who').value = keep.get('who', ''); $('favs-none').hidden = favs.size > 0;
+  const since = st.since && new Date(st.since).toLocaleDateString(lang, { day: 'numeric', month: 'long' });
+  $('sum').textContent = total >= 60 ? [t.sum(stats.lasted(total, t.hour, t.min), since), kindest && `${t.taste}: ${lang === 'en' ? kindest.en : kindest.name}`].filter(Boolean).join('. ').replace(/\.\.+/g, '.') : '';
+  sash();
+  const top = stats.rank(st, period).filter(([id]) => byId.has(id)).slice(0, 10);
+  $('wipe').hidden = !st.since && !log.length;
+  ranks = top.map(([id]) => byId.get(id));
+  for (const b of document.querySelectorAll('[data-period]')) { b.setAttribute('aria-pressed', b.dataset.period === period); b.hidden = !all.length; }
+  $('top-none').textContent = top.length ? '' : all.length ? t.noWeek : t.noTop;
+  $('ranks').replaceChildren(...top.map(([id, sec]) => {
+    const li = row(byId.get(id)), bar = make('u'); bar.style.width = `${(100 * sec) / top[0][1]}%`;
+    li.firstElementChild.dataset.time = stats.lasted(sec, t.hour, t.min); li.firstElementChild.append(bar); return li;
+  }));
+  fill();
+}
+// Everyone's band is woven from their own name and the station they play most.
+function sash() {
+  const s = byId.get(cur), cv = $('sash'); if ($('me').hidden || !s || !cv.clientWidth) return;
+  band(cv, `${$('who').value.trim().toLowerCase()}|${stats.rank(st)[0]?.[0] ?? ''}`, s.bg, s.ink, Math.ceil(cv.clientWidth / (cv.clientHeight / 17)));
+}
+$('who').oninput = () => { keep.set('who', $('who').value.trim()); sash(); };
+$('who').onkeydown = (e) => { if (e.key === 'Enter' || e.key === 'Escape') $('who').blur(); };
+for (const b of document.querySelectorAll('[data-period]')) b.onclick = () => { period = b.dataset.period; keep.set('period', period); profile(); };
+let sure;
+$('wipe').onclick = () => {
+  const b = $('wipe'), rest = () => { clearTimeout(sure); sure = 0; b.textContent = t.wipe; };
+  if (!sure) { b.textContent = t.sure; sure = setTimeout(rest, 5000); return; }
+  rest(); st = stats.empty(); keep.set('stats', st); log = []; keep.set('log', log); past(); profile();
+};
+// Counts only sound that really played: the player's own clock, never more than the time that passed.
+let mark = { id: null, pos: 0, at: 0 };
+function tally() {
+  const now = Date.now(), pos = sound.position();
+  if (mark.id === cur && state === 'live' && pos > mark.pos && !SNAP) { stats.add(st, cur, Math.min(pos - mark.pos, (now - mark.at) / 1000), now); keep.set('stats', st); }
+  mark = { id: state === 'live' ? cur : null, pos, at: now };
+}
+setInterval(tally, 5000);
+setInterval(() => { if (state === 'live' && document.activeElement !== $('who')) profile(); }, 60000);
+addEventListener('pagehide', tally);
 
 /* Start */
 let newcomer = false; // first visit from abroad: begin on a station from there

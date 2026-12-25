@@ -2,6 +2,7 @@
 const audio = new Audio(); audio.preload = 'none';
 let ctx, hiss, hls, run = 0, volume = 0.8, wait, guard;
 export let on = false;
+export const position = () => audio.currentTime;
 const heard = new Set();
 export const onState = (f) => heard.add(f);
 const say = (s) => heard.forEach((f) => f(s));

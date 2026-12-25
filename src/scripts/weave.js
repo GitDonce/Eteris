@@ -21,3 +21,9 @@ export function weave(canvas, id, bg, ink, across, seen) {
   }
   return { W, H };
 }
+// The same cloth laid sideways, as a band.
+export function band(canvas, id, bg, ink, long) {
+  const up = document.createElement('canvas'); weave(up, id, bg, ink, 1, long);
+  canvas.width = long; canvas.height = 17;
+  const g = canvas.getContext('2d'); g.setTransform(0, 1, 1, 0, 0, 0); g.drawImage(up, 0, 0);
+}
