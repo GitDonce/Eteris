@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' }
+
+// The signing key is never in this repository. Its place and password come from the computer that builds.
+def key = System.getenv('ETERIS_KEY')
+
+android {
+  namespace 'io.github.rolledbytwo.eteris'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'io.github.rolledbytwo.eteris' // can never change once it is on Google Play
+    minSdk 24
+    targetSdk 36
+    versionCode 1 // one more for every upload to Google Play
+    versionName '1.0'
+  }
+  if (key) signingConfigs {
+    upload { storeFile file(key); storePassword System.getenv('ETERIS_KEY_PASSWORD'); keyAlias 'eteris'; keyPassword System.getenv('ETERIS_KEY_PASSWORD') }
+  }
+  buildTypes {
+    release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); if (key) signingConfig signingConfigs.upload }
+  }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

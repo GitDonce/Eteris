@@ -132,7 +132,7 @@ li:has(>a[aria-current]) .heart{color:var(--ink)}.heart:focus-visible{outline-of
 @media(min-width:600px){#who,#sum,#me h2,#favs-none,#top-none,.head{padding-inline:28px}}
 #ranks li{display:block!important}
 /* Sleep timer: says what it does, then asks in large plain words */
-.top b{overflow:hidden;text-overflow:ellipsis}#sleep{margin-left:auto}#sleep span,#fav span{font-size:16px;font-weight:650;white-space:nowrap}.long{display:none}#sleep,#fav{gap:7px}
+.top b{overflow:hidden;text-overflow:ellipsis}.top>*{flex:none}.top>#freq{flex:0 1 auto;min-width:0}#sleep{margin-left:auto}#sleep span,#fav span{font-size:16px;font-weight:650;white-space:nowrap}.long{display:none}#sleep,#fav{gap:7px}
 @container(min-width:560px){.top{gap:22px}#fav .long{display:inline}#fav{margin-right:0}#sleep span,#fav span{font-size:18px}}
 @container(max-width:300px){#sleep span{display:none}}
 /* The window is enlarged by --big, and so are vw and vh inside it, so divide them back */
@@ -229,3 +229,4 @@ nav button{min-width:32px}
 #drive{container-type:inline-size}@container(max-width:660px){.gates:has([data-road]:not([hidden])) #dice{flex:0 0 76px}.gates:has([data-road]:not([hidden])) #dice span{display:none}}@container(max-width:440px){.gates{gap:8px;padding-inline:10px}.gates button{font-size:21px;padding:0 2px}.gates #leave,.gates:has([data-road]:not([hidden])) #dice{flex-basis:58px}}
 @media(max-width:560px) and (orientation:landscape){#skip{display:flex;min-width:40px;padding:0 6px}#skip svg{display:block}#skip span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @container(max-width:460px){.far .keys{gap:0}.far .keys button{min-width:30px;padding-inline:4px}.far #play{width:52px}.far #skip{min-width:38px;padding:0 4px;margin-left:4px}.far #skip svg{width:22px;height:22px;margin:auto}.far .vol{margin-left:8px}.far #vol{min-width:0}}@media(max-width:300px),(max-width:600px) and (orientation:landscape){.far #skip{display:none!important}}@container(max-width:300px){.gates button{font-size:17px!important}}
+@container(min-width:560px) and (max-width:600px){#app:has(#cast:not([hidden])) #fav .long{display:none}}

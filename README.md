@@ -38,3 +38,7 @@ Change the `BOX` name in `sw.js` when old saved copies should be thrown away.
 
 The worker also counts how many people listen to each station (`worker/plays.mjs`): only totals per day, never who.
 They can be seen only in the owner's Cloudflare dashboard.
+
+`pc/` is Eteris for the computer (Electron): the live site in its own window, which hides next to the clock when closed.
+`android/` is the Android app: the live site as a Trusted Web Activity. Both are built by `.github/workflows/apps.yml`.
+Signing keys are never kept here.

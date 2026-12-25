@@ -1,0 +1,57 @@
+# Builds the apps: Windows, Mac and Linux from pc/, Android from android/. Started by hand, or by a tag such as apps-1.0.0.
+# With a tag the PC apps are also put on the Releases page, marked as a trial version.
+name: Apps
+on:
+  workflow_dispatch:
+  push:
+    tags: ['apps-*']
+permissions:
+  contents: read
+jobs:
+  pc:
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-latest, macos-latest, ubuntu-latest] }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { working-directory: pc } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc-${{ matrix.os }}
+          path: |
+            pc/dist/*.exe
+            pc/dist/*.dmg
+            pc/dist/*.AppImage
+          if-no-files-found: error
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - run: gradle -p android lintRelease assembleRelease bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-unsigned
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [pc]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: pc-*, path: files, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --prerelease --title "Eteris for the computer (trial)" --notes "Windows, Mac and Linux. Closing the window hides Eteris next to the clock and the radio plays on. The apps are not signed yet, so Windows and Mac warn before the first start."
+        env: { GH_TOKEN: '${{ github.token }}' }
