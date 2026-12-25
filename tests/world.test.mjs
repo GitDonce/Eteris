@@ -7,7 +7,7 @@ const code = readFileSync(new URL('../src/scripts/world.js', import.meta.url), '
   .replace("'../data/stations.json'", `'${data}' with { type: 'json' }`)
   .replace("'../data/genres.js'", `'${new URL('../src/data/genres.js', import.meta.url)}'`)
   .replace(/import \{ lang, t \}.*/, "const lang = 'lt', t = { radio: 'Radijas' };").replaceAll('import.meta.env.PUBLIC_PREVIEW', 'undefined');
-const { landOf, tidy } = await import('data:text/javascript,' + encodeURIComponent(code));
+const { clean, landOf, tidy } = await import('data:text/javascript,' + encodeURIComponent(code));
 const raw = (o) => ({ stationuuid: 'abc', name: 'X', countrycode: 'FR', url_resolved: 'https://a/b', tags: '', ...o });
 
 test('countries are understood with and without Lithuanian endings', () => {
@@ -70,4 +70,8 @@ test('a station with another country\'s website and stream is moved there', asyn
   assert.equal(plays(st({ name: 'Hardcore Punk', tags: 'hardcore,punk' }), 'rokas'), true);
   assert.equal(plays(st({ name: "181.FM - Kickin' Country", tags: 'country,pop,rock' }), 'hitai'), false);
   assert.equal(plays(st({ name: 'Dark Symphony Radio', tags: 'alternative,goth,hard rock,metal' }), 'dziazas'), false);
+});
+test('stations whose certificate browsers refuse are left out, and a good twin takes their place', () => {
+  const l = clean([raw({ name: 'Twin', ssl_error: 1, url_resolved: 'https://bad/1' }), raw({ name: 'Twin', ssl_error: 0, url_resolved: 'https://good/1' }), raw({ name: 'Chifuru!', url_resolved: 'https://157.254.194.202/stream/nanahira@256' })]);
+  assert.deepEqual(l.map((s) => s.streams[0]), ['https://good/1']);
 });

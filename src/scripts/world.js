@@ -43,9 +43,12 @@ export function tidy(r) {
   const f = +(/(?:^|[^\d.,])(8[7-9]|9\d|10[0-8])[.,](\d)(?!\d)/.exec(raw)?.slice(1).join('.') ?? 0);
   return { id: 'w-' + r.stationuuid, name, about: about || t.radio, cc: r.countrycode || '', mhz: f >= 87.5 && f <= 108 ? f : 0, fm: {}, tags: [], bg, ink, streams: [url], hls: !!r.hls };
 }
+// Browsers refuse a server whose certificate is wrong. The list marks most of these; SHUT holds servers it missed.
+const SHUT = ['157.254.194.202'];
+const safe = (r) => !r.ssl_error && !SHUT.some((h) => (r.url_resolved || r.url).startsWith(`https://${h}/`));
 export function clean(list) {
   const seen = new Set();
-  return list.map(tidy).filter((s) => { if (!s) return false; const k = plain(s.name) + s.cc; if (seen.has(k)) return false; seen.add(k); return true; });
+  return list.filter(safe).map(tidy).filter((s) => { if (!s) return false; const k = plain(s.name) + s.cc; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 const SNAP = import.meta.env.PUBLIC_PREVIEW, baked = SNAP ? JSON.parse(SNAP).pages ?? {} : null;
@@ -95,9 +98,9 @@ export async function search(q) {
 export async function spares(s) {
   if (baked) return [];
   const same = (r) => bare(r.name.split(/\s*[|[(]/)[0]) === bare(s.name) && r.countrycode === (s.cc ?? 'LT');
-  const l = (await get(`stations/search?name=${encodeURIComponent(s.name)}&${best(60)}`)).filter(same).sort((a, b) => (b.codec === 'MP3') - (a.codec === 'MP3'));
+  const l = (await get(`stations/search?name=${encodeURIComponent(s.name)}&${best(60)}`)).filter((r) => same(r) && safe(r)).sort((a, b) => (b.codec === 'MP3') - (a.codec === 'MP3'));
   return [...new Set(l.flatMap((r) => [r.url_resolved, r.url]))].filter((u) => /^https:/.test(u) && !/\.(pls|m3u|asx|xspf)\b/i.test(u) && !s.streams.includes(u)).slice(0, 4);
 }
-export async function one(id) { return clean(await get(`stations/byuuid/${encodeURIComponent(id.slice(2))}`))[0]; }
+export async function one(id) { return (await get(`stations/byuuid/${encodeURIComponent(id.slice(2))}`)).map(tidy).find(Boolean); } // also for hidden ones, as a favourite or a link may name them
 // Radio Browser asks players to report a listen; that keeps its popularity order honest.
 export function count(s) { if (!baked) fetch(`https://${HOSTS[0]}.api.radio-browser.info/json/url/${s.id.slice(2)}`).catch(() => {}); }
