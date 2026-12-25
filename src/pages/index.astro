@@ -22,7 +22,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 <link rel="icon" href={`${base}icon.svg`} type="image/svg+xml">
 </head>
 <body>
-<section id="face" aria-label="Pasirinkta stotis">
+<section id="tuner" aria-label="Pasirinkta stotis">
   <div class="weave" aria-hidden="true"><canvas id="weave"></canvas></div>
   <div class="body">
     <div class="top">
@@ -56,6 +56,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
   <ul id="list">
     {stations.map((s) => <li><a href={`#${s.id}`} data-id={s.id}><b>{s.name}</b><span>{s.about}</span><i></i></a></li>)}
   </ul>
+  <p id="blocked" role="alert" hidden></p>
   <p id="note" role="status"></p>
   <button id="more" hidden>Rodyti daugiau</button>
   <section id="world" hidden><h2 id="world-h">Pasaulyje</h2><ul id="far"></ul><p id="far-note" role="status"></p></section>

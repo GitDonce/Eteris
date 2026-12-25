@@ -339,9 +339,16 @@ function begin() {
   if (h && !byId.has(h)) open(h);
   document.body.classList.add('ready'); loadSongs();
   globe.countries().then(places, () => {});
-  new ResizeObserver(() => paint()).observe($('face'));
+  new ResizeObserver(() => paint()).observe($('tuner'));
   const vv = window.visualViewport; // keep the page above an on-screen keyboard
   vv?.addEventListener('resize', () => { document.body.style.height = vv.scale === 1 ? vv.height + 'px' : ''; scrollTo(0, 0); });
 }
+// Extensions sometimes hide parts of a page by mistake. Without the player nothing makes sense, so say it, with the cause.
+function check() {
+  const box = $('tuner'), css = box && getComputedStyle(box), off = !box || css.display === 'none' || !box.offsetWidth;
+  $('blocked').hidden = !off;
+  if (off) $('blocked').textContent = `${t.blocked} (${!box ? 'removed' : [css.display, css.position, box.offsetWidth + 'x' + box.offsetHeight, box.getAttribute('style')].filter(Boolean).join(', ')})`;
+}
+for (const ms of [1500, 5000]) setTimeout(check, ms);
 document.fonts.load('800 40px "Anybody Variable"', 'Žį').then(begin, begin);
 if (!SNAP && import.meta.env.PROD) navigator.serviceWorker?.register(import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'sw.js').catch(() => {});
