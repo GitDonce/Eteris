@@ -1,5 +1,5 @@
 // Lets the site open without a connection. Radio streams and song names never go through here.
-const BOX = 'eteris-2';
+const BOX = 'eteris-3';
 // The first visit happens before this file runs, so fetch the page and its parts once more.
 addEventListener('install', (e) => e.waitUntil((async () => {
   skipWaiting();
@@ -15,5 +15,5 @@ addEventListener('fetch', (e) => {
   const save = async (res) => { if (res.ok) (await caches.open(BOX)).put(e.request, res.clone()); return res; };
   e.respondWith(u.pathname.includes('/_astro/')
     ? caches.match(e.request).then((hit) => hit ?? fetch(e.request).then(save))
-    : fetch(e.request).then(save).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) ?? Response.error()));
+    : fetch(e.request.url, { cache: 'no-cache' }).then(save).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) ?? Response.error()));
 });

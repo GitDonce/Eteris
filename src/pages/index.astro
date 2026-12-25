@@ -22,6 +22,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 <link rel="icon" href={`${base}icon.svg`} type="image/svg+xml">
 </head>
 <body>
+<div id="app">
 <section id="tuner" aria-label="Pasirinkta stotis">
   <div class="weave" aria-hidden="true"><canvas id="weave"></canvas></div>
   <div class="body">
@@ -63,6 +64,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
   <section id="heard" hidden><h2 id="heard-h">Ką girdėjai</h2><ol id="log"></ol></section>
   <footer>{preview && <p><b>Peržiūra be garso / Preview without sound.</b> {JSON.parse(preview).at}, dalis pasaulio stočių.</p>}<p id="fine">Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja. </p><p><span id="src">Pasaulio stočių sąrašas:</span> <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a>. <button id="lang">In English</button></p></footer>
 </main>
+</div>
 <script>import '../scripts/app.js';</script>
 </body>
 </html>

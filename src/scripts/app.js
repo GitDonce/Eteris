@@ -341,11 +341,11 @@ function begin() {
   globe.countries().then(places, () => {});
   new ResizeObserver(() => paint()).observe($('tuner'));
   const vv = window.visualViewport; // keep the page above an on-screen keyboard
-  vv?.addEventListener('resize', () => { document.body.style.height = vv.scale === 1 ? vv.height + 'px' : ''; scrollTo(0, 0); });
+  vv?.addEventListener('resize', () => { $('app').style.height = vv.scale === 1 ? vv.height + 'px' : ''; scrollTo(0, 0); });
 }
 // Extensions sometimes hide parts of a page by mistake. Without the player nothing makes sense, so say it, with the cause.
 function check() {
-  const box = $('tuner'), css = box && getComputedStyle(box), off = !box || css.display === 'none' || !box.offsetWidth;
+  const box = $('tuner'), css = box && getComputedStyle(box), off = !box || css.display === 'none' || !box.offsetWidth || box.offsetHeight < 40;
   $('blocked').hidden = !off;
   if (off) $('blocked').textContent = `${t.blocked} (${!box ? 'removed' : [css.display, css.position, box.offsetWidth + 'x' + box.offsetHeight, box.getAttribute('style')].filter(Boolean).join(', ')})`;
 }

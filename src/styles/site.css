@@ -1,7 +1,9 @@
 :root{color-scheme:light dark;--page:light-dark(#f1f1ed,#171816);--text:light-dark(#1d1e1b,#e9e8e2);--soft:light-dark(#62645d,#a3a49b);--hair:light-dark(#d9d9d2,#2d2e2a);--field:light-dark(#fff,#222320)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--page);color:var(--text);font:500 16px/1.35 "Anybody Variable","Arial Narrow",sans-serif;overflow:hidden;display:grid;-webkit-tap-highlight-color:transparent}
+body{background:var(--page);color:var(--text);font:500 16px/1.35 "Anybody Variable","Arial Narrow",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+/* Browser extensions add their own elements to the body. The app has its own box, so they cannot shift it. */
+#app{position:fixed;inset:0;display:grid}
 main,#tuner{font-stretch:88%}
 button,input,select{font:inherit;color:inherit;font-stretch:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
@@ -69,13 +71,13 @@ footer a{color:inherit}
 footer{padding:22px 18px 26px;color:var(--soft);font-size:14px;max-width:60ch}footer p{margin:0 0 6px}
 
 /* Phone, and tablet held upright: list above, station in thumb reach */
-body{grid-template-rows:minmax(0,1fr) clamp(272px,38%,470px)}
+#app{grid-template-rows:minmax(0,1fr) clamp(272px,38%,470px)}
 main{order:1}#tuner{order:2;border-top:5px solid var(--ink);padding-bottom:env(safe-area-inset-bottom,0)}
 @media(min-width:600px){#world h2,#note,#far-note{padding-inline:28px!important}#tuner{--sash:136px}.body{padding:14px 28px 8px}:is(#list,#far) a,.find,#heard,footer{padding-inline:28px}nav{padding-inline:18px}#line{font-size:20px}}
 @container(min-width:690px){.vol{display:flex}#skip{margin-left:8px}}
 /* Wide screens: station poster on the left, list on the right */
 @media(min-width:900px),(orientation:landscape){
- body{grid-template:minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}main{order:2}#tuner{order:1;border-top:0}}
+ #app{grid-template:minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}main{order:2}#tuner{order:1;border-top:0}}
 @media(max-width:599px){#place{max-width:112px}#world h2{font-size:19px;padding-top:16px}}
 @media(max-width:379px){#tuner{--sash:51px}.body{padding-inline:14px}.keys button{min-width:40px}#skip{padding:0 10px}}
 @media(min-width:900px){nav{flex-wrap:wrap;mask:none}nav::after{content:none}#tuner{--sash:clamp(136px,14vw,238px)}.body{padding:22px 36px 14px}.top{font-size:22px}#line{font-size:24px;margin-bottom:12px}#play{width:92px}.keys button{height:60px}#scale{height:62px;margin-top:20px}}
@@ -84,9 +86,9 @@ main{order:1}#tuner{order:2;border-top:5px solid var(--ink);padding-bottom:env(s
 @media(min-width:900px) and (max-width:1560px){nav{font-size:15px;font-stretch:74%}nav button{padding:0 7px}nav{padding-inline:21px}}
 /* Typing on a phone: the list gets the room, the station shrinks to one row */
 @media(max-width:899px) and (orientation:portrait),(max-width:599px){
- body:has(#q:focus){grid-template-rows:minmax(0,1fr) 66px}
- body:has(#q:focus) :is(.top,#line,#scale,#prev,#next,#skip,.vol,.weave){display:none}
- body:has(#q:focus) .body{flex-direction:row;gap:22px;align-items:center;margin:0;padding-block:0}body:has(#q:focus) h1{height:100%}body:has(#q:focus) .keys{margin:0}body:has(#q:focus) #play{margin:0}}
+ #app:has(#q:focus){grid-template-rows:minmax(0,1fr) 66px}
+ #app:has(#q:focus) :is(.top,#line,#scale,#prev,#next,#skip,.vol,.weave){display:none}
+ #app:has(#q:focus) .body{flex-direction:row;gap:22px;align-items:center;margin:0;padding-block:0}#app:has(#q:focus) h1{height:100%}#app:has(#q:focus) .keys{margin:0}#app:has(#q:focus) #play{margin:0}}
 @media(prefers-reduced-motion:reduce){canvas,#play svg{animation:none!important}#needle,#tuner{transition:none}}
 @media(orientation:landscape) and (max-height:560px){#place{max-width:112px}}
 /* A small or zoomed computer window keeps the side by side look */
@@ -101,12 +103,12 @@ main{order:1}#tuner{order:2;border-top:5px solid var(--ink);padding-bottom:env(s
 @media(max-width:330px) and (orientation:landscape){#place,#prev,#next,#fav,.run>span{display:none}}
 /* Big screens: everything grows, and the list stays narrow enough to read across */
 @media(min-width:2200px){
- body{--big:1.2;--list:1100px;grid-template-columns:minmax(0,1fr) var(--list)}
+ #app{--big:1.2;--list:1100px;grid-template-columns:minmax(0,1fr) var(--list)}
  main,.top,#line,.keys{zoom:var(--big)}#tuner{--sash:clamp(238px,10vw,680px)}}
-@media(min-width:3000px) and (min-height:1700px){body{--big:1.7;--list:1640px}}
-@media(min-width:5000px) and (min-height:2800px){body{--big:3.2;--list:3200px}}
+@media(min-width:3000px) and (min-height:1700px){#app{--big:1.7;--list:1640px}}
+@media(min-width:5000px) and (min-height:2800px){#app{--big:3.2;--list:3200px}}
 /* Ultrawide: two columns of stations */
-@media(min-width:2800px) and (min-aspect-ratio:2/1){body{--list:calc(1360px*var(--big))}:is(#list,#far){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}:is(#list,#far) li{display:grid}}
-@media(min-width:2200px) and (max-width:2799px) and (min-aspect-ratio:23/10){body{--list:1300px}:is(#list,#far){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}:is(#list,#far) li{display:grid}}
+@media(min-width:2800px) and (min-aspect-ratio:2/1){#app{--list:calc(1360px*var(--big))}:is(#list,#far){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}:is(#list,#far) li{display:grid}}
+@media(min-width:2200px) and (max-width:2799px) and (min-aspect-ratio:23/10){#app{--list:1300px}:is(#list,#far){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}:is(#list,#far) li{display:grid}}
 @media(min-width:2200px){#scale{height:calc(66px*var(--big))}.run span{font-size:calc(14px*var(--big))}.run>i,#stops i{bottom:calc(22px*var(--big))}.run>i{width:calc(1px*var(--big))}#stops i{width:calc(3px*var(--big));height:calc(20px*var(--big))}#needle{width:calc(8px*var(--big));bottom:calc(21px*var(--big))}}
 #blocked{margin:0;padding:18px 28px;font-weight:750;background:var(--field)}
