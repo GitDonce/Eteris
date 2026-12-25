@@ -25,7 +25,8 @@ export class Plays {
     return true;
   }
   async fetch(request) {
-    const q = new URL(request.url).searchParams;
+    const { pathname, searchParams: q } = new URL(request.url);
+    if (pathname === '/state') return new Response(this.sql.exec('SELECT COUNT(*) AS n FROM plays').toArray()[0].n > 0 ? 'saving' : 'empty');
     return Response.json(this.add(q.get('id'), q.get('name'), q.get('who')));
   }
 }

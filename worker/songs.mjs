@@ -30,8 +30,8 @@ async function play(request, env, url) {
   const head = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, box = env?.PLAYS, id = url.searchParams.get('id') ?? '';
   const name = box && request.method === 'POST' && request.headers.get('origin') === HOME && (byId.has(id) || /^w-[0-9a-f-]{36}$/.test(id)) && await nameOf(id);
   if (!name) return new Response('No', { status: 400, headers: head });
-  await box.get(box.idFromName('all')).fetch('https://plays/?' + new URLSearchParams({ id, name, who: request.headers.get('cf-connecting-ip') ?? '' }));
-  return new Response(null, { status: 204, headers: head });
+  const done = await box.get(box.idFromName('all')).fetch('https://plays/?' + new URLSearchParams({ id, name, who: request.headers.get('cf-connecting-ip') ?? '' }));
+  return new Response(null, { status: done.ok ? 204 : 502, headers: head });
 }
 
 const memo = new Map();
@@ -67,6 +67,8 @@ export default {
     const head = { 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${TTL}` };
     const url = new URL(request.url);
     if (url.pathname === '/play') return play(request, env, url);
+    // The counter's own number, to find it in Cloudflare. It opens nothing without the owner's account.
+    if (url.pathname === '/box' && env?.PLAYS) { const id = env.PLAYS.idFromName('all'), r = await env.PLAYS.get(id).fetch('https://plays/state'); return new Response(`${id} ${r.status} ${await r.text()}`, { headers: { ...head, 'cache-control': 'no-store' } }); }
     if (url.pathname !== '/songs') return new Response('Not found', { status: 404, headers: head });
     const ids = [...new Set((url.searchParams.get('ids') ?? '').split(','))].slice(0, 30);
     const far = ids.filter((id) => /^w-[0-9a-f-]{36}$/.test(id)).slice(0, 12);
