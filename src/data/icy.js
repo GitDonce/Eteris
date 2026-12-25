@@ -7,7 +7,7 @@ export function decode(bytes) {
 }
 
 export function streamTitle(text) {
-  return /StreamTitle='(.*?)';(?:\s*Stream|\0|$)/s.exec(text)?.[1]?.replace(/[\s\uFEFF]+/g, ' ').trim() || null;
+  return /StreamTitle='(.*?)';(?:\s*\w+='|\0|$)/s.exec(text)?.[1]?.replace(/[\s\uFEFF]+/g, ' ').trim() || null;
 }
 
 const nice = (s) => (/\p{Ll}/u.test(s) ? s
@@ -19,8 +19,9 @@ export function parseSong(raw, name = '') {
   const cut = raw.search(/\s[-–]\s/);
   if (cut < 1) return null;
   const artist = raw.slice(0, cut).trim();
-  const title = raw.slice(cut).replace(/^\s[-–]\s+/, '').trim();
+  const title = raw.slice(cut).replace(/^\s[-–]\s+/, '').replace(/[\s*]+$/, '').trim();
   const flat = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  if (/https?:|www\.|\w\.(com|net|org|info|fm|de|lt|eu)\b/i.test(raw)) return null; // an advert, not a song
   if (!artist || !title || flat(artist) === flat(name)) return null;
   return { artist: nice(artist), title: nice(title) };
 }

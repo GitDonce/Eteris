@@ -25,7 +25,7 @@ jobs:
       - run: npm run build
         env:
           BASE: /${{ github.event.repository.name }}/
-          PUBLIC_SONGS_URL: ${{ vars.SONGS_URL }} # address of the song name worker, once it is running
+          PUBLIC_SONGS_URL: ${{ vars.SONGS_URL }} # only to use another helper than the one in app.js
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
       - id: deploy

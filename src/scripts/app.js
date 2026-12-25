@@ -5,13 +5,14 @@ import kinds from '../data/kinds.json';
 import { parseSong, readIcy, watcher } from '../data/icy.js';
 import * as sound from './sound.js';
 import * as cast from './cast.js';
+import { onNow } from '../data/shows.js';
 import * as globe from './world.js';
 import { here, lang, t, tongues } from './words.js';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
-const SONGS = import.meta.env.PUBLIC_SONGS_URL, SNAP = import.meta.env.PUBLIC_PREVIEW;
+const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
 const $ = (id) => document.getElementById(id);
 const make = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, props);
 const keep = {
@@ -33,6 +34,7 @@ const favs = new Set(keep.get('favs', []).filter((id) => byId.has(id)));
 let st = { ...stats.empty(), ...keep.get('stats', {}) };
 let home = here, land = here; // country codes; land is '' for the whole world
 let kind = 'all', cur = null, want = false, state = 'off', songs = {}, lines = [];
+const shows = {}, showOf = (id) => (shows[id]?.until > Date.now() ? shows[id] : undefined); let showsAt = 0;
 let list = [], far = [], ranks = [], queue = [], hasty = false, seeking = false, page = 0, ticket = 0, farTicket = 0, timer;
 const cityOf = (s) => Object.keys(CITIES).find((c) => s.fm[c]); // our stations have a frequency per city: the largest city with one speaks for them
 const freq = (s) => (s.cc === undefined ? s.fm[cityOf(s)] : s.mhz) || 0, landOf = (s) => s.cc ?? 'LT';
@@ -65,7 +67,7 @@ function fill() {
   for (const h of document.querySelectorAll('main .heart')) h.setAttribute('aria-pressed', favs.has(h.previousElementSibling.dataset.id));
   for (const a of document.querySelectorAll('main a[data-id]')) {
     const s = byId.get(a.dataset.id), g = songs[s.id], [, sub, end] = a.children;
-    sub.textContent = g ? `${g.artist}, ${g.title}` : about(s); sub.classList.toggle('song', !!g);
+    sub.textContent = g ? `${g.artist}, ${g.title}` : showOf(s.id)?.title ?? about(s); sub.classList.toggle('song', !!g);
     end.textContent = a.dataset.time ?? side(s);
     if (s.id === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
   }
@@ -243,17 +245,16 @@ function cover(s) {
 let told2, telling;
 function say(words) { clearTimeout(telling); telling = setTimeout(() => { if (told2 !== words) $('say').textContent = told2 = words; }, 400); }
 function line() {
-  const s = byId.get(cur), g = songs[cur], p = $('line'); if (!s) return; p.replaceChildren();
+  const s = byId.get(cur), g = songs[cur], show = showOf(cur), p = $('line'); if (!s) return; p.replaceChildren();
   const add = (...a) => { const e = make(...a); p.append(e); return e; };
   if (state === 'dead') { add('b', SNAP ? t.mute : t.dead); add('span', SNAP ? t.mute2 : t.dead2 + (tv && sound.why ? ` (${sound.why})` : '')); }
   else if (g) { add('b', g.title); add('span', g.artist); add('a', 'Spotify', { href: spotify(g), target: '_blank', rel: 'noopener' }).setAttribute('aria-label', t.spotify); }
-  else { add('b', about(s)); if (state === 'load' && !sound.lost) add('span', t.load); }
-  if (device && !g && state === 'live') add('span', t.castOn(device));
+  else { add('b', show?.title ?? about(s)); const more = state === 'load' && !sound.lost ? t.load : device && state === 'live' ? t.castOn(device) : show && [show.host, t.till(clock(show.until))].filter(Boolean).join(', '); if (more) add('span', more); }
   if (state === 'off' && sound.blocked) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
   if (sound.lost && state === 'load') { p.replaceChildren(); add('b', t.lost); }
   $('skip').disabled = !others().length; $('skip').hidden = land !== 'LT' && $('skip').disabled; // abroad most stations tell no song names
   if ('mediaSession' in navigator) {
-    const m = { title: g?.title ?? s.name, artist: g?.artist ?? about(s), album: s.name }, same = JSON.stringify(m); // car screens blink when told the same thing twice
+    const m = { title: g?.title ?? s.name, artist: g?.artist ?? show?.title ?? about(s), album: s.name }, same = JSON.stringify(m); // car screens blink when told the same thing twice
     if (same !== told) { told = same; navigator.mediaSession.metadata = new MediaMetadata({ ...m, artwork: [{ src: cover(s), sizes: '512x512', type: 'image/png' }] }); }
   }
 }
@@ -479,17 +480,34 @@ scale.onpointerup = scale.onpointercancel = () => {
 };
 
 /* Songs playing now */
+// Whether our own stations are on screen, and not only the one being heard.
+const atHome = () => !document.hidden && (land === 'LT' || kind === 'mine');
+// LRT sends no song names, but its site tells which show is on and until when.
+const LRT = { LR: 'lrt', Klasika: 'klasika', Opus: 'opus', LRT100: 'lrt100' };
+async function loadShows() {
+  const mine = Object.values(LRT), now = Date.now();
+  if (!(atHome() || mine.includes(cur)) || now - showsAt < 60000 || (now - showsAt < 600000 && mine.every((id) => showOf(id)))) return;
+  showsAt = now;
+  try {
+    const { tvprog } = await (await fetch('https://www.lrt.lt/static/tvprog/tvprog.json')).json();
+    const there = new Date().toLocaleTimeString('en-GB', { timeZone: 'Europe/Vilnius', hour: '2-digit', minute: '2-digit' });
+    for (const x of tvprog.items) { const id = LRT[x.channel], one = id && onNow(x, there); if (one) shows[id] = { ...one, until: (Math.floor(Date.now() / 60000) + one.left) * 60000 }; }
+    if (!grip) { fill(); line(); }
+  } catch {}
+}
 const fresh = watcher(), quiet = new Set();
 async function loadSongs() {
   if (SNAP) songs = JSON.parse(SNAP).songs;
   else {
     if (document.hidden && !want) return;
+    loadShows();
     const jobs = [], direct = (s) => readIcy(s.streams[0]).then((raw) => ({ [s.id]: parseSong(raw, s.name) }));
     const s = byId.get(cur), abroad = [...new Set([...(s && want ? [s] : []), ...visible()])].filter((x) => x.cc !== undefined && !x.hls).slice(0, 12);
     if (land === 'LT' || s?.cc === undefined || kind === 'mine') for (const x of stations) if (x.song === 'direct') jobs.push(direct(x));
     if (SONGS) {
-      const ids = stations.filter((x) => x.song === 'icy' || x.song === 'power');
-      for (const part of [ids, abroad]) if (part.length) jobs.push(fetch(`${SONGS}?ids=${part.map((x) => x.id)}`).then((r) => r.json()));
+      // Only what is heard or on screen: the helper is free up to a daily number of questions.
+      const told = (x) => x?.song === 'icy' || x?.song === 'power', own = atHome() ? stations.filter(told) : told(s) && want ? [s] : [];
+      for (const part of [own, document.hidden ? abroad.filter((x) => x === s) : abroad]) if (part.length) jobs.push(fetch(`${SONGS}?ids=${part.map((x) => x.id)}`).then((r) => { if (!r.ok) throw r.status; return r.json(); }));
     } else if (s?.cc !== undefined && want && !s.hls && !quiet.has(s.id)) jobs.push(direct(s).catch(() => { quiet.add(s.id); return {}; }));
     await Promise.all(jobs.map((j) => j.then((r) => { for (const id in r) songs[id] = fresh(id, r[id], byId.get(id)?.wary); if (!grip) { fill(); line(); } }, () => {})));
   }
