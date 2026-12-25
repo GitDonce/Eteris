@@ -41,7 +41,7 @@ export function tidy(r) {
   const about = describe(r);
   // Many names carry the station's frequency, such as "Radio ZET 107.5".
   const f = +(/(?:^|[^\d.,])(8[7-9]|9\d|10[0-8])[.,](\d)(?!\d)/.exec(raw)?.slice(1).join('.') ?? 0);
-  return { id: 'w-' + r.stationuuid, name, about: about || t.radio, cc: r.countrycode || '', mhz: f >= 87.5 && f <= 108 ? f : 0, fm: {}, tags: [], bg, ink, streams: [url], hls: !!r.hls };
+  return { id: 'w-' + r.stationuuid, name, about: about ? about[0].toUpperCase() + about.slice(1) : t.radio, bare: !about, cc: r.countrycode || '', mhz: f >= 87.5 && f <= 108 ? f : 0, fm: {}, tags: [], bg, ink, streams: [url], hls: !!r.hls };
 }
 // Browsers refuse a server whose certificate is wrong. The list marks most of these; SHUT holds servers it missed.
 const SHUT = ['157.254.194.202'];

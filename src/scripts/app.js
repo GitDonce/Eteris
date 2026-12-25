@@ -63,11 +63,17 @@ function row(s) {
   h.append($('fav').firstElementChild.cloneNode(true)); h.setAttribute('aria-label', `${t.fav}: ${s.name}`);
   li.append(a, h); return li;
 }
+// A row says what kind of station it is. The song is on the poster, and here only when nothing else is known or when it is what was searched for.
+function tellSong(s) {
+  const g = songs[s.id]; if (!g || s.bare) return g;
+  const text = plain(g.artist + ' ' + g.title), name = plain(s.name);
+  return plain($('q').value).split(/\s+/).some((w) => w.length > 2 && text.includes(w) && !name.includes(w)) ? g : null;
+}
 function fill() {
   for (const h of document.querySelectorAll('main .heart')) h.setAttribute('aria-pressed', favs.has(h.previousElementSibling.dataset.id));
   for (const a of document.querySelectorAll('main a[data-id]')) {
-    const s = byId.get(a.dataset.id), g = songs[s.id], [, sub, end] = a.children;
-    sub.textContent = g ? `${g.artist}, ${g.title}` : showOf(s.id)?.title ?? about(s); sub.classList.toggle('song', !!g);
+    const s = byId.get(a.dataset.id), g = tellSong(s), [, sub, end] = a.children;
+    sub.textContent = g ? `${g.artist}, ${g.title}` : about(s); sub.classList.toggle('song', !!g);
     end.textContent = a.dataset.time ?? side(s);
     if (s.id === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
   }
