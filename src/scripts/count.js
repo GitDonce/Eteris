@@ -12,8 +12,8 @@ export function played(id, sec, keep, day, url) {
   if (now !== id) { now = id; sum = 0; }
   const before = sum; sum += sec;
   if (!live || before >= 60 || sum < 60) return;
-  let told = keep.get('told'); if (told?.day !== day) told = { day, ids: [] };
-  if (told.ids.includes(id)) return;
-  keep.set('told', { day, ids: [...told.ids, id] });
-  fetch(`${url}?id=${id}`, { method: 'POST', keepalive: true }).catch(() => {});
+  const told = () => { const x = keep.get('told'); return x?.day === day ? x.ids : []; };
+  if (told().includes(id)) return;
+  // Remembered only once it got through, so a failed one is tried again after another minute.
+  fetch(`${url}?id=${id}`, { method: 'POST', keepalive: true }).then((r) => { if (r.ok) keep.set('told', { day, ids: [...told(), id] }); else throw r.status; }).catch(() => { if (now === id) sum = 0; });
 }
