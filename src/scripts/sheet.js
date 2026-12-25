@@ -1,34 +1,33 @@
 // The player on a phone: a bar at the bottom that is pulled up, to a poster or to the whole screen.
 // While it moves nothing is laid out again: finished layers only slide, stretch and fade, which any phone does smoothly.
-// The cloth is one piece behind it. It shows as a strip at the side, unrolls above, and comes closer the higher it is pulled.
-import { weave } from './weave.js';
-const $ = (id) => document.getElementById(id), SLACK = 7, EDGE = 5, STIFF = 17;
+// The cloth is one piece behind it. It shows as a belt along the top edge, unrolls from there, and comes closer the higher it is pulled.
+import { bolt } from './weave.js';
+const $ = (id) => document.getElementById(id), SLACK = 7, EDGE = 5, STIFF = 17, TILE = 68, BELT = 34; // a tile of cloth, and as it is in the belt
 const phone = matchMedia('(max-width:599px) and (orientation:portrait)'), still = matchMedia('(prefers-reduced-motion:reduce)');
-const app = $('app'), box = $('tuner'), cloth = $('weave'), plate = $('plate'), mini = $('mini'), fold = $('fold'), name = $('name'), body = box.querySelector('.body'), main = document.querySelector('main'), run = box.querySelector('.run');
+const app = $('app'), box = $('tuner'), cloth = $('weave'), plate = $('plate'), mini = $('mini'), fold = $('fold'), [grip, notch] = fold.children, name = $('name'), body = box.querySelector('.body'), main = document.querySelector('main'), run = box.querySelector('.run');
 const top = [...body.querySelectorAll('.top>:not(#freq)')], row = body.querySelector('.top');
 let used = false, laid = false, at = 'bar', h = 0, speed = 0, turn = 0, tell = () => {}, fitName = () => {}, woven = '';
 let W = 0, H = 0, BAR = 78, HALF = 300; // sizes of the screen, read only when it changes
-let S = { tall: 0, side: 68, w: 1, n: 1 }; // what the poster is laid out for just now
+let S = { tall: 0, w: 1, n: 1 }; // what the poster is laid out for just now
 const part = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a))), mix = (a, b, k) => a + (b - a) * k;
 export const active = () => used && phone.matches && !app.classList.contains('car');
 const px = (a) => (a === 'bar' ? BAR : a === 'half' ? HALF : a === 'full' ? H : Math.max(HALF, Math.round(a * H)));
-const tallAt = (v) => mix(HALF, Math.min(480, H * 0.57), part(v, HALF, H)), sideAt = (v) => (v < HALF ? mix(34, 68, part(v, BAR, HALF)) : mix(68, 0, part(v, HALF, HALF + (H - HALF) * 0.2)));
+const beltAt = (v) => mix(BELT / 2, BELT, part(v, BAR, HALF)) + EDGE, tallAt = (v) => mix(HALF - BELT - EDGE, Math.min(480, H * 0.57), part(v, HALF, H)); // under the belt runs a line
 
 function place(v) {
-  h = v; const y = H - v, tall = tallAt(v), side = sideAt(v), grown = tall - S.tall, wider = S.side - side, edge = Math.max(0, v - tall), k = part(v, BAR, HALF), up = part(v, HALF, H);
+  h = v; const y = H - v, tall = tallAt(v), grown = tall - S.tall, edge = Math.max(beltAt(v), v - tall), k = part(v, BAR, HALF), up = part(v, HALF, H);
   const move = (e, x, z, more = '') => { e.style.transform = `translate3d(${x.toFixed(2)}px,${z.toFixed(2)}px,0)${more}`; };
-  move(box, 0, y); move(plate, -side - EDGE * (1 - part(side, 6, 0)) + EDGE, edge); move(fold, -side / 2, edge);
-  cloth.style.scale = (v < HALF ? mix(0.5, 1, k) : mix(1, 2.4, up)).toFixed(4);
+  move(box, 0, y); move(plate, 0, edge); move(fold, 0, edge); move(mini, 0, edge);
+  const belt = beltAt(v) - EDGE; grip.style.transform = `scaleY(${(belt / BELT).toFixed(4)})`; move(notch, 0, -belt / 2);
+  cloth.style.scale = (v < HALF ? (beltAt(v) - EDGE) / TILE : mix(BELT / TILE, 2.4, up)).toFixed(4);
   mini.style.opacity = 1 - part(k, 0, 0.3); body.style.opacity = part(k, 0.12, 0.55); // one fades into the other
   move(body, 0, edge + grown); move(row, 0, -grown);
-  const sx = (S.w + wider) / S.w, sy = Math.min(sx * 1.3, Math.max(sx * 0.7, (S.n + grown) / S.n)); move(name, 0, -grown / 2, ` scale(${sx.toFixed(4)},${sy.toFixed(4)})`);
-  for (const e of [...top, $('skip')]) move(e, wider, 0);
-  run.style.transform = `scaleX(${sx.toFixed(4)})`;
+  move(name, 0, -grown / 2, ` scale(1,${Math.min(1.3, Math.max(0.7, (S.n + grown) / S.n)).toFixed(4)})`);
 }
 // Lays the poster out for a height, once, and remembers its sizes. The layers then stretch it from what is seen to there.
 function layFor(v) {
-  const tall = Math.round(tallAt(v)), side = Math.round(sideAt(v)); if (S.tall === tall && S.side === side) return;
-  box.style.setProperty('--body', tall + 'px'); box.style.setProperty('--sash', side + 'px'); S = { ...S, tall, side }; refit();
+  const tall = Math.round(tallAt(v)); if (S.tall === tall) return;
+  box.style.setProperty('--body', tall + 'px'); S = { ...S, tall }; refit();
 }
 const seen = () => { const r = [...name.children].map((e) => e.getBoundingClientRect()); return { n: r.length, w: Math.max(1, ...r.map((x) => x.width)), h: r.length ? r.at(-1).bottom - r[0].top : 1 }; };
 let glide = null;
@@ -42,13 +41,13 @@ export function named(draw) { if (laid) refit(draw); else draw(); }
 // Woven once for the whole screen, so pulling only moves it.
 export function sash(id, bg, ink) {
   const key = [id, bg, ink, W, H].join(); if (key === woven || !W) return; woven = key;
-  const d = weave(cloth, id, bg, ink, Math.ceil(W / 34), H / 2);
-  cloth.style.width = d.W * 4 + 'px'; cloth.style.height = cloth.height * 4 + 'px'; cloth.parentElement.style.setProperty('--loop', -d.H * 4 + 'px');
+  const d = bolt(cloth, id, bg, ink, W, H / 2); // in the bar it is seen at a quarter of its size
+  cloth.style.width = cloth.width * 4 + 'px'; cloth.style.left = -1.5 * W + 'px'; cloth.style.transformOrigin = 2 * W + 'px 0'; cloth.style.height = cloth.height * 4 + 'px'; cloth.parentElement.style.setProperty('--loop', -d.W * 4 + 'px');
 }
 export function mind({ title, sub }) { // the bar's own words
   if (!used) return; const [b, s] = mini.querySelectorAll('b,span'); s.textContent = sub; if (b.textContent === title) return; b.textContent = title; squeeze();
 }
-function squeeze() { const b = mini.querySelector('b'); if (!b.clientWidth) return; for (const w of [140, 115, 95, 78, 62]) { b.style.fontStretch = w + '%'; if (b.scrollWidth <= b.clientWidth) break; } }
+function squeeze() { const b = mini.querySelector('b'); if (!b.clientWidth) return; const r = document.createRange(); r.selectNodeContents(b); for (const w of [140, 115, 95, 78, 62]) { b.style.fontStretch = w + '%'; if (r.getBoundingClientRect().width <= b.getBoundingClientRect().width) break; } }
 
 function settled() {
   const bar = at === 'bar', full = at === 'full'; turn = 0; speed = 0; app.classList.toggle('tall', full); app.classList.remove('pull');
@@ -75,7 +74,7 @@ export function lay() {
     if (laid) { laid = false; turn = 0; app.classList.remove('sheet', 'tall', 'pull'); for (const e of [box, plate, fold, mini, body, row, name, run, $('skip'), cloth, ...top]) for (const k of ['transform', 'opacity', 'visibility', 'scale']) e.style.removeProperty(k); box.style.removeProperty('--sash'); main.style.paddingBottom = main.style.scrollPaddingBottom = ''; body.inert = main.inert = false; woven = ''; }
     return;
   }
-  laid = true; app.classList.add('sheet'); W = app.clientWidth; H = app.clientHeight; BAR = mini.offsetHeight || 78; HALF = Math.round(Math.min(Math.max(280, H * 0.4), H - 120, 420)); if (HALF < BAR + 60) HALF = BAR + 60;
+  laid = true; app.classList.add('sheet'); W = app.clientWidth; H = app.clientHeight; BAR = (mini.offsetHeight || 68) + BELT / 2 + EDGE; HALF = Math.round(Math.min(Math.max(312, H * 0.42), H - 120, 440)); if (HALF < BAR + 60) HALF = BAR + 60;
   S.tall = -1; turn = 0; h = px(at); settled(); place(h); squeeze();
 }
 export function start({ first, saved, name: draw }) {

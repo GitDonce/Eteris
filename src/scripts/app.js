@@ -407,7 +407,7 @@ $('dice').lastElementChild.textContent = t.skip1; $('dice').setAttribute('aria-l
 $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs send one press of OK twice
 // The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
 // On a phone the player is pulled up from a bar as far as wanted (a trial, see sheet.js).
-if (trial) { $('fold').setAttribute('aria-label', t.fold); sheet.start({ first: keep.get('sheet', 'bar'), saved: (at) => keep.set('sheet', at), name: () => { const s = byId.get(cur); if (s) setName(s.name); } }); for (const [k, n] of [['play', t.play], ['next', t.next], ['skip', `${t.skip1} ${t.skip2}`]]) document.querySelector(`[data-as=${k}]`).setAttribute('aria-label', n); }
+if (trial) { for (const e of document.querySelectorAll('#play .stop, .tap-play .stop')) e.setAttribute('d', 'M4 3h6v18H4zm10 0h6v18h-6z'); /* a lone square passes for decoration here */ $('fold').setAttribute('aria-label', t.fold); sheet.start({ first: keep.get('sheet', 'bar'), saved: (at) => keep.set('sheet', at), name: () => { const s = byId.get(cur); if (s) setName(s.name); } }); for (const [k, n] of [['play', t.play], ['next', t.next]]) document.querySelector(`[data-as=${k}]`).setAttribute('aria-label', n); }
 $('tuner').onclick = (e) => { if (sheet.tapped(e)) return; if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
 $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
 $('fav').onclick = () => like(cur);

@@ -21,7 +21,15 @@ export function weave(canvas, id, bg, ink, across, seen) {
   }
   return { W, H };
 }
-// The same cloth laid sideways, as a band.
+// The same cloth laid sideways: a wide piece with the motifs side by side, so that its top edge alone is a belt.
+export function bolt(canvas, id, bg, ink, long, seen) {
+  const up = document.createElement('canvas'), H = 17 * 4, { H: turn } = weave(up, id, bg, ink, 1, long);
+  canvas.width = (Math.ceil(long / turn) + 1) * turn; canvas.height = H * (1 + Math.ceil(seen / H));
+  const g = canvas.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, canvas.width, canvas.height); g.setTransform(0, 1, 1, 0, 0, 0);
+  for (let x = 0; x < canvas.width; x += turn) for (let y = 0; y < canvas.height; y += 17) g.drawImage(up, 0, 0, 17, turn, y, x, 17, turn);
+  return { W: turn, H };
+}
+// As a single band.
 export function band(canvas, id, bg, ink, long) {
   const up = document.createElement('canvas'); weave(up, id, bg, ink, 1, long);
   canvas.width = long; canvas.height = 17;
