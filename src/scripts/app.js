@@ -39,13 +39,12 @@ function speak() {
   document.documentElement.lang = lang;
   const put = (id, text) => { $(id).textContent = text; }, say = (id, text) => $(id).setAttribute('aria-label', text);
   $('q').placeholder = t.search; say('q', t.search); say('place', t.place); say('prev', t.prev); say('next', t.next); say('fav', t.fav); say('scale', t.scale); say('play', t.play);
-  put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard); put('fine', t.fine); put('src', t.src); put('lang', t.lang);
-  $('who').placeholder = t.name; say('who', t.name); put('favs-h', t.favs); put('favs-none', t.noFavs); put('top-h', t.top); $('local').firstElementChild.textContent = t.local; put('wipe', t.wipe);
+  put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard); put('fine', t.fine); put('src', t.src);
+  $('who').placeholder = t.name; say('who', t.name); put('favs-h', t.favs); put('favs-none', t.noFavs); put('top-h', t.top); put('local', t.local); put('wipe', t.wipe);
   for (const b of document.querySelectorAll('[data-period]')) b.textContent = b.dataset.period === 'week' ? t.week : t.ever;
   const names = { all: t.all, mine: t.mine, world: t.world, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
   for (const b of document.querySelectorAll('[data-kind]')) b.textContent = names[b.dataset.kind];
 }
-$('lang').onclick = () => { keep.set('lang', lang === 'lt' ? 'en' : 'lt'); location.reload(); };
 
 /* Rows */
 function row(s) {
@@ -98,7 +97,7 @@ async function view() {
     b.hidden = id === 'lietuviska' && land !== 'LT';
   }
   const own = !q && kind === 'mine';
-  for (const id of ['me', 'top', 'local']) $(id).hidden = !own; $('heard').hidden = !own || !log.length;
+  for (const id of ['me', 'top']) $(id).hidden = !own; $('heard').hidden = !own || !log.length;
   $('more').hidden = true; $('note').textContent = ''; $('world').hidden = true; page = 0;
   if (q) {
     const c = q.length > 3 && CITIES.find((x) => x.startsWith(plain(q).slice(0, 5)));
@@ -290,7 +289,7 @@ faders.forEach((f, i) => {
 for (const b of document.querySelectorAll('[data-preset]')) { b.textContent = t.presets[b.dataset.preset]; b.onclick = () => tuneTo({ gains: [...PRESETS[b.dataset.preset]] }); }
 for (const k of ['even', 'hiss']) { $(k).children[0].textContent = t[k]; $(k).children[1].textContent = t[k + '2']; $(k).onclick = () => tuneTo({ [k]: !fx[k] }); }
 for (const b of document.querySelectorAll('[data-lang]')) { b.setAttribute('aria-pressed', b.dataset.lang === lang); b.onclick = () => { if (b.dataset.lang !== lang) { keep.set('lang', b.dataset.lang); location.reload(); } }; }
-for (const b of document.querySelectorAll('[data-set]')) { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; b.onclick = () => { $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
+for (const b of document.querySelectorAll('[data-set]')) { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; b.onclick = () => { $('wipe').parentElement.hidden = !st.since && !log.length; unsure(); $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
 $('set-h').textContent = t.set; $('eq-h').textContent = t.eq; $('tongue').textContent = t.tongue; $('set-x').setAttribute('aria-label', t.close); $('set-x').onclick = () => $('set').close();
 
 let nap = 0, napTimer;
@@ -392,7 +391,6 @@ function profile() {
   $('sum').textContent = total >= 60 ? [t.sum(stats.lasted(total, t.hour, t.min), since), kindest && `${t.taste}: ${lang === 'en' ? kindest.en : kindest.name}`].filter(Boolean).join('. ').replace(/\.\.+/g, '.') : '';
   sash();
   const top = stats.rank(st, period).filter(([id]) => byId.has(id)).slice(0, 10);
-  $('wipe').hidden = !st.since && !log.length;
   ranks = top.map(([id]) => byId.get(id));
   for (const b of document.querySelectorAll('[data-period]')) { b.setAttribute('aria-pressed', b.dataset.period === period); b.hidden = !all.length; }
   $('top-none').textContent = top.length ? '' : all.length ? t.noWeek : t.noTop;
@@ -411,10 +409,10 @@ $('who').oninput = () => { keep.set('who', $('who').value.trim()); sash(); };
 $('who').onkeydown = (e) => { if (e.key === 'Enter' || e.key === 'Escape') $('who').blur(); };
 for (const b of document.querySelectorAll('[data-period]')) b.onclick = () => { period = b.dataset.period; keep.set('period', period); profile(); };
 let sure;
+function unsure() { clearTimeout(sure); sure = 0; $('wipe').textContent = t.wipe; }
 $('wipe').onclick = () => {
-  const b = $('wipe'), rest = () => { clearTimeout(sure); sure = 0; b.textContent = t.wipe; };
-  if (!sure) { b.textContent = t.sure; sure = setTimeout(rest, 5000); return; }
-  rest(); st = stats.empty(); keep.set('stats', st); log = []; keep.set('log', log); past(); profile();
+  if (!sure) { $('wipe').textContent = t.sure; sure = setTimeout(unsure, 5000); return; }
+  unsure(); st = stats.empty(); keep.set('stats', st); log = []; keep.set('log', log); past(); profile(); $('wipe').parentElement.hidden = true; $('set-x').focus();
 };
 // Counts only sound that really played: the player's own clock, never more than the time that passed.
 let mark = { id: null, pos: 0, at: 0 };

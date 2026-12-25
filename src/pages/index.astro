@@ -58,7 +58,6 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
     <canvas id="sash" aria-hidden="true"></canvas>
     <input id="who" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done">
     <p id="sum"></p>
-    <button class="open" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg><span></span></button>
     <h2 id="favs-h"></h2><p id="favs-none"></p>
   </section>
   <ul id="list">
@@ -73,8 +72,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
     <ol id="ranks"></ol><p id="top-none"></p>
   </section>
   <section id="heard" hidden><h2 id="heard-h">Ką girdėjai</h2><ol id="log"></ol></section>
-  <p id="local" hidden><span></span> <button id="wipe"></button></p>
-  <footer>{preview && <p><b>Peržiūra be garso / Preview without sound.</b> {JSON.parse(preview).at}, dalis pasaulio stočių.</p>}<p id="fine">Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja. </p><p><span id="src">Pasaulio stočių sąrašas:</span> <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a>. <button id="lang">In English</button></p></footer>
+  <footer>{preview && <p><b>Peržiūra be garso / Preview without sound.</b> {JSON.parse(preview).at}, dalis pasaulio stočių.</p>}<p id="fine">Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja. </p><p><span id="src">Pasaulio stočių sąrašas:</span> <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a>.</p></footer>
 </main>
 <dialog id="set" aria-labelledby="set-h">
   <div class="bar"><h2 id="set-h"></h2><button id="set-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button></div>
@@ -84,6 +82,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
   <button class="switch" id="even" role="switch"><b></b><small></small><i></i></button>
   <button class="switch" id="hiss" role="switch"><b></b><small></small><i></i></button>
   <div class="tongue"><b id="tongue"></b><button data-lang="lt" lang="lt">Lietuvių</button><button data-lang="en" lang="en">English</button></div>
+  <div class="history"><p id="local"></p><button id="wipe"></button></div>
 </dialog>
 <dialog id="nap" aria-labelledby="nap-h">
   <h2 id="nap-h"></h2><p id="nap-p"></p>
