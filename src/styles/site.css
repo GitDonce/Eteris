@@ -263,7 +263,7 @@ nav button{min-width:32px}
 #near{margin:0;padding:14px 18px 4px;font-size:17px;font-weight:700;color:var(--soft)}:is(#families,#styles)[hidden]{display:none}
 @media(min-width:900px){#families button{padding:12px 28px 13px}#families b{font-size:34px}#families span{font-size:17px}#families i{height:30px}#styles,#near{padding-inline:28px}#styles button{font-size:17px;font-stretch:88%}}
 #scale.none{visibility:hidden}
-/* No box around the keys (a trial): play in the middle, arrows running away from it, the volume at the far end above the end of the scale */
+/* No box around the keys (a trial): play first, then a pair of arrows running away from each other, the volume at the far end above the end of the scale */
 .keyed:not(.car) .keys{gap:16px}.keyed:not(.car) :is(#play,#prev,#next,#skip){position:relative;margin:0}.keyed .vol{position:relative;margin:0}
 .keyed:not(.car) :is(#prev,#next){flex:1 1 46px;min-width:46px;max-width:88px;padding:0}.keyed :is(#prev,#next){display:grid;place-items:center}
 .keyed :is(#prev,#next) svg{width:100%;height:30px;margin:0;shape-rendering:crispEdges}.keyed .keys :focus-visible{z-index:1}

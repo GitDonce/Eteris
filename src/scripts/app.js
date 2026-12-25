@@ -484,12 +484,12 @@ if (trial && !tv && !SNAP) {
   const wake = alive.watch({ look: inView, saved: keep.get('alive'), save: (x) => keep.set('alive', x) });
   new MutationObserver(wake).observe($('list'), { childList: true }); new MutationObserver(wake).observe($('far'), { childList: true });
 }
-// In the trial play stands in the middle and one tunes away from it, left or right, with woven arrows. Pressed, the threads run after the arrow.
+// In the trial play comes first, then a pair of woven arrows pointing away from each other. Pressed, the threads run after the arrow.
 if (trial) {
-  $('app').classList.add('keyed'); $('prev').after($('play'));
+  $('app').classList.add('keyed');
   // The arrow, then its threads: a chevron from a to b, one square of cloth at a time.
   const chevron = (a, b) => Array.from({ length: 15 }, (_, y) => `M${a - Math.abs(y - 7)} ${y}h${b - a}v1h${a - b}z`).join('');
-  // The threads thin out towards play. As many are drawn as there is room for.
+  // The threads thin out towards the other arrow. As many are drawn as there is room for.
   const wide = 44, threads = [[38, 44], [34, 36], [31, 32], [28, 29]]; for (let a = 25, step = 3; a > 7; a -= Math.round(step += 0.5)) threads.push([a, a + 1]);
   for (const [id, way] of [['prev', -1], ['next', 1]]) {
     const svg = $(id).firstElementChild; svg.setAttribute('viewBox', `0 0 ${wide} 15`); svg.setAttribute('preserveAspectRatio', way < 0 ? 'xMinYMid slice' : 'xMaxYMid slice');
