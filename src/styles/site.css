@@ -1,4 +1,6 @@
-:root{color-scheme:light dark;--page:light-dark(#f1f1ed,#171816);--text:light-dark(#1d1e1b,#e9e8e2);--soft:light-dark(#62645d,#a3a49b);--hair:light-dark(#d9d9d2,#2d2e2a);--field:light-dark(#fff,#222320)}
+:root{color-scheme:light dark;--page:#f1f1ed;--text:#1d1e1b;--soft:#62645d;--hair:#d9d9d2;--field:#fff}
+@media(prefers-color-scheme:dark){:root{--page:#171816;--text:#e9e8e2;--soft:#a3a49b;--hair:#2d2e2a;--field:#222320}}
+:root.night{color-scheme:dark;--page:#0e0f0d;--text:#e9e8e2;--soft:#a3a49b;--hair:#2d2e2a;--field:#1b1c19}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--page);color:var(--text);font:500 16px/1.35 "Anybody Variable","Arial Narrow",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -156,3 +158,20 @@ dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 24px);box-si
 @media(max-height:560px){.cloth{height:96px}#set{padding-block:8px 14px}}
 @media(max-width:379px){#set{padding-inline:16px}#presets button{font-stretch:74%;padding-inline:2px}}
 .history{margin-top:14px;padding-top:12px;border-top:2px solid color-mix(in srgb,var(--ink) 35%,transparent)}#local{margin:0 0 10px;font-size:14px}#wipe{width:100%;min-height:50px;padding:4px 10px;border:2px solid;font-weight:750}
+/* Car mode. Sizes follow Google's car guidelines: targets of 76px or more with space between, text of 24 to 32px. */
+#night{display:none}#car{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:6px 0 14px;padding:8px 14px;border:2px solid;text-align:start}#car svg{width:32px;height:32px;margin:0}#car b,#car small{display:block}#car b{font-size:18px;font-weight:750}#car small{font-size:14px}
+.car canvas,.car #play svg{animation:none}.car :is(#sleep,#skip,.vol,#scale,#line a,#fav .long){display:none!important}
+#app.car{grid-template:minmax(0,1fr) minmax(320px,46%)/minmax(0,1fr)}#drive{order:1;display:flex;flex-direction:column;font-stretch:88%;background:var(--page)}.car #tuner{order:2;--sash:51px}
+.car .body{padding:12px 20px 18px}.car .top{gap:16px}.car #freq{font-size:26px;margin-right:auto}.car :is(#night,#fav){display:flex;align-items:center;justify-content:center;width:76px;height:76px;margin:0;flex:none}.car :is(#night,#fav) svg{width:36px;height:36px;margin:0}
+.car #line{height:auto;min-height:72px;font-size:24px;margin:0 0 12px}.car #line b{font-size:30px;line-height:1.2}
+.car .keys{gap:20px;margin:0}.car .keys button{flex:1;min-width:76px;height:104px;border:3px solid var(--ink)}.car #play{order:1;flex:1.35;margin:0}.car #next{order:2}.car .keys svg{width:46px;height:46px}.car #play svg{width:54px;height:54px}
+.gates{display:flex;gap:20px;padding:12px 16px 10px;border-bottom:1px solid var(--hair)}.gates button{flex:1;height:76px;font-size:28px;font-weight:750;color:var(--soft)}.gates button[aria-pressed=true]{color:var(--text);box-shadow:inset 0 -7px 0 var(--text)}#leave{flex:0 0 76px;margin-left:auto;color:var(--text)}#leave svg{width:32px;height:32px}
+#road{flex:1;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));align-content:start;gap:14px;padding:14px 16px;scrollbar-color:var(--soft) transparent}
+#road button{width:100%;min-height:88px;padding:8px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:start;background:var(--field);border:2px solid var(--hair)}#road b{font-size:29px;font-weight:750;line-height:1.05}#road span{flex:none;max-width:45%;font-size:24px;color:var(--soft);font-variant-numeric:tabular-nums}
+#road button[aria-current]{background:var(--bg);color:var(--ink);border-color:var(--ink)}#road button[aria-current] span{color:inherit}.car button:active{opacity:.7}
+@media(orientation:landscape){#app.car{grid-template:minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr)}#drive{order:2}.car #tuner{order:1}}
+@media(min-width:1200px) and (min-height:640px){.car #tuner{--sash:119px}.car .body{padding:20px 32px 28px}.car .keys button{height:132px}.car #line{font-size:28px}.car #line b{font-size:36px}}
+@media(orientation:landscape) and (max-height:500px){.car .body{padding-block:4px 12px}.car .keys button{height:92px}.car #line{min-height:64px;margin-bottom:8px}.gates{padding-block:6px}}
+@media(max-width:899px) and (orientation:landscape){.car .body{padding-inline:16px 14px}.car .keys{gap:14px}#road{padding-inline:12px}}
+@media(max-width:699px),(max-height:419px){.car .weave{display:none}.car #tuner{--sash:0px}}
+@media(min-width:2200px){#drive{zoom:var(--big)}}

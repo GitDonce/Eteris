@@ -65,7 +65,7 @@ function fill() {
     a.toggleAttribute('aria-current', s.id === cur);
   }
 }
-function show(items) { list = learn(items); $('list').replaceChildren(...list.map(row)); fill(); if (land !== 'LT') stops(); }
+function show(items) { list = learn(items); $('list').replaceChildren(...list.map(row)); fill(); roads(); if (land !== 'LT') stops(); }
 function showFar(items) { far = learn(items); $('far').replaceChildren(...far.map(row)); fill(); }
 // What was on screen when a station was chosen stays the run for previous and next.
 function choose(id) { queue = visible(); want = true; pick(id, true); }
@@ -93,8 +93,7 @@ async function view() {
   const q = query(), me = ++ticket; clearTimeout(timer); farTicket++; hasty = seeking = false; far = [];
   for (const b of document.querySelectorAll('[data-kind]')) {
     const id = b.dataset.kind;
-    b.setAttribute('aria-pressed', !q && (id === 'world' ? !land && kind === 'all' : id === kind && !(id === 'all' && !land)));
-    b.hidden = id === 'lietuviska' && land !== 'LT';
+    b.setAttribute('aria-pressed', !q && (id === 'world' ? !land && kind !== 'mine' : id === kind));
   }
   const own = !q && kind === 'mine';
   for (const id of ['me', 'top']) $(id).hidden = !own; $('heard').hidden = !own || !log.length;
@@ -142,8 +141,9 @@ $('q').onkeydown = (e) => {
 };
 for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => {
   $('q').value = '';
-  if (b.dataset.kind === 'world') { kind = 'all'; setPlace(land ? 'world' : keep.get('home', city)); }
-  else { kind = b.dataset.kind; if (kind === 'all' && !land) setPlace(keep.get('home', city)); else view(); }
+  // World is a switch of its own: it widens or narrows whatever type is chosen, and the types never touch it.
+  if (b.dataset.kind === 'world') { const on = !land && kind !== 'mine'; if (kind === 'mine') kind = 'all'; if (!on && !land) view(); else setPlace(on ? keep.get('home', city) : 'world'); }
+  else { kind = b.dataset.kind; view(); }
   document.querySelector('main').scrollTop = 0;
   b.parentElement.scrollTo({ left: b.offsetLeft - 80, behavior: 'smooth' });
 };
@@ -155,7 +155,7 @@ function setPlace(v) {
   if (land) keep.set('home', v);
   keep.set('place', v);
   if (![...$('place').options].some((o) => o.value === v)) $('place').append(make('option', globe.landName(v), { value: v }));
-  $('place').value = v; if (kind === 'lietuviska' && land !== 'LT') kind = 'all';
+  $('place').value = v;
   if (was !== land || kind !== 'mine') { stops(); view(); }
   if (cur) paint();
 }
@@ -174,24 +174,24 @@ const reveal = () => document.querySelector(`main a[data-id="${CSS.escape(cur)}"
 function pick(id, tap) {
   const s = byId.get(id), same = id === cur; if (!s) return;
   if (!same) { cur = id; keep.set('last', id); history.replaceState(null, '', '#' + id); }
-  if (want && (!same || state === 'off' || state === 'dead')) sound.play(s, tap ? 0 : 250);
+  if (want && (!same || state === 'off' || state === 'dead')) sound.play(s, tap || car ? 0 : 250);
   else if (state === 'dead') state = 'off';
   if (!same && s.cc !== undefined) { remember(); if (want) globe.count(s); }
-  paint(); fill();
+  paint(); fill(); marks();
   if (!tap || !same) reveal();
   if (s.cc !== undefined && want) loadSongs();
 }
 const remember = () => keep.set('abroad', [...new Set([...favs, cur, ...stats.rank(st).slice(0, 40).map(([id]) => id)])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
 function paint() {
   const s = byId.get(cur), f = freq(s), w = where(s); if (!s) return;
-  document.body.style.setProperty('--bg', s.bg); document.body.style.setProperty('--ink', s.ink);
+  const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink);
   $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
   liked(); fit();
   needle(spot(s)); $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
   setName(s.name); line(); sash();
   const cv = $('weave'), box = cv.parentElement; if (!box.clientWidth) return;
   const cell = box.clientWidth / 17 > 9 ? box.clientWidth / 34 : box.clientWidth / 17;
-  const d = weave(cv, s.id, s.bg, s.ink, Math.round(box.clientWidth / cell / 17), box.clientHeight / cell);
+  const d = weave(cv, s.id, bg, ink, Math.round(box.clientWidth / cell / 17), box.clientHeight / cell);
   cv.style.width = d.W * cell + 'px'; cv.style.height = cv.height * cell + 'px';
   box.style.setProperty('--loop', -d.H * cell + 'px');
 }
@@ -216,19 +216,36 @@ function setName(name) {
     e.style.fontStretch = w + '%'; return { e, w };
   });
 }
+// The poster as a square picture, for lock screens and car displays.
+let told; const covers = new Map();
+function cover(s) {
+  if (covers.has(s.id)) return covers.get(s.id);
+  const cv = make('canvas', '', { width: 512, height: 512 }), g = cv.getContext('2d'), sash = make('canvas');
+  weave(sash, s.id, s.bg, s.ink, 1, 72); g.fillStyle = s.bg; g.fillRect(0, 0, 512, 512); g.imageSmoothingEnabled = false;
+  g.drawImage(sash, 0, 0, 17, 64, 376, 0, 136, 512); g.fillStyle = s.ink; g.fillRect(368, 0, 8, 512);
+  const words = s.name.split(/\s+/).slice(0, 4), room = Math.min(150, 440 / words.length), font = (px) => `800 ${px}px "Anybody Variable", sans-serif`;
+  const sizes = words.map((w) => { g.font = font(100); return Math.min(room, (100 * 312) / g.measureText(w).width); });
+  let y = (512 - sizes.reduce((a, b) => a + b, 0)) / 2; g.textBaseline = 'middle';
+  words.forEach((w, i) => { g.font = font(sizes[i]); g.fillText(w, 28, y + sizes[i] / 2); y += sizes[i]; });
+  const url = cv.toDataURL('image/png'); covers.set(s.id, url); if (covers.size > 60) covers.delete(covers.keys().next().value); return url;
+}
 function line() {
   const s = byId.get(cur), g = songs[cur], p = $('line'); if (!s) return; p.replaceChildren();
   const add = (...a) => { const e = make(...a); p.append(e); return e; };
   if (state === 'dead') { add('b', SNAP ? t.mute : t.dead); add('span', SNAP ? t.mute2 : t.dead2); }
   else if (g) { add('b', g.title); add('span', g.artist); add('a', 'Spotify', { href: spotify(g), target: '_blank', rel: 'noopener' }).setAttribute('aria-label', t.spotify); }
-  else { add('b', about(s)); if (state === 'load') add('span', t.load); }
+  else { add('b', about(s)); if (state === 'load' && !sound.lost) add('span', t.load); }
+  if (sound.lost && state === 'load') { p.replaceChildren(); add('b', t.lost); }
   $('skip').disabled = !others().length;
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: g?.title ?? s.name, artist: g?.artist ?? about(s), album: s.name });
+  if ('mediaSession' in navigator) {
+    const m = { title: g?.title ?? s.name, artist: g?.artist ?? about(s), album: s.name }, same = JSON.stringify(m); // car screens blink when told the same thing twice
+    if (same !== told) { told = same; navigator.mediaSession.metadata = new MediaMetadata({ ...m, artwork: [{ src: cover(s), sizes: '512x512', type: 'image/png' }] }); }
+  }
 }
 
 /* Controls */
-function toggle() { if (want && state !== 'dead') { want = false; sound.stop(); } else { want = true; sound.play(byId.get(cur)); loadSongs(); } }
-function hop(by) { const l = [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : stations), i = l.findIndex((s) => s.id === cur); pick(l[i < 0 ? 0 : (i + by + l.length) % l.length].id); }
+function toggle() { if (want && state !== 'dead') { want = false; sound.stop(true); } else { want = true; sound.play(byId.get(cur)); loadSongs(); } }
+function hop(by) { const l = car && road.length ? road : [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : stations), i = l.findIndex((s) => s.id === cur); pick(l[i < 0 ? 0 : (i + by + l.length) % l.length].id); }
 // Another song: from the list on screen if it has one, otherwise from any station we know.
 function others() {
   const live = (l) => l.filter((s) => songs[s.id] && s.id !== cur).map((s) => s.id), near = live(visible());
@@ -255,6 +272,37 @@ $('vol').oninput = () => { sound.setVolume(+$('vol').value); keep.set('vol', +$(
 // A press beside a dialog closes it.
 for (const d of document.querySelectorAll('dialog')) d.onpointerdown = (e) => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); };
 
+/* Car mode: few things, all of them large. Next and previous go through the stations on screen. */
+let car = false, road = [], way = 'mine', night = false, awake;
+const pale = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; };
+const look = (s) => (car && night && pale(s.bg) > pale(s.ink) ? [s.ink, s.bg] : [s.bg, s.ink]);
+function roads() {
+  if (!car) return;
+  const mine = [...new Set([...favs, ...stats.rank(st).slice(0, 8).map(([id]) => id)])].map((id) => byId.get(id)).filter(Boolean);
+  if (mine.length < 2) way = 'all';
+  for (const b of document.querySelectorAll('[data-road]')) { b.setAttribute('aria-pressed', b.dataset.road === way); b.hidden = mine.length < 2; }
+  road = way === 'mine' ? mine : list.length ? list : stations;
+  $('road').replaceChildren(...road.map((s) => {
+    const li = make('li'), b = make('button', '', { onclick: () => { if (s.id === cur && state === 'live') return; want = true; pick(s.id, true); } }), f = freq(s);
+    b.dataset.id = s.id; b.append(make('b', s.name), make('span', f ? mhz(f) : where(s) || t.web)); li.append(b); return li;
+  }));
+  marks();
+}
+function marks() { for (const b of $('road').querySelectorAll('button')) { const me = b.dataset.id === cur; b.toggleAttribute('aria-current', me); if (me && car) b.scrollIntoView({ block: 'nearest' }); } }
+async function stayAwake() { try { awake = car && !document.hidden ? await navigator.wakeLock?.request('screen') : (await awake?.release(), null); } catch {} }
+document.addEventListener('visibilitychange', stayAwake);
+function drive(yes) {
+  car = yes; keep.set('car', yes); $('app').classList.toggle('car', yes); $('drive').hidden = !yes; document.querySelector('main').hidden = yes;
+  if (yes) { const h = new Date().getHours(); night = h >= 20 || h < 7 || matchMedia('(prefers-color-scheme:dark)').matches; way = 'mine'; $('q').value = ''; if (kind !== 'all') { kind = 'all'; view(); } }
+  shade(); roads(); stayAwake();
+}
+function shade() { document.documentElement.classList.toggle('night', car && night); $('night').setAttribute('aria-pressed', night); if (cur) paint(); }
+$('night').onclick = () => { night = !night; shade(); }; $('night').setAttribute('aria-label', t.night);
+$('leave').onclick = () => { drive(false); view(); if (cur) reveal(); }; $('leave').setAttribute('aria-label', t.leave);
+$('car').onclick = () => { $('set').close(); drive(true); };
+{ const [b, small] = $('car').lastElementChild.children; b.textContent = t.car; small.textContent = t.car2; }
+for (const b of document.querySelectorAll('[data-road]')) { b.textContent = b.dataset.road === 'mine' ? t.mine : t.all; b.onclick = () => { way = b.dataset.road; roads(); }; }
+
 /* Settings */
 const PRESETS = { flat: [0, 0, 0, 0, 0], bass: [7, 4, 0, 0, 1], voice: [-7, -3, 3, 5, 1], bright: [0, -1, 0, 4, 7], soft: [1, 1, 0, -4, -7], hall: [5, 2, -2, 2, 5] };
 const fx = { gains: [0, 0, 0, 0, 0], even: false, hiss: true, ...keep.get('fx', {}) }, faders = [...document.querySelectorAll('.fader')];
@@ -276,7 +324,7 @@ function allowed() {
 // Each slider is a strip of sash, woven up to the chosen height.
 function fit() {
   if (!$('set').open || !cur) return; const s = byId.get(cur);
-  faders.forEach((f, i) => f.querySelectorAll('canvas').forEach((c) => weave(c, 'eq' + 'abdgk'[i], s.bg, s.ink, 1, 72)));
+  faders.forEach((f, i) => f.querySelectorAll('canvas').forEach((c) => weave(c, 'eq' + 'abdgk'[i], ...look(s), 1, 72)));
 }
 faders.forEach((f, i) => {
   const cloth = f.children[1], put = (g) => { if (g !== fx.gains[i]) tuneTo({ gains: fx.gains.map((x, j) => (j === i ? g : x)) }); };
@@ -304,15 +352,25 @@ function setNap(m) {
   $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : t.napH); $('sleep').title = t.napH;
   if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; sound.stop(); setNap(0); } }, 1000);
 }
-sound.onState((s) => { tally(); state = s; allowed(); mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); });
-if ('mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['stop', toggle], ['nexttrack', () => hop(1)], ['previoustrack', () => hop(-1)]])
-  try { navigator.mediaSession.setActionHandler(k, f); } catch {}
+sound.onState((s) => {
+  if (s === 'live') want = true; else if (s === 'off') want = false;
+  if (s === 'live' || s === 'off') keep.set('playing', s === 'live');
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
+  tally(); state = s; allowed(); mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); });
+// Buttons on a steering wheel, headset or keyboard. Most arrive through the media session, some car browsers send them as plain keys.
+let pressed = [];
+const press = (k, f) => () => { if (pressed[0] === k && Date.now() - pressed[1] < 250) return; pressed = [k, Date.now()]; f(); };
+const start = () => { if (!want || state === 'dead' || state === 'off') { want = false; toggle(); } }, rest = () => { if (want) toggle(); };
+const BUTTONS = { play: press('play', start), pause: press('pause', rest), stop: press('stop', rest), nexttrack: press('next', () => hop(1)), previoustrack: press('prev', () => hop(-1)) };
+const KEYS = { MediaPlay: BUTTONS.play, MediaPause: BUTTONS.pause, MediaStop: BUTTONS.stop, MediaPlayPause: press('both', toggle), MediaTrackNext: BUTTONS.nexttrack, MediaTrackPrevious: BUTTONS.previoustrack, ChannelUp: BUTTONS.nexttrack, ChannelDown: BUTTONS.previoustrack };
+if ('mediaSession' in navigator) for (const k in BUTTONS) try { navigator.mediaSession.setActionHandler(k, BUTTONS[k]); } catch {}
 addEventListener('keydown', (e) => {
+  if (KEYS[e.key]) { e.preventDefault(); KEYS[e.key](); return; }
   if (document.querySelector('dialog[open]') || e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (by) { e.preventDefault(); e.target === $('scale') ? along(by) : hop(by); }
   else if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); toggle(); }
-  else if (/^[\p{L}\p{N}]$/u.test(e.key)) $('q').focus();
+  else if (!car && /^[\p{L}\p{N}]$/u.test(e.key)) $('q').focus();
 });
 
 /* The scale. In Lithuania it is the real FM band of the chosen city. Elsewhere frequencies are
@@ -439,6 +497,10 @@ function begin() {
   newcomer = land !== 'LT' && !h && !last;
   pick(byId.has(h) ? h : byId.has(last) ? last : 'm1');
   if (h && !byId.has(h)) open(h);
+  if (new URLSearchParams(location.search).has('car') || keep.get('car')) {
+    drive(true); // the radio goes on by itself if it was on when the car stopped
+    if (keep.get('playing') && !SNAP) { want = true; sound.play(byId.get(cur), 0, true); }
+  }
   document.body.classList.add('ready'); loadSongs();
   globe.countries().then(places, () => {});
   new ResizeObserver(() => paint()).observe($('tuner'));

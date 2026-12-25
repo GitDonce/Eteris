@@ -1,5 +1,4 @@
 [
- {"id": "lietuviska", "name": "Lietuviška", "ids": ["lietus", "lrt100", "geras"], "en": "Lithuanian", "tags": null},
  {"id": "hitai", "name": "Hitai", "ids": ["m1", "rc", "power", "ehr", "laluna", "top", "vilnius", "geras"], "en": "Hits", "tags": ["pop", "hits", "top 40"]},
  {"id": "sokiai", "name": "Šokiai", "ids": ["zip", "dance", "power", "kasete"], "en": "Dance", "tags": ["dance", "electronic", "house"]},
  {"id": "rokas", "name": "Rokas", "ids": ["rock", "radio3"], "en": "Rock", "tags": ["rock", "metal"]},

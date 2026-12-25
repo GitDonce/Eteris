@@ -2,7 +2,7 @@
 // Two players: the plain one works with every station. The tuned one runs through the equalizer,
 // which browsers allow only where the station's server permits it, so it is used only when needed.
 const plain = new Audio(), tuned = new Audio(); plain.preload = tuned.preload = 'none'; tuned.crossOrigin = 'anonymous';
-let audio = plain, ctx, hiss, chain, hls, now, run = 0, volume = 0.8, wait, guard;
+let audio = plain, ctx, hiss, chain, hls, now, run = 0, volume = 0.8;
 export let on = false;
 export const position = () => audio.currentTime;
 const heard = new Set();
@@ -48,33 +48,56 @@ function wake() {
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.5;
     hiss = ctx.createGain(); hiss.gain.value = 0;
     src.connect(f).connect(hiss).connect(ctx.destination); src.start();
+    addEventListener('pointerdown', () => { if (on && ctx.state !== 'running') ctx.resume(); });
     document.addEventListener('visibilitychange', () => { if (on && !document.hidden) ctx.resume(); });
   }
   ctx.resume();
 }
-function drop() {
-  clearTimeout(guard); hls?.destroy(); hls = null;
-  for (const a of [plain, tuned]) if (a.hasAttribute('src')) { a.pause(); a.removeAttribute('src'); a.load(); }
+const timers = {};
+const later = (k, f, ms) => { clearTimeout(timers[k]); timers[k] = setTimeout(f, ms); };
+const calm = (...ks) => ks.forEach((k) => clearTimeout(timers[k]));
+// The player about to be used again keeps its place: letting go of it would also let go of the car's or phone's media buttons.
+function drop(keep) {
+  calm('guard', 'stall', 'again', 'held'); hls?.destroy(); hls = null;
+  for (const a of [plain, tuned]) {
+    a.onerror = a.onplaying = a.onwaiting = a.onended = a.onpause = null;
+    if (!a.hasAttribute('src')) continue;
+    a.pause(); if (a !== keep) { a.removeAttribute('src'); a.load(); }
+  }
 }
+// A station that was playing and fell silent (a tunnel, a weak signal) is called again until it answers.
+export let lost = false;
+let lived = false, since = 0, tries = 0, liveAt = 0;
+function relink(s, mine) {
+  if (mine !== run) return;
+  if (!lost) { lost = true; since = Date.now(); if (since - liveAt > 10000) tries = 0; noise(0.5); later('hush', () => noise(0), 4000); }
+  if (Date.now() - since > 15 * 60000) { lost = false; drop(); noise(0); on = false; say('dead'); return; }
+  say('load'); later('again', () => attempt(s, 0, mine), Math.min(400 * 2 ** tries++, 5000));
+}
+addEventListener('online', () => { if (on && lost) { tries = 0; attempt(now, 0, ++run); } });
 async function attempt(s, i, mine, bare = false) {
   if (mine !== run) return;
-  if (i >= s.streams.length) { drop(); noise(0); on = false; say('dead'); return; }
-  drop();
+  if (i >= s.streams.length) { if (lived) { relink(s, mine); return; } drop(); noise(0); on = false; say('dead'); return; }
   const url = s.streams[i], tune = !bare && shaped() && tunable(s);
   if (tune) build();
-  const me = audio = tune ? tuned : plain; me.muted = false; me.volume = volume;
-  let done = false;
+  const me = audio = tune ? tuned : plain; drop(me); me.muted = false; me.volume = volume;
+  let done = false; // true once this address played or was given up
+  const mind = (f) => () => { if (mine === run && audio === me) f(); };
   const next = (...a) => { if (!done && mine === run) { done = true; attempt(s, ...a); } };
   const fail = () => next(i + 1, mine), retry = () => (tune ? next(i, mine, true) : fail()); // a refused equalizer still leaves the plain way
-  guard = setTimeout(fail, 9000);
-  me.onerror = retry;
-  me.onplaying = () => { if (mine === run && audio === me) { done = true; clearTimeout(guard); noise(0); if (bare) refused.add(s.id); say('live'); } };
-  me.onwaiting = () => { if (mine === run && audio === me) { say('load'); noise(0.5); } };
+  const broke = (first) => mind(() => (done ? relink(s, mine) : first()));
+  later('guard', fail, 9000);
+  me.onerror = broke(retry); me.onended = broke(fail);
+  me.onplaying = mind(() => { done = lived = true; lost = false; liveAt = Date.now(); calm('guard', 'stall', 'hush'); noise(0); if (bare) refused.add(s.id); say('live'); });
+  me.onwaiting = mind(() => { say('load'); noise(0.5); if (done) later('stall', () => relink(s, mine), 8000); });
+  // Paused from outside, by a phone call for example. If the system resumes it, onplaying says so.
+  me.onpause = mind(() => { if (done && !me.ended && !me.error) { calm('stall'); noise(0); say('off'); } });
   if ((s.hls || url.includes('.m3u8')) && (tune || !me.canPlayType('application/vnd.apple.mpegurl'))) {
-    const { default: Hls } = await import('hls.js/light');
+    const { default: Hls } = await import('hls.js/light').catch(() => ({}));
     if (mine !== run || done) return;
+    if (!Hls) { fail(); return; }
     if (!Hls.isSupported()) { retry(); return; }
-    hls = new Hls(); hls.on(Hls.Events.ERROR, (_, e) => e.fatal && fail());
+    hls = new Hls(); hls.on(Hls.Events.ERROR, (_, e) => e.fatal && broke(fail)());
     hls.loadSource(url); hls.attachMedia(me);
   } else me.src = url;
   me.play().catch((e) => {
@@ -83,12 +106,18 @@ async function attempt(s, i, mine, bare = false) {
     retry();
   });
 }
-export function play(s, later = 0) {
-  wake(); on = true; now = s; const mine = ++run;
-  clearTimeout(wait); clearTimeout(guard); noise(1); say('load');
-  if (later) { audio.muted = true; wait = setTimeout(() => attempt(s, 0, mine), later); }
+// patient: keep calling even if the first try fails, as when a car starts before its internet does.
+export function play(s, wait = 0, patient = false) {
+  wake(); on = true; now = s; lived = patient; lost = false; tries = 0; const mine = ++run;
+  calm('wait', 'guard', 'stall', 'again', 'hush', 'held'); noise(1); say('load');
+  if (wait) { audio.volume = 0; later('wait', () => attempt(s, 0, mine), wait); }
   else attempt(s, 0, mine);
 }
-export function stop() { run++; on = false; clearTimeout(wait); drop(); noise(0); say('off'); }
+// hold: silent but not let go, so the play button on a steering wheel or headset can start it again.
+export function stop(hold) {
+  run++; on = lost = false; calm('wait', 'guard', 'stall', 'again', 'hush'); noise(0);
+  if (hold) { plain.pause(); tuned.pause(); hls?.stopLoad(); later('held', drop, 30 * 60000); } else drop();
+  say('off');
+}
 export function detune(x) { if (!on) return; noise(x * 0.7); audio.volume = volume * (1 - x); }
 export function setVolume(v) { volume = v; audio.volume = v; }

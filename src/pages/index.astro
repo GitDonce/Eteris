@@ -29,6 +29,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
     <div class="top">
       <b id="freq"></b>
       <button id="sleep" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3a8 8 0 1 0 7 11 7 7 0 0 1-7-11z"/></svg><span></span></button>
+      <button id="night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18zm2 0v18a9 9 0 0 0 0-18z"/></svg></button>
       <button id="fav" aria-pressed="false" aria-label="Įsiminti stotį"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12V6l3-3h3l3 3 3-3h3l3 3v6z"/></svg><span class="long"></span></button>
     </div>
     <h1 id="name"></h1>
@@ -74,8 +75,13 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
   <section id="heard" hidden><h2 id="heard-h">Ką girdėjai</h2><ol id="log"></ol></section>
   <footer>{preview && <p><b>Peržiūra be garso / Preview without sound.</b> {JSON.parse(preview).at}, dalis pasaulio stočių.</p>}<p id="fine">Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja. </p><p><span id="src">Pasaulio stočių sąrašas:</span> <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a>.</p></footer>
 </main>
+<section id="drive" hidden>
+  <div class="gates"><button data-road="mine"></button><button data-road="all"></button><button id="leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button></div>
+  <ul id="road"></ul>
+</section>
 <dialog id="set" aria-labelledby="set-h">
   <div class="bar"><h2 id="set-h"></h2><button id="set-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button></div>
+  <button id="car"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l3 8v8h-4v-3H6v3H2v-8zm2 3-2 5h14l-2-5zM5 13v2h3v-2zm11 0v2h3v-2z"/></svg><span><b></b><small></small></span></button>
   <h3 id="eq-h"></h3><p id="eq-note" role="status" hidden></p>
   <div id="eq">{[0, 1, 2, 3, 4].map(() => <label class="fader"><output></output><div class="cloth"><div class="dim"><canvas></canvas></div><div class="lit"><canvas></canvas></div><i></i></div><input type="range" min="-10" max="10" step="1" value="0" /><span></span></label>)}</div>
   <div id="presets">{['flat', 'bass', 'voice', 'bright', 'soft', 'hall'].map((p) => <button data-preset={p}></button>)}</div>
