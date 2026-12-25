@@ -41,4 +41,5 @@ They can be seen only in the owner's Cloudflare dashboard.
 
 `pc/` is Eteris for the computer (Electron): the live site in its own window, which hides next to the clock when closed.
 `android/` is the Android app: the live site as a Trusted Web Activity. Both are built by `.github/workflows/apps.yml`.
+The signed Android file is `public/Eteris.apk`, so its link is https://rolledbytwo.github.io/Eteris/Eteris.apk.
 Signing keys are never kept here.
