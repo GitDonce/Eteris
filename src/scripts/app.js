@@ -50,7 +50,7 @@ function speak() {
   put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard); put('fine', t.fine); put('src', t.src);
   $('who').placeholder = t.name; say('who', t.name); put('favs-h', t.favs); put('favs-none', t.noFavs); put('top-h', t.top); put('local', t.local); put('wipe', t.wipe);
   for (const b of document.querySelectorAll('[data-period]')) b.textContent = b.dataset.period === 'week' ? t.week : t.ever;
-  const names = { all: t.all, mine: t.mine, world: t.world, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
+  const names = { all: t.all, mine: t.mine, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
   for (const b of document.querySelectorAll('[data-kind]')) b.textContent = names[b.dataset.kind];
 }
 
@@ -106,7 +106,7 @@ async function view() {
   const q = query(), me = ++ticket; clearTimeout(timer); farTicket++; hasty = seeking = false; far = [];
   for (const b of document.querySelectorAll('[data-kind]')) {
     const id = b.dataset.kind;
-    b.setAttribute('aria-pressed', !q && (id === 'world' ? !land && kind !== 'mine' : id === kind));
+    b.setAttribute('aria-pressed', !q && id === kind);
   }
   const own = !q && kind === 'mine';
   for (const id of ['me', 'top']) $(id).hidden = !own; $('heard').hidden = !own || !log.length;
@@ -160,9 +160,7 @@ $('q').onkeydown = (e) => {
 };
 for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => {
   $('q').value = '';
-  // World is a switch of its own: it widens or narrows whatever type is chosen, and the types never touch it.
-  if (b.dataset.kind === 'world') { const on = !land && kind !== 'mine'; if (kind === 'mine') kind = 'all'; if (!on && !land) view(); else setPlace(on ? home : 'world'); }
-  else { kind = b.dataset.kind; view(); }
+  kind = b.dataset.kind; view();
   document.querySelector('main').scrollTop = 0;
   b.parentElement.scrollTo({ left: b.offsetLeft - 80, behavior: 'smooth' });
 };
@@ -181,7 +179,7 @@ $('place').onchange = () => { $('q').value = ''; if (kind === 'mine') kind = 'al
 function places(codes = []) {
   const now = $('place').value, all = [...new Set(['LT', here, now === 'world' ? '' : now, ...codes])].filter((c) => c && c !== globe.OTHER);
   all.sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
-  $('place').replaceChildren(make('option', t.whole, { value: 'world' }), ...all.map((c) => make('option', globe.landName(c), { value: c })), make('option', t.other, { value: globe.OTHER }));
+  $('place').replaceChildren(make('option', t.world, { value: 'world' }), ...all.map((c) => make('option', globe.landName(c), { value: c })), make('option', t.other, { value: globe.OTHER }));
   if (now) $('place').value = now;
 }
 
@@ -294,13 +292,13 @@ function seekCast() {
     tell: (s) => sound.told(s),
     join(name, playing) {
       clearTimeout(castWait); castWait = 0; keep.set('cast', true); const fresh = !$('cast').dataset.back; delete $('cast').dataset.back;
-      sound.lend(player); casting(name); $('cast').hidden = false;
+      tally(); sound.lend(player); casting(name); $('cast').hidden = false;
       if (playing === cur) player.adopt(byId.get(cur));
       else if (want || fresh || !keep.get('quiet')) { want = true; keep.set('quiet', false); sound.play(byId.get(cur)); loadSongs(); }
       say(t.castOn(name));
     },
     // The sound stopped there. It does not jump back here by itself, which could be loud and unexpected.
-    leave() { if (!device) return; keep.set('cast', false); sound.lend(null); casting(''); $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value); changed('off'); },
+    leave() { if (!device) return; keep.set('cast', false); tally(); sound.lend(null); casting(''); $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value); changed('off'); },
   });
   $('cast').onclick = () => player.choose();
 }
@@ -445,7 +443,7 @@ function setNap(m) {
   nap = m; clearInterval(napTimer); const end = Date.now() + m * 60000;
   $('sleep').lastElementChild.textContent = m ? `${t.ends} ${clock(end)}` : t.napOff;
   $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : `${t.napOff} ${t.napH}`); $('sleep').title = t.napH;
-  if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; hush(); sound.stop(); setNap(0); } }, 1000);
+  if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; hush(); tally(); sound.stop(); setNap(0); } }, 1000);
 }
 // A station that fails is looked for at its other addresses before it is called silent.
 const rescued = new Set();
@@ -461,7 +459,7 @@ function changed(s) {
   if (s === 'live') want = true; else if (s === 'off') want = false;
   if (s === 'live') { spare = 0; keep.set('quiet', false); }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
-  tally(); state = s; allowed(); mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
+  tally(); state = s; allowed(); mark.id = s === 'live' ? (grip ? before : cur) : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
   if (s === 'dead' && !SNAP && byId.has(cur)) say(`${byId.get(cur).name}. ${t.dead}`);
   if (s === 'dead' && lucky && spare-- > 0) setTimeout(() => { if (state === 'dead') draw(); });
   else if (s === 'dead' && spare-- > 0) { const n = list[list.findIndex((x) => x.id === cur) + 1]; if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
@@ -586,6 +584,7 @@ function past() {
 let period = keep.get('period', 'week');
 function profile() {
   if ($('me').hidden) return;
+  tally();
   const all = stats.rank(st), total = Object.values(st.all).reduce((a, b) => a + b, 0), kindest = stats.taste(all, kinds);
   $('who').value = keep.get('who', ''); $('favs-none').hidden = favs.size > 0;
   const since = st.since && new Date(st.since).toLocaleDateString(lang, { day: 'numeric', month: 'long' });
@@ -616,11 +615,18 @@ $('wipe').onclick = () => {
   unsure(); st = stats.empty(); keep.set('stats', st); log = []; keep.set('log', log); past(); profile(); $('wipe').parentElement.hidden = true; $('set-x').focus();
 };
 // Counts only sound that really played: the player's own clock, never more than the time that passed.
-let mark = { id: null, pos: 0, at: 0 };
+let mark = { id: null, pos: 0, at: 0 }; // the station sounding, which is not always the one shown: the scale may be on its way elsewhere
+// Eteris may be open in another tab too. Each adds to what is saved, so neither writes over the other.
+function reread() { const saved = keep.get('stats'); if (saved) st = { ...stats.empty(), ...saved }; }
+addEventListener('storage', ({ key }) => {
+  if (key === 'eteris.stats') reread();
+  if (key === 'eteris.log') { log = keep.get('log', []); past(); }
+  if (key === 'eteris.favs') { learn(keep.get('abroad', [])); favs.clear(); for (const id of keep.get('favs', [])) if (byId.has(id)) favs.add(id); liked(); if (kind === 'mine' && !query()) view(); else fill(); }
+});
 function tally() {
   const now = Date.now(), pos = sound.position();
-  if (mark.id === cur && state === 'live' && pos > mark.pos && !SNAP) { stats.add(st, cur, Math.min(pos - mark.pos, (now - mark.at) / 1000), now); keep.set('stats', st); }
-  mark = { id: state === 'live' ? cur : null, pos, at: now };
+  if (mark.id && pos > mark.pos && !SNAP) { reread(); stats.add(st, mark.id, Math.min(pos - mark.pos, (now - mark.at) / 1000), now); keep.set('stats', st); }
+  mark.pos = pos; mark.at = now;
 }
 setInterval(tally, 5000);
 setInterval(() => { if (state === 'live' && document.activeElement !== $('who')) profile(); }, 60000);

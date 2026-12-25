@@ -54,7 +54,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 <main>
   <header>
     <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Ieškoti" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"><select id="place" aria-label="Vieta"></select><div class="lang"><select data-tongue></select><span aria-hidden="true"></span></div><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg><span></span></button></div>
-    <div class="tabs"><nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine">Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.en}</button>)}<button data-kind="world">Pasaulis</button></nav><div class="lang"><select data-tongue></select><span aria-hidden="true"></span></div><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg></button></div>
+    <div class="tabs"><nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine">Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.en}</button>)}</nav><div class="lang"><select data-tongue></select><span aria-hidden="true"></span></div><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg></button></div>
   </header>
   <section id="me" hidden>
     <canvas id="sash" aria-hidden="true"></canvas>

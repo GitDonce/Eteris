@@ -4,7 +4,13 @@
 const plain = new Audio(), tuned = new Audio(); plain.preload = tuned.preload = 'none'; tuned.crossOrigin = 'anonymous';
 let audio = plain, ctx, hiss, chain, hls, now, run = 0, volume = 0.8;
 export let on = false, blocked = false; // blocked: the browser wants a touch before any sound
-export const position = () => (away ? away.position() : audio.currentTime);
+// Seconds that really sounded. The player's own clock would also count a jump, as after a computer wakes up and skips to now.
+function sounded() {
+  const p = audio.played; let sum = 0; for (let i = 0; i < p.length; i++) sum += p.end(i) - p.start(i);
+  const late = p.length ? audio.currentTime - p.end(p.length - 1) : 0; // the list runs a moment behind
+  return late > 0 && late < 1 ? sum + late : sum;
+}
+export const position = () => (away ? away.position() : sounded());
 // A Chromecast can take over. Then this file only passes the wishes on, and tells what the device says.
 let away = null;
 export function lend(to) { run++; on = lost = blocked = false; calm('wait', 'hush'); drop(); noise(0); away = to; }

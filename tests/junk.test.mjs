@@ -15,3 +15,8 @@ test('a station naming itself is not a song', () => {
   assert.equal(parseSong('Adomas Neringa FM - Dancing In The Sun', 'Neringa FM'), null);
   assert.equal(parseSong('Queen - Innuendo', 'Rock FM').artist, 'Queen');
 });
+test('codes and slogans are not songs', () => {
+  assert.equal(parseSong('nrjaudio_314015 - nrjaudio_314015', 'Nostalgie HQ'), null);
+  assert.equal(parseSong('Klassik Radio - Deutschland national', 'Klassik Radio - Live'), null);
+  assert.equal(parseSong('Radiohead - Creep', 'Rock FM').title, 'Creep');
+});

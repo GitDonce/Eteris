@@ -22,7 +22,8 @@ export function parseSong(raw, name = '') {
   const title = raw.slice(cut).replace(/^\s[-–]\s+/, '').replace(/[\s*]+$/, '').trim();
   const flat = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   if (/https?:|www\.|\w\.(com|net|org|info|fm|de|lt|eu)\b/i.test(raw)) return null; // an advert, not a song
-  if (!artist || !title || flat(artist) === flat(name) || (flat(name).length > 5 && flat(artist).includes(flat(name)))) return null; // the station talking about itself
+  if (!artist || !title || flat(artist) === flat(name) || (flat(name).length > 5 && flat(artist).includes(flat(name))) || flat(artist) === flat(title)
+    || (/radio|fm\b/i.test(artist) && flat(name).includes(flat(artist)))) return null; // the station talking about itself
   return { artist: nice(artist), title: nice(title) };
 }
 
