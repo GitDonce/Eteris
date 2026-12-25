@@ -1,7 +1,8 @@
+import zones from '../data/zones.json';
 const LT = {
-  search: 'Ieškoti', all: 'Visos', mine: 'Mano', world: 'Pasaulis', whole: 'Visas pasaulis', lithuania: 'Lietuva', often: 'Dažniausios', countries: 'Šalys', place: 'Vieta',
+  search: 'Ieškoti', all: 'Visos', mine: 'Mano', world: 'Pasaulis', whole: 'Visas pasaulis', countries: 'Šalys', place: 'Vieta',
   play: 'Klausyti', stop: 'Sustabdyti', prev: 'Ankstesnė stotis', next: 'Kita stotis', fav: 'Įsiminti stotį', favs: 'Mėgstamos stotys', noFavs: 'Paspausk širdelę prie bet kurios stoties ir ji atsiras čia.', name: 'Tavo vardas', top: 'Daugiausia klausyta', week: 'Savaitė', ever: 'Visas laikas', noTop: 'Klausyk, ir čia matysi, kurios stotys groja dažniausiai.', noWeek: 'Šią savaitę dar neklausei.', sum: (time, date) => `Klausei ${time} nuo ${date}`, taste: 'Dažniausiai', hour: 'val.', local: 'Mėgstamos stotys ir klausymo istorija saugomos tik šioje naršyklėje.', wipe: 'Išvalyti klausymo istoriją', sure: 'Tikrai išvalyti? Paspausk dar kartą', skip1: 'Kita daina', skip2: 'kitoje stotyje', volume: 'Garsas',
-  dead: 'Stotis dabar neatsako', dead2: 'Pasirink kitą arba bandyk vėl', mute: 'Peržiūroje garso nėra', mute2: 'Tikroje svetainėje čia grotų radijas', load: 'Ieškau bangos', lost: 'Dingo ryšys, jungiuosi iš naujo',
+  dead: 'Stotis dabar neatsako', dead2: 'Pasirink kitą arba bandyk vėl', mute: 'Peržiūroje garso nėra', mute2: 'Tikroje svetainėje čia grotų radijas', load: 'Ieškau bangos', lost: 'Dingo ryšys, jungiuosi iš naujo', touch: 'Paliesk bet kur ir gros', title: 'Eteris radijas',
   car: 'Automobilio režimas', car2: 'Dideli mygtukai, vairo mygtukai ir tavo stotys', leave: 'Išeiti', night: 'Naktiniai ekrano atspalviai',
   busy: 'Ieškau', none: 'Nieko neradau. Pabandyk trumpesnį žodį.', blocked: 'Naršyklės plėtinys (pvz., reklamos blokatorius) paslėpė grotuvą. Išjunk jį šiai svetainei ir perkrauk.', gone: 'Tokios stoties sąraše nebėra.', empty: 'Čia tokių stočių neradau.', off: 'Pasaulio stočių sąrašas dabar nepasiekiamas.', again: 'Bandyti dar kartą', more: 'Rodyti daugiau',
   abroad: 'Pasaulyje', heard: 'Ką girdėjai', web: 'Internetu', radio: 'Radijas', spotify: 'Ieškoti dainos „Spotify“', napOff: 'Išjungti po…', set: 'Nustatymai', close: 'Uždaryti', eq: 'Ekvalaizeris', bands: ['Bosai', 'Žemi', 'Balsas', 'Aiškumas', 'Aukšti'],
@@ -10,9 +11,9 @@ const LT = {
   fine: 'Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja.', src: 'Pasaulio stočių sąrašas:',
 };
 const EN = {
-  search: 'Search', all: 'All', mine: 'Mine', world: 'World', whole: 'Whole world', lithuania: 'Lithuania', often: 'Often used', countries: 'Countries', place: 'Place',
+  search: 'Search', all: 'All', mine: 'Mine', world: 'World', whole: 'Whole world', countries: 'Countries', place: 'Place',
   play: 'Play', stop: 'Stop', prev: 'Previous station', next: 'Next station', fav: 'Remember station', favs: 'Favourite stations', noFavs: 'Tap the heart next to any station and it will show up here.', name: 'Your name', top: 'Most played', week: 'This week', ever: 'All time', noTop: 'Listen, and the stations you play most will show up here.', noWeek: 'Nothing played this week yet.', sum: (time, date) => `You have listened for ${time} since ${date}`, taste: 'Mostly', hour: 'h', local: 'Favourites and listening history are kept only in this browser.', wipe: 'Clear listening history', sure: 'Really clear it? Press again', skip1: 'Next song', skip2: 'on another station', volume: 'Volume',
-  dead: 'This station is not answering', dead2: 'Pick another or try again', mute: 'No sound in this preview', mute2: 'The real site would be playing here', load: 'Finding the signal', lost: 'Signal lost, reconnecting',
+  dead: 'This station is not answering', dead2: 'Pick another or try again', mute: 'No sound in this preview', mute2: 'The real site would be playing here', load: 'Finding the signal', lost: 'Signal lost, reconnecting', touch: 'Tap anywhere to listen', title: 'Eteris radio',
   car: 'Car mode', car2: 'Big buttons, steering wheel buttons and your stations', leave: 'Exit', night: 'Night colours',
   busy: 'Searching', none: 'Nothing found. Try a shorter word.', blocked: 'A browser extension (such as an ad blocker) has hidden the player. Turn it off for this site and reload.', gone: 'That station is no longer in the list.', empty: 'No such stations here.', off: 'The world station list cannot be reached right now.', again: 'Try again', more: 'Show more',
   abroad: 'Around the world', heard: 'What you heard', web: 'Online', radio: 'Radio', spotify: 'Find the song on Spotify', napOff: 'Turn off in…', set: 'Settings', close: 'Close', eq: 'Equalizer', bands: ['Bass', 'Low', 'Voice', 'Clarity', 'High'],
@@ -21,7 +22,9 @@ const EN = {
   fine: 'Sound comes straight from the stations. Eteris records nothing and rebroadcasts nothing.', src: 'World station list:',
 };
 let saved; try { saved = JSON.parse(localStorage.getItem('eteris.lang')); } catch {}
-const home = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Vilnius';
-export const lang = saved ?? (home || /^lt\b/.test(navigator.language ?? '') ? 'lt' : 'en');
+// The country the device is in, told by its time zone. If that says nothing, by its language.
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+export const here = Object.keys(zones).find((c) => zones[c].split(' ').includes(zone)) ?? (() => { try { return new Intl.Locale(navigator.language).region ?? ''; } catch { return ''; } })();
+// English everywhere, Lithuanian in Lithuania, and whatever is picked in settings above both.
+export const lang = saved ?? (here === 'LT' ? 'lt' : 'en');
 export const t = lang === 'lt' ? LT : EN;
-export const atHome = home || lang === 'lt';

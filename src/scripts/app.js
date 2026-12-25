@@ -3,7 +3,7 @@ import kinds from '../data/kinds.json';
 import { parseSong, readIcy, watcher } from '../data/icy.js';
 import * as sound from './sound.js';
 import * as globe from './world.js';
-import { atHome, lang, t } from './words.js';
+import { here, lang, t } from './words.js';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
 
@@ -18,7 +18,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const { plain } = globe;
 const mhz = (f) => (lang === 'lt' ? f.toFixed(1).replace('.', ',') : f.toFixed(1));
 const spotify = (g) => 'https://open.spotify.com/search/' + encodeURIComponent(g.artist + ' ' + g.title);
-const CITIES = ['vilnius', 'kaunas', 'klaipeda'];
+const CITIES = { vilnius: 'Vilnius', kaunas: 'Kaunas', klaipeda: 'Klaipėda' };
 
 /* Every station known so far: ours, plus any from abroad once shown or remembered */
 const byId = new Map(stations.map((s) => [s.id, s]));
@@ -27,16 +27,18 @@ const learn = (list) => list.map((s) => { if (!byId.has(s.id)) byId.set(s.id, s)
 const favs = new Set(keep.get('favs', []).filter((id) => byId.has(id)));
 
 let st = { ...stats.empty(), ...keep.get('stats', {}) };
-let city = 'vilnius', land = 'LT'; // land: 'LT', another country code, or '' for the whole world
+let home = here, land = here; // country codes; land is '' for the whole world
 let kind = 'all', cur = null, want = false, state = 'off', songs = {}, lines = [];
 let list = [], far = [], ranks = [], queue = [], hasty = false, seeking = false, page = 0, ticket = 0, farTicket = 0, timer;
-const freq = (s) => (s.cc === undefined ? s.fm[city] : s.mhz) || 0;
+const cityOf = (s) => Object.keys(CITIES).find((c) => s.fm[c]); // our stations have a frequency per city: the largest city with one speaks for them
+const freq = (s) => (s.cc === undefined ? s.fm[cityOf(s)] : s.mhz) || 0, landOf = (s) => s.cc ?? 'LT';
 const about = (s) => (lang === 'en' && s.en) || s.about;
-const where = (s) => (s.cc === undefined ? '' : globe.landName(s.cc) || t.world);
+const where = (s) => globe.landName(landOf(s)) || t.world;
+const side = (s) => (landOf(s) !== land ? where(s) : freq(s) ? mhz(freq(s)) : '');
 
 /* Words */
 function speak() {
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang; document.title = t.title;
   const put = (id, text) => { $(id).textContent = text; }, say = (id, text) => $(id).setAttribute('aria-label', text);
   $('q').placeholder = t.search; say('q', t.search); say('place', t.place); say('prev', t.prev); say('next', t.next); say('fav', t.fav); say('scale', t.scale); say('play', t.play);
   put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard); put('fine', t.fine); put('src', t.src);
@@ -58,17 +60,16 @@ function row(s) {
 function fill() {
   for (const h of document.querySelectorAll('main .heart')) h.setAttribute('aria-pressed', favs.has(h.previousElementSibling.dataset.id));
   for (const a of document.querySelectorAll('main a[data-id]')) {
-    const s = byId.get(a.dataset.id), g = songs[s.id], [, sub, side] = a.children, f = freq(s);
+    const s = byId.get(a.dataset.id), g = songs[s.id], [, sub, end] = a.children;
     sub.textContent = g ? `${g.artist}, ${g.title}` : about(s); sub.classList.toggle('song', !!g);
-    if (a.dataset.time) side.textContent = a.dataset.time;
-    else side.textContent = s.cc !== undefined && (s.cc !== land || !f) ? (s.cc === land ? '' : where(s)) : f ? mhz(f) : '';
+    end.textContent = a.dataset.time ?? side(s);
     a.toggleAttribute('aria-current', s.id === cur);
   }
 }
 function show(items) { list = learn(items); $('list').replaceChildren(...list.map(row)); fill(); roads(); if (land !== 'LT') stops(); }
 function showFar(items) { far = learn(items); $('far').replaceChildren(...far.map(row)); fill(); }
 // What was on screen when a station was chosen stays the run for previous and next.
-function choose(id) { queue = visible(); want = true; pick(id, true); }
+function choose(id) { spare = 0; queue = visible(); want = true; pick(id, true); }
 const visible = () => [...new Set([...list, ...($('world').hidden ? [] : far), ...($('top').hidden ? [] : ranks)])];
 
 const ours = stations.map((s) => {
@@ -77,7 +78,7 @@ const ours = stations.map((s) => {
 });
 function searchHome(q) {
   const words = plain(q).replace(/(\d)\.(\d)/g, '$1,$2').split(/\s+/);
-  const text = ({ s, words: w }) => `${w} ${Object.keys(s.fm).join(' ')} ${s.fm[city] ? s.fm[city].toFixed(1).replace('.', ',') : ''} ${songs[s.id] ? plain(songs[s.id].artist + ' ' + songs[s.id].title) : ''}`;
+  const text = ({ s, words: w }) => `${w} ${Object.entries(s.fm).map(([c, f]) => `${c} ${f.toFixed(1).replace('.', ',')}`).join(' ')} ${songs[s.id] ? plain(songs[s.id].artist + ' ' + songs[s.id].title) : ''}`;
   // Lithuanian endings change ("roko", "rokas"), so a miss retries the stem.
   for (let cut = 0; cut < 3; cut++) {
     const has = (r, w) => (cut && w.length - cut > 2 ? (' ' + text(r)).includes(' ' + w.slice(0, w.length - cut)) : text(r).includes(w));
@@ -99,9 +100,8 @@ async function view() {
   for (const id of ['me', 'top']) $(id).hidden = !own; $('heard').hidden = !own || !log.length;
   $('more').hidden = true; $('note').textContent = ''; $('world').hidden = true; page = 0;
   if (q) {
-    const c = q.length > 3 && CITIES.find((x) => x.startsWith(plain(q).slice(0, 5)));
-    if (c && c !== city) { city = c; keep.set('city', c); if (land === 'LT') { keep.set('place', c); keep.set('home', c); $('place').value = c; stops(); paint(); } }
-    show(searchHome(q)); seek(q); return;
+    // Lithuanian stations are our own list, so there they answer at once. Elsewhere they join the rest, sorted below.
+    show((land || home) === 'LT' || q.length < 3 ? searchHome(q) : []); seek(q); return;
   }
   if (kind === 'mine') { show([...favs].map((id) => byId.get(id))); profile(); loadSongs(); return; }
   const k = kinds.find((x) => x.id === kind);
@@ -114,21 +114,28 @@ async function turn(me, k) {
     const got = await globe.browse(land, k, page); if (me !== ticket) return;
     const old = new Set(list.map((s) => s.id));
     show([...list, ...got.list.filter((s) => !old.has(s.id))]);
-    if (newcomer && list.length) { newcomer = false; if (!want) pick(list[0].id); }
+    if (!list.length && kind === 'all' && land && !keep.get('land')) { setPlace('world', true); return; } // nothing known here: open the world instead
+    if (newcomer && list.length) { newcomer = false; if (!cur) { spare = 4; pick(list[0].id); greet(); } }
     $('note').textContent = list.length ? '' : t.empty; $('more').hidden = !got.more; loadSongs();
-  } catch { if (me === ticket) retry($('note'), () => turn(me, k)); }
+  } catch { if (me === ticket) { retry($('note'), () => turn(me, k)); if (!cur) pick('m1'); } }
 }
 $('more').onclick = () => { page++; turn(ticket, kinds.find((x) => x.id === kind)); };
 function retry(box, again) { box.textContent = t.off + ' '; box.append(make('button', t.again, { onclick: again })); }
+// Best answers first: the exact name, then the listener's own country, then everywhere.
+function bestFirst(got, q) {
+  const own = land || home; if (own === 'LT') return got;
+  const rank = (s) => (plain(s.name) === plain(q) ? 0 : landOf(s) === own ? 1 : 2);
+  return [...got, ...searchHome(q)].map((s, i) => [rank(s), i, s]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+}
 function seek(q) {
   const me = farTicket;
   if (q.length < 3 && /^[\p{Script=Latin}\d\s]*$/u.test(q) && !globe.landOf(q)) { $('note').textContent = list.length ? '' : t.none; return; }
   $('world').hidden = false; showFar([]); $('far-note').textContent = t.busy; seeking = true;
   const go = async () => {
     try {
-      const got = await globe.search(q); if (me !== farTicket) return;
+      const got = bestFirst(await globe.search(q), q); if (me !== farTicket) return;
       seeking = false; showFar(got); if (hasty && got.length) choose(got[0].id); hasty = false; $('far-note').textContent = got.length || list.length ? '' : t.none; $('world').hidden = !got.length && !!list.length; loadSongs();
-    } catch { if (me === farTicket) { seeking = hasty = false; retry($('far-note'), go); } }
+    } catch { if (me === farTicket) { seeking = hasty = false; if (!list.length) showFar(searchHome(q)); retry($('far-note'), go); } }
   };
   timer = setTimeout(go, 300);
 }
@@ -142,30 +149,27 @@ $('q').onkeydown = (e) => {
 for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => {
   $('q').value = '';
   // World is a switch of its own: it widens or narrows whatever type is chosen, and the types never touch it.
-  if (b.dataset.kind === 'world') { const on = !land && kind !== 'mine'; if (kind === 'mine') kind = 'all'; if (!on && !land) view(); else setPlace(on ? keep.get('home', city) : 'world'); }
+  if (b.dataset.kind === 'world') { const on = !land && kind !== 'mine'; if (kind === 'mine') kind = 'all'; if (!on && !land) view(); else setPlace(on ? home : 'world'); }
   else { kind = b.dataset.kind; view(); }
   document.querySelector('main').scrollTop = 0;
   b.parentElement.scrollTo({ left: b.offsetLeft - 80, behavior: 'smooth' });
 };
 
 /* Place */
-function setPlace(v) {
-  const was = land;
-  if (CITIES.includes(v)) { land = 'LT'; city = v; keep.set('city', v); } else land = v === 'world' ? '' : v;
-  if (land) keep.set('home', v);
-  keep.set('place', v);
+// Opens on the country the listener is in. Only a choice of their own is remembered.
+function setPlace(v, auto) {
+  const was = land; land = v === 'world' ? '' : v; if (land) home = v;
+  if (!auto) { keep.set('land', v === here ? null : v); if (land) keep.set('homeland', v === here ? null : v); }
   if (![...$('place').options].some((o) => o.value === v)) $('place').append(make('option', globe.landName(v), { value: v }));
   $('place').value = v;
   if (was !== land || kind !== 'mine') { stops(); view(); }
   if (cur) paint();
 }
 $('place').onchange = () => { $('q').value = ''; if (kind === 'mine') kind = 'all'; setPlace($('place').value); };
-function places(codes) {
-  const now = $('place').value, sort = (l) => l.sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
-  const group = (label, items) => { const g = document.createElement('optgroup'); g.label = label; g.append(...items); return g; };
-  const opt = (c) => make('option', globe.landName(c), { value: c });
-  $('place').replaceChildren(group(t.lithuania, [['vilnius', 'Vilnius'], ['kaunas', 'Kaunas'], ['klaipeda', 'Klaipėda']].map(([v, n]) => make('option', n, { value: v }))),
-    make('option', t.whole, { value: 'world' }), group(t.often, globe.NEAR.map(opt)), ...(codes ? [group(t.countries, sort([...new Set(codes)].filter((c) => !globe.NEAR.includes(c))).map(opt))] : []));
+function places(codes = []) {
+  const now = $('place').value, opt = (c) => make('option', globe.landName(c), { value: c }), all = make('optgroup', '', { label: t.countries });
+  all.append(...[...new Set(['LT', ...codes])].sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang)).map(opt));
+  $('place').replaceChildren(...(here ? [opt(here)] : []), make('option', t.whole, { value: 'world' }), all);
   if (now) { if (![...$('place').options].some((o) => o.value === now)) $('place').append(opt(now)); $('place').value = now; }
 }
 
@@ -183,9 +187,11 @@ function pick(id, tap) {
 }
 const remember = () => keep.set('abroad', [...new Set([...favs, cur, ...stats.rank(st).slice(0, 40).map(([id]) => id)])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
 function paint() {
-  const s = byId.get(cur), f = freq(s), w = where(s); if (!s) return;
+  const s = byId.get(cur); if (!s) return; const f = freq(s);
   const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink);
+  const city = s.cc === undefined && land === 'LT' ? CITIES[cityOf(s)] : '', w = landOf(s) === land ? '' : where(s);
   $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
+  if (city) $('freq').append(make('span', ', ' + city, { className: 'long' }));
   liked(); fit();
   needle(spot(s)); $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
   setName(s.name); line(); sash();
@@ -235,8 +241,9 @@ function line() {
   if (state === 'dead') { add('b', SNAP ? t.mute : t.dead); add('span', SNAP ? t.mute2 : t.dead2); }
   else if (g) { add('b', g.title); add('span', g.artist); add('a', 'Spotify', { href: spotify(g), target: '_blank', rel: 'noopener' }).setAttribute('aria-label', t.spotify); }
   else { add('b', about(s)); if (state === 'load' && !sound.lost) add('span', t.load); }
+  if (state === 'off' && sound.blocked) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
   if (sound.lost && state === 'load') { p.replaceChildren(); add('b', t.lost); }
-  $('skip').disabled = !others().length;
+  $('skip').disabled = !others().length; $('skip').hidden = land !== 'LT' && $('skip').disabled; // abroad most stations tell no song names
   if ('mediaSession' in navigator) {
     const m = { title: g?.title ?? s.name, artist: g?.artist ?? about(s), album: s.name }, same = JSON.stringify(m); // car screens blink when told the same thing twice
     if (same !== told) { told = same; navigator.mediaSession.metadata = new MediaMetadata({ ...m, artwork: [{ src: cover(s), sizes: '512x512', type: 'image/png' }] }); }
@@ -244,12 +251,12 @@ function line() {
 }
 
 /* Controls */
-function toggle() { if (want && state !== 'dead') { want = false; sound.stop(true); } else { want = true; sound.play(byId.get(cur)); loadSongs(); } }
+function toggle() { if (!cur) return; if (want && state !== 'dead') { want = false; hush(); sound.stop(true); } else { want = true; keep.set('quiet', false); sound.play(byId.get(cur)); loadSongs(); } }
 function hop(by) { const l = car && road.length ? road : [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : stations), i = l.findIndex((s) => s.id === cur); pick(l[i < 0 ? 0 : (i + by + l.length) % l.length].id); }
 // Another song: from the list on screen if it has one, otherwise from any station we know.
 function others() {
   const live = (l) => l.filter((s) => songs[s.id] && s.id !== cur).map((s) => s.id), near = live(visible());
-  return near.length ? near : live(stations);
+  return near.length ? near : land === 'LT' ? live(stations) : [];
 }
 let passed = [];
 $('skip').onclick = () => {
@@ -281,18 +288,23 @@ function roads() {
   const mine = [...new Set([...favs, ...stats.rank(st).slice(0, 8).map(([id]) => id)])].map((id) => byId.get(id)).filter(Boolean);
   if (mine.length < 2) way = 'all';
   for (const b of document.querySelectorAll('[data-road]')) { b.setAttribute('aria-pressed', b.dataset.road === way); b.hidden = mine.length < 2; }
-  road = way === 'mine' ? mine : list.length ? list : stations;
+  road = way === 'mine' ? mine : list.length || land !== 'LT' ? list : stations;
   $('road').replaceChildren(...road.map((s) => {
-    const li = make('li'), b = make('button', '', { onclick: () => { if (s.id === cur && state === 'live') return; want = true; pick(s.id, true); } }), f = freq(s);
-    b.dataset.id = s.id; b.append(make('b', s.name), make('span', f ? mhz(f) : where(s) || t.web)); li.append(b); return li;
+    const li = make('li'), b = make('button', '', { onclick: () => { if (s.id === cur && state === 'live') return; want = true; pick(s.id, true); } }), f = side(s) || t.web;
+    b.dataset.id = s.id; b.append(make('b', s.name), make('span', f)); li.append(b); return li;
   }));
   marks();
 }
 function marks() { for (const b of $('road').querySelectorAll('button')) { const me = b.dataset.id === cur; b.toggleAttribute('aria-current', me); if (me && car) b.scrollIntoView({ block: 'nearest' }); } }
 async function stayAwake() { try { awake = car && !document.hidden ? await navigator.wakeLock?.request('screen') : (await awake?.release(), null); } catch {} }
 document.addEventListener('visibilitychange', stayAwake);
-function drive(yes) {
-  car = yes; keep.set('car', yes); $('app').classList.toggle('car', yes); $('drive').hidden = !yes; document.querySelector('main').hidden = yes;
+// Browsers built into cars that say so. Most car tablets look like any other tablet, there it is switched on by hand once.
+async function inCar() {
+  if (/\b(Tesla|QtCarBrowser|Automotive|AAOS|MBUX)\b/i.test(navigator.userAgent)) return true;
+  try { return (await navigator.userAgentData.getHighEntropyValues(['formFactors'])).formFactors.includes('Automotive'); } catch { return false; }
+}
+function drive(yes, auto) {
+  car = yes; if (!auto) keep.set('car', yes); $('app').classList.toggle('car', yes); $('drive').hidden = !yes; document.querySelector('main').hidden = yes;
   if (yes) { const h = new Date().getHours(); night = h >= 20 || h < 7 || matchMedia('(prefers-color-scheme:dark)').matches; way = 'mine'; $('q').value = ''; if (kind !== 'all') { kind = 'all'; view(); } }
   shade(); roads(); stayAwake();
 }
@@ -350,13 +362,15 @@ function setNap(m) {
   nap = m; clearInterval(napTimer); const end = Date.now() + m * 60000;
   $('sleep').lastElementChild.textContent = m ? `${t.ends} ${clock(end)}` : t.napOff;
   $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : t.napH); $('sleep').title = t.napH;
-  if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; sound.stop(); setNap(0); } }, 1000);
+  if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; hush(); sound.stop(); setNap(0); } }, 1000);
 }
 sound.onState((s) => {
   if (s === 'live') want = true; else if (s === 'off') want = false;
-  if (s === 'live' || s === 'off') keep.set('playing', s === 'live');
+  if (s === 'live') { spare = 0; keep.set('quiet', false); }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
-  tally(); state = s; allowed(); mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); });
+  tally(); state = s; allowed(); mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
+  if (s === 'dead' && spare-- > 0) { const n = list[list.findIndex((x) => x.id === cur) + 1]; if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
+});
 // Buttons on a steering wheel, headset or keyboard. Most arrive through the media session, some car browsers send them as plain keys.
 let pressed = [];
 const press = (k, f) => () => { if (pressed[0] === k && Date.now() - pressed[1] < 250) return; pressed = [k, Date.now()]; f(); };
@@ -373,11 +387,11 @@ addEventListener('keydown', (e) => {
   else if (!car && /^[\p{L}\p{N}]$/u.test(e.key)) $('q').focus();
 });
 
-/* The scale. In Lithuania it is the real FM band of the chosen city. Elsewhere frequencies are
+/* The scale. In Lithuania it is the real FM band. Elsewhere frequencies are
    mostly unknown, so it runs through the listed stations, most listened first. */
 const scale = $('scale'), track = scale.firstElementChild;
-const dial = () => (land === 'LT' ? stations.filter((s) => s.fm[city]).sort((a, b) => a.fm[city] - b.fm[city]) : list.slice(0, 60));
-const spot = (s) => { if (land === 'LT') return s.fm[city] ? (s.fm[city] - 87) / 21.5 : null; const l = dial(), i = l.indexOf(s); return i < 0 ? null : (i + 0.5) / l.length; };
+const dial = () => (land === 'LT' ? stations.filter(freq).sort((a, b) => freq(a) - freq(b)) : list.slice(0, 60));
+const spot = (s) => { if (land === 'LT') return s.cc === undefined && freq(s) ? (freq(s) - 87) / 21.5 : null; const l = dial(), i = l.indexOf(s); return i < 0 ? null : (i + 0.5) / l.length; };
 function stops() {
   scale.classList.toggle('plain', land !== 'LT');
   $('stops').replaceChildren(...dial().map((s) => { const i = make('i', '', { title: s.name }); i.style.left = spot(s) * 100 + '%'; return i; }));
@@ -484,6 +498,15 @@ setInterval(() => { if (state === 'live' && document.activeElement !== $('who'))
 addEventListener('pagehide', tally);
 
 /* Start */
+// The radio plays as soon as the site opens, unless it was paused by hand last time.
+const hush = () => keep.set('quiet', true);
+function greet() {
+  if (SNAP || want || !cur || keep.get('quiet')) return;
+  want = true; sound.play(byId.get(cur), 0, car);
+}
+// Browsers may hold sound back until the page is touched. Then the first touch or key starts it.
+for (const k of ['click', 'keydown']) addEventListener(k, () => { if (sound.blocked && !want) greet(); });
+let spare = 0; // a first visit should not end on a silent station, so a few of the next ones are tried
 let newcomer = false; // first visit from abroad: begin on a station from there
 async function open(id) {
   if (!byId.has(id) && id.startsWith('w-')) { const s = await globe.one(id).catch(() => null); if (s) byId.set(id, s); }
@@ -491,16 +514,14 @@ async function open(id) {
 }
 addEventListener('hashchange', () => open(location.hash.slice(1)));
 function begin() {
-  const h = location.hash.slice(1), last = keep.get('last'), region = new Intl.Locale(navigator.language || 'en').region;
-  city = keep.get('city', 'vilnius'); speak(); places(); setNap(0); tuneTo({}, true); past();
-  setPlace(keep.get('place', atHome ? city : region && region !== 'LT' ? region : 'world'));
+  const h = location.hash.slice(1), last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
+  home = keep.get('homeland') ?? here; speak(); setPlace(keep.get('land') ?? (here || 'world'), true); places(); setNap(0); tuneTo({}, true); past();
   newcomer = land !== 'LT' && !h && !last;
-  pick(byId.has(h) ? h : byId.has(last) ? last : 'm1');
-  if (h && !byId.has(h)) open(h);
-  if (new URLSearchParams(location.search).has('car') || keep.get('car')) {
-    drive(true); // the radio goes on by itself if it was on when the car stopped
-    if (keep.get('playing') && !SNAP) { want = true; sound.play(byId.get(cur), 0, true); }
-  }
+  if (!newcomer) pick(known ?? 'm1');
+  const wanted = h && !byId.has(h) ? open(h) : null;
+  if (new URLSearchParams(location.search).has('car') || keep.get('car')) drive(true);
+  else if (keep.get('car') === undefined) inCar().then((yes) => { if (yes && !car) drive(true, true); }); // leaving car mode by hand is remembered too
+  if (wanted) wanted.finally(greet); else greet();
   document.body.classList.add('ready'); loadSongs();
   globe.countries().then(places, () => {});
   new ResizeObserver(() => paint()).observe($('tuner'));

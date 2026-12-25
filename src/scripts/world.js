@@ -4,12 +4,10 @@ import { describe, kindOf, plays } from '../data/genres.js';
 import { lang, t } from './words.js';
 
 const HOSTS = ['de1', 'fi1'];
-// Offered first in the country picker: neighbours, then countries many Lithuanians live in.
-export const NEAR = ['LV', 'EE', 'PL', 'UA', 'DE', 'GB', 'IE', 'NO', 'SE', 'DK', 'ES', 'IT', 'FR', 'US'];
 const GONE = new Set('DD FX SU TP YU ZR CS BU AN NT UK EU UN EZ ZZ QO XA XB'.split(' ')); // old or special codes
 const namesIn = (l) => new Intl.DisplayNames(l, { type: 'region' });
-const here = namesIn(lang);
-export const landName = (c) => { try { return here.of(c); } catch { return c; } };
+const named = namesIn(lang);
+export const landName = (c) => { try { return named.of(c); } catch { return c; } };
 export const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const codes = [];
 for (const l of ['lt', 'en']) { const n = namesIn(l);
@@ -67,7 +65,7 @@ const PAGE = 80, WIDE = 200; // a music type drops many stations, so it asks for
 
 export async function countries() {
   if (baked) return Object.keys(baked).map((k) => /countrycode=(..)/.exec(k)?.[1]).filter(Boolean);
-  return (await get('countrycodes')).filter((c) => c.name?.length === 2 && c.stationcount > 0 && c.name !== 'LT' && !GONE.has(c.name.toUpperCase())).map((c) => c.name.toUpperCase());
+  return (await get('countrycodes')).filter((c) => c.name?.length === 2 && c.stationcount > 0 && !GONE.has(c.name.toUpperCase())).map((c) => c.name.toUpperCase());
 }
 // `kind` is a music type from kinds.json. One page of a country (or of the whole world when cc is empty), most listened first.
 export async function browse(cc, kind, page = 0) {

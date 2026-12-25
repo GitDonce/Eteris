@@ -9,12 +9,12 @@ const marks = Array.from({ length: 42 }, (_, i) => 87.5 + i / 2);
 const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 ---
 <!DOCTYPE html>
-<html lang="lt">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Eteris radijas</title>
+<title>Eteris radio</title>
 <meta name="claude:search" content="A Lithuanian online radio player. A calm station list with search, music types and the song playing now sits beside one coloured poster for the tuned station, with a woven sash pattern and an FM scale whose needle can be dragged. Has favourites, a skip-song button, heard songs and a sleep timer. Radijas internetu, FM radio player.">
-<meta name="description" content="Lietuvos radijas vienoje vietoje. Matai, kas groja dabar, ir klausai vienu paspaudimu.">
+<meta name="description" content="Radio from your country and the whole world in one place. Lietuvos ir viso pasaulio radijas vienoje vietoje.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f1f1ed">
 <link rel="manifest" href={`${base}manifest.webmanifest`}>
@@ -52,8 +52,8 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 </section>
 <main>
   <header>
-    <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Ieškoti" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"><select id="place" aria-label="Vieta"><optgroup label="Lietuva"><option value="vilnius">Vilnius</option><option value="kaunas">Kaunas</option><option value="klaipeda">Klaipėda</option></optgroup><option value="world">Visas pasaulis</option></select><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg><span></span></button></div>
-    <div class="tabs"><nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine">Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.name}</button>)}<button data-kind="world">Pasaulis</button></nav><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg></button></div>
+    <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Ieškoti" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"><select id="place" aria-label="Vieta"></select><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg><span></span></button></div>
+    <div class="tabs"><nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine">Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.en}</button>)}<button data-kind="world">Pasaulis</button></nav><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg></button></div>
   </header>
   <section id="me" hidden>
     <canvas id="sash" aria-hidden="true"></canvas>

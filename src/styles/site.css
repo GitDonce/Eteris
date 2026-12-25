@@ -175,3 +175,7 @@ dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 24px);box-si
 @media(max-width:899px) and (orientation:landscape){.car .body{padding-inline:16px 14px}.car .keys{gap:14px}#road{padding-inline:12px}}
 @media(max-width:699px),(max-height:419px){.car .weave{display:none}.car #tuner{--sash:0px}}
 @media(min-width:2200px){#drive{zoom:var(--big)}}
+body:not(.ready) main{visibility:hidden}@container(min-width:560px){#freq .long{display:inline}}
+@container(min-width:560px) and (max-width:799px){.top{gap:14px}#freq{font-size:20px}#sleep span,#fav span{font-size:16px}}
+@media(max-height:240px) and (orientation:landscape){#app:not(.car) #line{height:1.25em}#app:not(.car) #line :not(b){display:none}}
+@media(max-width:420px) and (orientation:landscape){#place{max-width:56px;padding-right:14px}}

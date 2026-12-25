@@ -3,7 +3,7 @@
 // which browsers allow only where the station's server permits it, so it is used only when needed.
 const plain = new Audio(), tuned = new Audio(); plain.preload = tuned.preload = 'none'; tuned.crossOrigin = 'anonymous';
 let audio = plain, ctx, hiss, chain, hls, now, run = 0, volume = 0.8;
-export let on = false;
+export let on = false, blocked = false; // blocked: the browser wants a touch before any sound
 export const position = () => audio.currentTime;
 const heard = new Set();
 export const onState = (f) => heard.add(f);
@@ -102,13 +102,13 @@ async function attempt(s, i, mine, bare = false) {
   } else me.src = url;
   me.play().catch((e) => {
     if (mine !== run || done || e.name === 'AbortError') return;
-    if (e.name === 'NotAllowedError' && !tune) { stop(); return; }
+    if (e.name === 'NotAllowedError' && !tune) { blocked = true; stop(); return; }
     retry();
   });
 }
 // patient: keep calling even if the first try fails, as when a car starts before its internet does.
 export function play(s, wait = 0, patient = false) {
-  wake(); on = true; now = s; lived = patient; lost = false; tries = 0; const mine = ++run;
+  wake(); on = true; blocked = false; now = s; lived = patient; lost = false; tries = 0; const mine = ++run;
   calm('wait', 'guard', 'stall', 'again', 'hush', 'held'); noise(1); say('load');
   if (wait) { audio.volume = 0; later('wait', () => attempt(s, 0, mine), wait); }
   else attempt(s, 0, mine);
