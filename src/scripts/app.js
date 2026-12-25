@@ -1,3 +1,4 @@
+import './bring.js'; // first, so everything below finds what it brings
 import { byKeys, isTv, keyOf, point, walk } from './remote.js';
 import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
