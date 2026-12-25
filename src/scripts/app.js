@@ -90,25 +90,17 @@ function choose(id) { spare = 0; lucky = false; queue = visible(); want = true; 
 
 /* Moments: what somebody is doing, or where they would rather be. One tap plays, and the menu stays where it is:
    the row only shows what is on. A second tap opens its stations on a page of their own, with one bar that leads back.
-   A trial, only at ?moments. The stations are picked by hand in data/moments.json, the listener's own ones come first. */
+   A trial, only at ?moments. The stations are picked by hand in data/moments.json. Favourites among them come first. */
 const trial = new URLSearchParams(location.search).has('moments');
 let moment = null, pack = [], opened = false; // the one chosen, its stations, whether they are on show
-const kept = keep.get('moments', {}), out = keep.get('momentsOut', {}); // put in by the listener, and ours taken out by the listener
-const saved = (m) => kept[m.id] ?? [], picked = (m, id) => m.stations.some((x) => x.id === id);
-const fits = (m, id) => saved(m).includes(id) || (picked(m, id) && !out[m.id]?.includes(id));
-function sort(m, id, yes) { // separate from the heart: neither touches the other
-  kept[m.id] = saved(m).filter((x) => x !== id); out[m.id] = (out[m.id] ?? []).filter((x) => x !== id);
-  if (yes && !picked(m, id)) kept[m.id].push(id); if (!yes && picked(m, id)) out[m.id].push(id);
-  keep.set('moments', kept); keep.set('momentsOut', out); remember();
-}
 // All of them are asked for ahead in two goes, so that a tap answers at once.
 const pools = {}, pool = (box) => (pools[box] ??= globe.some([...new Set(moments[box].flatMap((m) => m.stations.map((x) => x.id)))].filter((id) => id.startsWith('w-'))).catch((e) => { delete pools[box]; throw e; }));
 async function stationsOf(m) {
   const own = (x) => !x.id.startsWith('w-'), known = new Map(m.stations.map((x) => [x.id, x])); // Lithuanian ones first only in Lithuania
-  const ids = [...new Set([...saved(m), ...[...m.stations].sort((a, b) => (home === 'LT' ? own(b) - own(a) : own(a) - own(b))).map((x) => x.id)])].filter((id) => fits(m, id));
+  const ids = [...m.stations].sort((a, b) => favs.has(b.id) - favs.has(a.id) || (home === 'LT' ? own(b) - own(a) : own(a) - own(b))).map((x) => x.id);
   const got = learn((await pool(moments.do.includes(m) ? 'do' : 'go')).filter((s) => known.has(s.id)).map((s) => { const x = known.get(s.id); return { ...s, name: x.name, about: x[lang] ?? x.en ?? s.about, bare: false, ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }; })); // no bright poster in a dark bedroom
   const has = new Map([...stations, ...got].map((s) => [s.id, s]));
-  return ids.map((id) => has.get(id) ?? (saved(m).includes(id) ? byId.get(id) : null)).filter(Boolean);
+  return ids.map((id) => has.get(id)).filter(Boolean);
 }
 function drawMoments() {
   $('do-h').textContent = t.moments; $('go-h').textContent = t.go;
@@ -127,8 +119,8 @@ async function enter(m, quiet) {
     if (quiet && moment === m && !got.some((s) => s.id === cur) && !opened) { pack = []; stops(); showMoment(); paint(); return; }
     moment = m; pack = got; keep.set('moment', m.id); $('note').textContent = '';
     if (!quiet && got.length) {
-      const last = keep.get('lastIn', {})[m.id]; spare = 4; lucky = false; queue = pack; want = true;
-      pick((got.find((s) => s.id === (saved(m)[0] ?? last)) ?? got[0]).id, true);
+      const last = got.find((s) => s.id === keep.get('lastIn', {})[m.id]); spare = 4; lucky = false; queue = pack; want = true;
+      pick((last && favs.has(last.id) >= favs.has(got[0].id) ? last : got[0]).id, true); // where it was left, unless only another one is a favourite
     }
     if (opened) { show(pack); loadSongs(); } stops(); showMoment(); paint();
   } catch { if (me === ticket) retry($('note'), () => enter(m, quiet)); }
@@ -149,23 +141,6 @@ function showMoment() {
   const act = { sleep: [t.nap1, () => { setNap(60); }], drive: [t.car, () => drive(true)] }[moment.id];
   $('act').hidden = !act; if (act) { $('act').textContent = act[0]; $('act').onclick = act[1]; }
 }
-// What a station is good for: ticked in a list of its own, opened from the poster.
-function fitting() {
-  if (!trial || !cur) return; const all = [...moments.do, ...moments.go].filter((m) => fits(m, cur)).map((m) => m[lang] ?? m.en), b = $('good');
-  b.classList.toggle('in', all.length > 0); b.title = b.lastElementChild.textContent = t.good; b.setAttribute('aria-label', [t.good, ...all].join(' '));
-}
-$('good').onclick = () => {
-  const id = cur, name = byId.get(id).name; $('fits-h').textContent = t.goodFor(name);
-  // A place is offered only where the station is in one already, so that it can be taken out.
-  $('fits-all').replaceChildren(...[...moments.do, ...moments.go.filter((m) => fits(m, id))].map((m) => {
-    const b = make('button', '', { onclick: () => {
-      const yes = !fits(m, id); sort(m, id, yes); b.setAttribute('aria-checked', yes); fitting();
-      if (m === moment || (yes && !opened && !inPack(id) && id === cur)) enter(m, true);
-    } });
-    b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', fits(m, id)); b.append(make('i'), make('span', m[lang] ?? m.en)); return b;
-  }));
-  $('fits').showModal();
-};
 const visible = () => (kind === 'do' && !opened && !query() ? pack : [...new Set([...list, ...($('world').hidden ? [] : far), ...($('top').hidden ? [] : ranks)])]);
 
 const ours = stations.map((s) => {
@@ -282,14 +257,14 @@ function pick(id, tap) {
   if (!tap || !same) reveal();
   if (s.cc !== undefined && want) loadSongs();
 }
-const remember = () => keep.set('abroad', [...new Set([...favs, ...Object.values(kept).flat(), cur, ...stats.rank(st).slice(0, 40).map(([id]) => id)])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
+const remember = () => keep.set('abroad', [...new Set([...favs, cur, ...stats.rank(st).slice(0, 40).map(([id]) => id)])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
 function paint() {
   const s = byId.get(cur); if (!s) return; const f = freq(s);
   const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink);
   const city = s.cc === undefined && land === 'LT' ? CITIES[cityOf(s)] : '', w = (landOf(s) || globe.OTHER) === land ? '' : where(s);
   $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
   if (city) $('freq').append(make('span', ', ' + city, { className: 'long' }));
-  liked(); fitting(); fit();
+  liked(); fit();
   needle(spot(s)); $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
   sheet.named(() => setName(s.name)); line(); sash();
   if (sheet.active()) { sheet.sash(s.id, bg, ink); return; }
@@ -432,7 +407,7 @@ $('dice').lastElementChild.textContent = t.skip1; $('dice').setAttribute('aria-l
 $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs send one press of OK twice
 // The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
 // On a phone the player is pulled up from a bar as far as wanted (a trial, see sheet.js).
-if (trial) { $('good').hidden = false; $('fits-ok').textContent = t.done; $('fits-ok').onclick = () => $('fits').close(); $('fold').setAttribute('aria-label', t.fold); sheet.start({ first: keep.get('sheet', 'bar'), saved: (at) => keep.set('sheet', at), name: () => { const s = byId.get(cur); if (s) setName(s.name); } }); for (const [k, n] of [['play', t.play], ['next', t.next], ['skip', `${t.skip1} ${t.skip2}`]]) document.querySelector(`[data-as=${k}]`).setAttribute('aria-label', n); }
+if (trial) { $('fold').setAttribute('aria-label', t.fold); sheet.start({ first: keep.get('sheet', 'bar'), saved: (at) => keep.set('sheet', at), name: () => { const s = byId.get(cur); if (s) setName(s.name); } }); for (const [k, n] of [['play', t.play], ['next', t.next], ['skip', `${t.skip1} ${t.skip2}`]]) document.querySelector(`[data-as=${k}]`).setAttribute('aria-label', n); }
 $('tuner').onclick = (e) => { if (sheet.tapped(e)) return; if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
 $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
 $('fav').onclick = () => like(cur);
