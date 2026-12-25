@@ -617,7 +617,19 @@ const spot = (s) => { if (fm()) return s.cc === undefined && freq(s) ? (freq(s) 
 function stops() {
   if (grip) return; const l = dial(); scale.classList.toggle('plain', !fm()); scale.classList.toggle('none', !fm() && l.length < 2); // one tick alone tells nothing
   $('stops').replaceChildren(...l.map((s) => { const i = make('i', '', { title: s.name }); i.style.left = spot(s) * 100 + '%'; return i; }));
+  letter(l);
   if (cur) needle(spot(byId.get(cur)));
+}
+// As on old radios: the names stand under their ticks, as many as fit, with fine marks between. The one playing always has its name.
+function letter(l) {
+  const box = $('stops'), W = track.clientWidth, cell = W / l.length; box.style.setProperty('--fine', cell / 5 > 5 ? cell / 5 + 'px' : cell / 2 > 5 ? cell / 2 + 'px' : 0);
+  box.classList.toggle('bare', cell / 2 <= 5); if (fm() || l.length < 2 || !W) return;
+  const most = cell > 88 ? cell - 12 : Math.min(110, W / 3 - 12), all = l.map((s) => { const e = make('span', s.name); e.style.maxWidth = most + 'px'; if (s.id === cur) e.className = 'on'; return e; }); box.append(...all);
+  const wide = all.map((e) => e.offsetWidth), i = l.findIndex((s) => s.id === cur), taken = [];
+  for (const n of [...(i < 0 ? [] : [i]), ...l.keys()]) {
+    const w = wide[n], left = clamp((n + 0.5) * cell - w / 2, 0, W - w), clash = taken.some(([a, b, m]) => m === n || (left < b + 10 && left + w > a - 10));
+    if (clash) { if (n !== i) all[n].remove(); } else { taken.push([left, left + w, n]); all[n].style.left = left + 'px'; }
+  }
 }
 function needle(x) { $('needle').hidden = x === null; if (x !== null) { $('needle').style.left = x * 100 + '%'; scale.setAttribute('aria-valuenow', Math.round(x * 1000) / 10); } }
 function along(by) { const l = dial(), i = l.findIndex((s) => s.id === cur); if (l.length) pick(l[i < 0 ? 0 : clamp(i + by, 0, l.length - 1)].id); }
@@ -811,7 +823,7 @@ function begin() {
   for (const s of byId.values()) if (s.cc === 'AF') globe.one(s.id).then((x) => { if (x && x.cc !== s.cc) { Object.assign(s, x); remember(); fill(); if (s.id === cur) paint(); } }, () => {});
   document.body.classList.add('ready'); loadSongs(); if (tv && !car) $('play').focus();
   globe.countries().then(places, () => {});
-  new ResizeObserver(() => { sheet.lay(); paint(); }).observe($('tuner'));
+  new ResizeObserver(() => { sheet.lay(); stops(); paint(); }).observe($('tuner'));
   const vv = window.visualViewport; // keep the page above an on-screen keyboard
   vv?.addEventListener('resize', () => { $('app').style.height = vv.scale === 1 ? vv.height + 'px' : ''; scrollTo(0, 0); });
 }
