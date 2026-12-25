@@ -33,7 +33,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
       <button id="fav" aria-pressed="false" aria-label="Įsiminti stotį"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12V6l3-3h3l3 3 3-3h3l3 3v6z"/></svg><span class="long"></span></button>
     </div>
     <h1 id="name"></h1>
-    <p id="line" aria-live="polite"></p>
+    <p id="line"></p><p id="say" class="unseen" role="status"></p>
     <div class="keys">
       <button id="play" aria-label="Klausyti"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 3v18l14-9z"/><path class="stop" d="M5 5h14v14H5z"/></svg></button>
       <button id="prev" aria-label="Ankstesnė stotis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 7 12l9 8z"/></svg></button>

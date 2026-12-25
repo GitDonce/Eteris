@@ -1,3 +1,4 @@
+import { isTv, keyOf, walk } from './remote.js';
 import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
 import { parseSong, readIcy, watcher } from '../data/icy.js';
@@ -63,7 +64,7 @@ function fill() {
     const s = byId.get(a.dataset.id), g = songs[s.id], [, sub, end] = a.children;
     sub.textContent = g ? `${g.artist}, ${g.title}` : about(s); sub.classList.toggle('song', !!g);
     end.textContent = a.dataset.time ?? side(s);
-    a.toggleAttribute('aria-current', s.id === cur);
+    if (s.id === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
   }
 }
 function show(items) { list = learn(items); $('list').replaceChildren(...list.map(row)); fill(); roads(); if (land !== 'LT') stops(); }
@@ -181,7 +182,7 @@ function pick(id, tap) {
   if (want && (!same || state === 'off' || state === 'dead')) sound.play(s, tap || car ? 0 : 250);
   else if (state === 'dead') state = 'off';
   if (!same && s.cc !== undefined) { remember(); if (want) globe.count(s); }
-  paint(); fill(); marks();
+  paint(); fill(); marks(); if (!same && document.activeElement !== $('scale')) say(s.name);
   if (!tap || !same) reveal();
   if (s.cc !== undefined && want) loadSongs();
 }
@@ -205,7 +206,7 @@ function paint() {
 function setName(name) {
   const el = $('name'), W = el.clientWidth, H = el.clientHeight;
   const split = (max) => name.split(' ').reduce((o, w) => {
-    const last = o.at(-1);
+    const last = o[o.length - 1];
     if (last && (last + ' ' + w).length <= max) o[o.length - 1] = last + ' ' + w; else o.push(w);
     return o;
   }, []);
@@ -235,6 +236,9 @@ function cover(s) {
   words.forEach((w, i) => { g.font = font(sizes[i]); g.fillText(w, 28, y + sizes[i] / 2); y += sizes[i]; });
   const url = cv.toDataURL('image/png'); covers.set(s.id, url); if (covers.size > 60) covers.delete(covers.keys().next().value); return url;
 }
+// Told to screen readers only: a new station, or one that went silent. Not every song.
+let told2, telling;
+function say(words) { clearTimeout(telling); telling = setTimeout(() => { if (told2 !== words) $('say').textContent = told2 = words; }, 400); }
 function line() {
   const s = byId.get(cur), g = songs[cur], p = $('line'); if (!s) return; p.replaceChildren();
   const add = (...a) => { const e = make(...a); p.append(e); return e; };
@@ -264,7 +268,10 @@ $('skip').onclick = () => {
   if (!ids.length) return;
   passed.push(cur); want = true; pick(ids[Math.floor(Math.random() * ids.length)]);
 };
-$('play').onclick = toggle; $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
+$('play').onclick = toggle;
+// The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
+$('tuner').onclick = (e) => { if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) toggle(); };
+$('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
 $('fav').onclick = () => like(cur);
 function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed', on); $('fav').lastElementChild.textContent = on ? t.kept : t.keepIt; }
 // In the favourites list an unliked station stays until you leave, so a slip is undone by tapping again.
@@ -295,7 +302,7 @@ function roads() {
   }));
   marks();
 }
-function marks() { for (const b of $('road').querySelectorAll('button')) { const me = b.dataset.id === cur; b.toggleAttribute('aria-current', me); if (me && car) b.scrollIntoView({ block: 'nearest' }); } }
+function marks() { for (const b of $('road').querySelectorAll('button')) { const me = b.dataset.id === cur; if (me) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); if (me && car) b.scrollIntoView({ block: 'nearest' }); } }
 async function stayAwake() { try { awake = car && !document.hidden ? await navigator.wakeLock?.request('screen') : (await awake?.release(), null); } catch {} }
 document.addEventListener('visibilitychange', stayAwake);
 // Browsers built into cars that say so. Most car tablets look like any other tablet, there it is switched on by hand once.
@@ -361,7 +368,7 @@ $('nap-h').textContent = t.napH; $('nap-p').textContent = t.napP;
 function setNap(m) {
   nap = m; clearInterval(napTimer); const end = Date.now() + m * 60000;
   $('sleep').lastElementChild.textContent = m ? `${t.ends} ${clock(end)}` : t.napOff;
-  $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : t.napH); $('sleep').title = t.napH;
+  $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : `${t.napOff} ${t.napH}`); $('sleep').title = t.napH;
   if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; hush(); sound.stop(); setNap(0); } }, 1000);
 }
 sound.onState((s) => {
@@ -369,17 +376,21 @@ sound.onState((s) => {
   if (s === 'live') { spare = 0; keep.set('quiet', false); }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
   tally(); state = s; allowed(); mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
+  if (s === 'dead' && !SNAP && byId.has(cur)) say(`${byId.get(cur).name}. ${t.dead}`);
   if (s === 'dead' && spare-- > 0) { const n = list[list.findIndex((x) => x.id === cur) + 1]; if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
 });
 // Buttons on a steering wheel, headset or keyboard. Most arrive through the media session, some car browsers send them as plain keys.
+const tv = isTv(); document.documentElement.classList.toggle('tv', tv);
 let pressed = [];
 const press = (k, f) => () => { if (pressed[0] === k && Date.now() - pressed[1] < 250) return; pressed = [k, Date.now()]; f(); };
 const start = () => { if (!want || state === 'dead' || state === 'off') { want = false; toggle(); } }, rest = () => { if (want) toggle(); };
-const BUTTONS = { play: press('play', start), pause: press('pause', rest), stop: press('stop', rest), nexttrack: press('next', () => hop(1)), previoustrack: press('prev', () => hop(-1)) };
-const KEYS = { MediaPlay: BUTTONS.play, MediaPause: BUTTONS.pause, MediaStop: BUTTONS.stop, MediaPlayPause: press('both', toggle), MediaTrackNext: BUTTONS.nexttrack, MediaTrackPrevious: BUTTONS.previoustrack, ChannelUp: BUTTONS.nexttrack, ChannelDown: BUTTONS.previoustrack };
+const BUTTONS = { play: press('on', start), pause: press('on', rest), stop: press('on', rest), nexttrack: press('next', () => hop(1)), previoustrack: press('prev', () => hop(-1)) };
+const KEYS = { MediaPlay: BUTTONS.play, MediaPause: BUTTONS.pause, MediaStop: BUTTONS.stop, MediaPlayPause: press('on', toggle), MediaTrackNext: BUTTONS.nexttrack, MediaTrackPrevious: BUTTONS.previoustrack, ChannelUp: BUTTONS.nexttrack, ChannelDown: BUTTONS.previoustrack };
 if ('mediaSession' in navigator) for (const k in BUTTONS) try { navigator.mediaSession.setActionHandler(k, BUTTONS[k]); } catch {}
 addEventListener('keydown', (e) => {
-  if (KEYS[e.key]) { e.preventDefault(); KEYS[e.key](); return; }
+  const key = keyOf(e);
+  if (KEYS[key]) { e.preventDefault(); if (!e.repeat || KEYS[key] === BUTTONS.nexttrack || KEYS[key] === BUTTONS.previoustrack) KEYS[key](); return; }
+  if (tv && !car && walk(e, key)) { e.preventDefault(); return; }
   if (document.querySelector('dialog[open]') || e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (by) { e.preventDefault(); e.target === $('scale') ? along(by) : hop(by); }
@@ -505,7 +516,8 @@ function greet() {
   want = true; sound.play(byId.get(cur), 0, car);
 }
 // Browsers may hold sound back until the page is touched. Then the first touch or key starts it.
-for (const k of ['click', 'keydown']) addEventListener(k, () => { if (sound.blocked && !want) greet(); });
+// Enter or space on a button presses it a moment later, and that press counts.
+for (const k of ['click', 'keydown']) addEventListener(k, (e) => { if (k === 'keydown' && /^(Enter| )$/.test(e.key) && e.target.closest?.('button, a')) return; if (sound.blocked && !want) greet(); });
 let spare = 0; // a first visit should not end on a silent station, so a few of the next ones are tried
 let newcomer = false; // first visit from abroad: begin on a station from there
 async function open(id) {
@@ -524,7 +536,7 @@ function begin() {
   if (wanted) wanted.finally(greet); else greet();
   // Stations remembered as Afghan before wrong labels were caught are looked up again.
   for (const s of byId.values()) if (s.cc === 'AF') globe.one(s.id).then((x) => { if (x && x.cc !== s.cc) { Object.assign(s, x); remember(); fill(); if (s.id === cur) paint(); } }, () => {});
-  document.body.classList.add('ready'); loadSongs();
+  document.body.classList.add('ready'); loadSongs(); if (tv && !car) $('play').focus();
   globe.countries().then(places, () => {});
   new ResizeObserver(() => paint()).observe($('tuner'));
   const vv = window.visualViewport; // keep the page above an on-screen keyboard

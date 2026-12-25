@@ -4,7 +4,7 @@ const SEASON = /christmas|x-?mas|santa|carols?\b|advent|weihnacht|no[eë]l\b|nav
 const G = {
   rokas: /\brock|metal\b|\bpunk|grunge|hardcore|рок\b/iu,
   sokiai: /dance|electro|\bhouse\b|techno|trance|\bedm\b|\bclub|\bdj\b|\bdjs\b|\bdnb\b|drum ?(and|&|n) ?bass|\brave\b|eurodance|remix|dubstep|hardstyle|\bdisco|party|mashup/iu,
-  dziazas: /jazz|swing\b|bossa|classical|klassik|cl[aá]sica\b|classique|\bopera|(?<!dark )symphon(?!ic (?:metal|rock))|orchestra|baroque|klasik/iu,
+  dziazas: /jazz|swing\b|bossa|classical|klassik|cl[aá]sica\b|classique|\bopera|symphon(?!ic (?:metal|rock)|y radio)|orchestra|baroque|klasik/iu,
   rami: /chill|lounge|ambient|easy listening|relax|\bcalm|\bsleep|\blo-?fi|downtempo|meditat|\bspa\b|smooth|\bsoft\b|love songs|romanti|\bpiano|instrumental/iu,
   kitokia: /alternativ|\bindie|experimental|new wave|shoegaze|post-?punk|college radio|underground|eclectic/iu,
   retro: /oldies|goldies|retro|classic hits|\b(19)?[5-9]0'?i?e?s\b|flash ?back|nostalg|evergreen|vintage|recuerdo/iu,

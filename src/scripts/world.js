@@ -40,7 +40,7 @@ export function tidy(r) {
   const [bg, ink] = paints[h % paints.length];
   const about = describe(r);
   // Many names carry the station's frequency, such as "Radio ZET 107.5".
-  const f = +(/(?<![\d.,])(8[7-9]|9\d|10[0-8])[.,](\d)(?!\d)/.exec(raw)?.slice(1).join('.') ?? 0);
+  const f = +(/(?:^|[^\d.,])(8[7-9]|9\d|10[0-8])[.,](\d)(?!\d)/.exec(raw)?.slice(1).join('.') ?? 0);
   return { id: 'w-' + r.stationuuid, name, about: about || t.radio, cc: r.countrycode || '', mhz: f >= 87.5 && f <= 108 ? f : 0, fm: {}, tags: [], bg, ink, streams: [url], hls: !!r.hls };
 }
 export function clean(list) {
@@ -53,7 +53,7 @@ const pages = new Map();
 async function load(path) {
   if (baked) return baked[path] ?? [];
   for (const h of HOSTS) {
-    try { const r = await fetch(`https://${h}.api.radio-browser.info/json/${path}`, { signal: AbortSignal.timeout(8000) }); if (r.ok) { const l = await r.json(); return path.startsWith('stations') ? l.map(mend) : l; } } catch {}
+    try { const r = await fetch(`https://${h}.api.radio-browser.info/json/${path}`, { signal: within(8000) }); if (r.ok) { const l = await r.json(); return path.startsWith('stations') ? l.map(mend) : l; } } catch {}
   }
   throw new Error('offline');
 }
@@ -61,6 +61,8 @@ function get(path) {
   if (!pages.has(path)) { const job = load(path); pages.set(path, job); job.catch(() => pages.delete(path)); }
   return pages.get(path);
 }
+// Older TVs and phones lack AbortSignal.timeout.
+function within(ms) { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; }
 const best = (n, from = 0) => `hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=${n}${from ? '&offset=' + from : ''}`;
 const PAGE = 80, WIDE = 200; // a music type drops many stations, so it asks for more
 
