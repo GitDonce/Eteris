@@ -23,7 +23,7 @@ const CITIES = { vilnius: 'Vilnius', kaunas: 'Kaunas', klaipeda: 'Klaipėda' };
 /* Every station known so far: ours, plus any from abroad once shown or remembered */
 const byId = new Map(stations.map((s) => [s.id, s]));
 for (const s of keep.get('abroad', [])) if (s.cc !== undefined) byId.set(s.id, s);
-const learn = (list) => list.map((s) => { if (!byId.has(s.id)) byId.set(s.id, s); return byId.get(s.id); });
+const learn = (list) => list.map((s) => { const had = byId.get(s.id); if (had && had !== s && s.cc !== undefined) Object.assign(had, s); if (!had) byId.set(s.id, s); return byId.get(s.id); });
 const favs = new Set(keep.get('favs', []).filter((id) => byId.has(id)));
 
 let st = { ...stats.empty(), ...keep.get('stats', {}) };
@@ -522,6 +522,8 @@ function begin() {
   if (new URLSearchParams(location.search).has('car') || keep.get('car')) drive(true);
   else if (keep.get('car') === undefined) inCar().then((yes) => { if (yes && !car) drive(true, true); }); // leaving car mode by hand is remembered too
   if (wanted) wanted.finally(greet); else greet();
+  // Stations remembered as Afghan before wrong labels were caught are looked up again.
+  for (const s of byId.values()) if (s.cc === 'AF') globe.one(s.id).then((x) => { if (x && x.cc !== s.cc) { Object.assign(s, x); remember(); fill(); if (s.id === cur) paint(); } }, () => {});
   document.body.classList.add('ready'); loadSongs();
   globe.countries().then(places, () => {});
   new ResizeObserver(() => paint()).observe($('tuner'));

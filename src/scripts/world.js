@@ -1,6 +1,6 @@
 // Stations of the whole world, from the free Radio Browser list (radio-browser.info).
 import local from '../data/stations.json';
-import { describe, kindOf, plays } from '../data/genres.js';
+import { EMPTY, describe, kindOf, mend, plays } from '../data/genres.js';
 import { lang, t } from './words.js';
 
 const HOSTS = ['de1', 'fi1'];
@@ -52,7 +52,7 @@ const pages = new Map();
 async function load(path) {
   if (baked) return baked[path] ?? [];
   for (const h of HOSTS) {
-    try { const r = await fetch(`https://${h}.api.radio-browser.info/json/${path}`, { signal: AbortSignal.timeout(8000) }); if (r.ok) return await r.json(); } catch {}
+    try { const r = await fetch(`https://${h}.api.radio-browser.info/json/${path}`, { signal: AbortSignal.timeout(8000) }); if (r.ok) { const l = await r.json(); return path.startsWith('stations') ? l.map(mend) : l; } } catch {}
   }
   throw new Error('offline');
 }
@@ -65,19 +65,19 @@ const PAGE = 80, WIDE = 200; // a music type drops many stations, so it asks for
 
 export async function countries() {
   if (baked) return Object.keys(baked).map((k) => /countrycode=(..)/.exec(k)?.[1]).filter(Boolean);
-  return (await get('countrycodes')).filter((c) => c.name?.length === 2 && c.stationcount > 0 && !GONE.has(c.name.toUpperCase())).map((c) => c.name.toUpperCase());
+  return (await get('countrycodes')).filter((c) => c.name?.length === 2 && c.stationcount > 0 && !GONE.has(c.name.toUpperCase()) && !EMPTY.has(c.name.toUpperCase())).map((c) => c.name.toUpperCase());
 }
 // `kind` is a music type from kinds.json. One page of a country (or of the whole world when cc is empty), most listened first.
 export async function browse(cc, kind, page = 0) {
   const land = cc ? `countrycode=${cc}&` : '', size = kind ? WIDE : PAGE;
   const lists = await Promise.all((kind?.tags ?? ['']).map((g) => get(`stations/search?${land}${g ? `tag=${encodeURIComponent(g)}&` : ''}${best(size, page * size)}`)));
   const all = lists.length > 1 ? lists.flat().sort((a, b) => b.clickcount - a.clickcount) : lists[0];
-  return { list: clean(kind ? all.filter((r) => plays(r, kind.id)) : all), more: lists.some((l) => l.length === size) };
+  return { list: clean(all.filter((r) => (!cc || r.countrycode === cc) && (!kind || plays(r, kind.id)))), more: lists.some((l) => l.length === size) };
 }
 export async function search(q) {
   if (baked) { const land = landOf(q); return clean(Object.entries(baked).filter(([k]) => k.startsWith('stations')).flatMap(([, v]) => v)).filter((s) => s.cc === land || plain(s.name + s.about).includes(plain(q))); }
   const land = landOf(q), e = encodeURIComponent(q), kind = kindOf(q);
-  const jobs = [get(`stations/search?name=${e}&${best(60)}`), land ? get(`stations/search?countrycode=${land}&${best(60)}`) : get(`stations/search?tag=${e}&${best(60)}`).then((l) => (kind ? l.filter((r) => plays(r, kind)) : l))];
+  const jobs = [get(`stations/search?name=${e}&${best(60)}`), land ? get(`stations/search?countrycode=${land}&${best(60)}`).then((l) => l.filter((r) => r.countrycode === land)) : get(`stations/search?tag=${e}&${best(60)}`).then((l) => (kind ? l.filter((r) => plays(r, kind)) : l))];
   const done = await Promise.allSettled(land ? jobs.reverse() : jobs);
   if (done.every((d) => d.status === 'rejected')) throw new Error('offline');
   return clean(done.flatMap((d) => d.value ?? []));

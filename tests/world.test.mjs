@@ -50,3 +50,24 @@ test('listening time adds up and ranks', async () => {
   assert.equal(S.lasted(3600, 'val.', 'min.'), '1 val.'); assert.equal(S.lasted(5400, 'val.', 'min.'), '1 val. 30 min.'); assert.equal(S.lasted(90, 'h', 'min'), '1 min');
   assert.equal(S.taste([['rock', 90], ['m1', 10]], [{ id: 'rokas', ids: ['rock'] }, { id: 'hitai', ids: ['m1'] }]).id, 'rokas');
 });
+test('values left at their default are not believed', async () => {
+  const { mend, plays } = await import('../src/data/genres.js'), st = (o) => ({ name: '', homepage: '', tags: '', language: '', state: '', geo_lat: null, countrycode: '', ...o });
+  assert.equal(mend(st({ name: 'Simulator FM', homepage: 'https://simulator.fm/', tags: 'pop', countrycode: 'AF' })).countrycode, '');
+  assert.equal(mend(st({ name: 'Arman FM 98.1', language: 'dari,pashto', countrycode: 'AF' })).countrycode, 'AF');
+  assert.equal(mend(st({ name: 'Radio Ghazal', tags: 'afghan music', countrycode: 'AF' })).countrycode, 'AF');
+  assert.equal(mend(st({ name: 'Mosaique FM', countrycode: 'TN' })).countrycode, 'TN');
+  assert.equal(plays(mend(st({ name: '103.9 rock', tags: 'classical', countrycode: 'HU' })), 'dziazas'), false);
+  for (const name of ['Klassik Radio Bach', 'France Musique', 'Rondo Classic', 'Radio Clásica']) assert.equal(plays(mend(st({ name, tags: 'classical', countrycode: 'DE' })), 'dziazas'), true, name);
+});
+test('a station with another country\'s website and stream is moved there', async () => {
+  const { mend, plays } = await import('../src/data/genres.js'), st = (o) => ({ name: '', homepage: '', url_resolved: '', tags: '', language: '', languagecodes: '', state: '', geo_lat: null, countrycode: '', ...o }), at = (o) => mend(st(o)).countrycode;
+  assert.equal(at({ name: 'talkRADIO', homepage: 'https://www.talkradio.co.uk/', url_resolved: 'https://radio.talkradio.co.uk/stream', language: 'english', languagecodes: 'en', countrycode: 'UG' }), 'GB');
+  assert.equal(at({ name: '107.3 BBC Radio Uganda', homepage: 'https://www.bbc.co.uk/', url_resolved: 'https://a.bbc.co.uk/x', languagecodes: 'en', countrycode: 'UG' }), 'UG');
+  assert.equal(at({ name: 'Réunion La 1ère', homepage: 'https://la1ere.francetvinfo.fr/', url_resolved: 'https://x.radiofrance.fr/a', languagecodes: 'fr', countrycode: 'RE' }), 'RE');
+  assert.equal(at({ name: 'BBC Pashto', homepage: 'https://a.bbc.co.uk/', url_resolved: 'https://b.bbc.co.uk/x', language: 'pashto', languagecodes: 'ps', countrycode: 'AF' }), 'AF');
+  assert.equal(at({ name: 'Gachi Station #1', homepage: 'https://felixfester.neocities.org/', countrycode: 'AQ' }), '');
+  assert.equal(plays(st({ name: 'Happy Hardcore', tags: 'electronic,hardcore' }), 'rokas'), false);
+  assert.equal(plays(st({ name: 'Hardcore Punk', tags: 'hardcore,punk' }), 'rokas'), true);
+  assert.equal(plays(st({ name: "181.FM - Kickin' Country", tags: 'country,pop,rock' }), 'hitai'), false);
+  assert.equal(plays(st({ name: 'Dark Symphony Radio', tags: 'alternative,goth,hard rock,metal' }), 'dziazas'), false);
+});
