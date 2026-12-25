@@ -246,6 +246,15 @@ nav button{min-width:32px}
 #back{display:flex;align-items:center;gap:8px;flex:1;min-height:52px;padding:0 12px;text-align:start}#back svg{margin:0;fill:none;stroke:currentColor;stroke-width:3.5}#back:focus-visible{outline-offset:-5px}#doing :focus-visible{outline-offset:-4px}#back b{font-size:24px;font-weight:850;font-stretch:112%;line-height:1.1}
 #act{border:2px solid;padding:7px 12px;font-weight:700;flex:none}
 @media(min-width:900px){#moments h2{padding-inline:28px}#doing [data-moment]{padding-inline:28px;min-height:66px}#doing [data-moment]>b{font-size:34px!important}#going{padding-inline:28px}#moments #going b{font-size:19px;font-stretch:100%}#back{padding-inline:20px}#inside{padding-inline-end:28px}}
+/* Genres in depth (a trial): the families as rows, then one family's styles as buttons above its stations */
+#families button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 14px;width:100%;padding:9px 18px 10px;text-align:start;border-bottom:1px solid var(--hair)}
+#families b{font-size:26px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap}#families span{grid-column:1/-1;color:var(--soft);font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#families i{height:24px;background:currentColor;opacity:.16;-webkit-mask:var(--cloth) 0 0/auto 100%;mask:var(--cloth) 0 0/auto 100%;image-rendering:pixelated}#families button:hover i{opacity:.5}#families :focus-visible{outline-offset:-4px}
+#styles{display:flex;flex-wrap:wrap;gap:6px;padding:12px 18px 6px}#styles button{white-space:nowrap;min-height:40px;padding:0 11px;border:2px solid var(--hair);font-size:16px;font-stretch:80%;font-weight:650}#styles [aria-pressed=true]{background:var(--text);color:var(--page);border-color:var(--text)}
+@media(max-width:599px),(max-height:560px){#styles{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;grid-template-rows:repeat(3,auto);justify-content:start;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}#styles::-webkit-scrollbar{display:none}}@media(max-height:620px){#styles{grid-template-rows:repeat(2,auto)}}
+@media(max-width:379px){#families b{font-size:22px}}
+#near{margin:0;padding:14px 18px 4px;font-size:17px;font-weight:700;color:var(--soft)}:is(#families,#styles)[hidden]{display:none}
+@media(min-width:900px){#families button{padding:12px 28px 13px}#families b{font-size:34px}#families span{font-size:17px}#families i{height:30px}#styles,#near{padding-inline:28px}#styles button{font-size:17px;font-stretch:88%}}
 #scale.none{visibility:hidden}
 /* The keys joined in one row, as on an old radio (a trial) */
 .keyed:not(.car) .keys{gap:0}.keyed:not(.car) :is(#play,#prev,#next,#skip){position:relative;margin:0}.keyed:not(.car) :is(#prev,#next){flex:1 1 0;max-width:150px;border:2px solid;overflow:hidden}.keyed :is(#prev,#next){display:grid;place-items:center}@media(max-width:330px) and (orientation:landscape){.keyed :is(#prev,#next){display:none}}.keyed:not(.car) :is(#prev,#next,#skip){margin-left:-2px}

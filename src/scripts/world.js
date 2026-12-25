@@ -1,7 +1,8 @@
 // Stations of the whole world, from the free Radio Browser list (radio-browser.info).
 import local from '../data/stations.json';
-import { EMPTY, describe, kindOf, mend, plays, talks } from '../data/genres.js';
+import { EMPTY, describe, kindOf, mend, plays, suits, talks, wants } from '../data/genres.js';
 import { blocked } from '../data/blocked.js';
+import off from '../data/shaky.json';
 import { lang, t } from './words.js';
 
 const HOSTS = ['de1', 'fi1'];
@@ -49,7 +50,10 @@ const SHUT = ['157.254.194.202'];
 const safe = (r) => !r.ssl_error && !SHUT.some((h) => (r.url_resolved || r.url).startsWith(`https://${h}/`));
 // These answer in Germany and refuse elsewhere: the list's own checks from Finland fail every time. So they never stand in front, nor come up at random.
 const SHY = /^https?:\/\/([^/:]+\.)?(rautemusik\.fm|breakz\.fm|radioho\.st|technolovers\.fm|epic-(piano|lounge|classical)\.com)[/:]/i;
-export const shy = (r) => SHY.test(r.url_resolved || r.url);
+// And those that missed at least two of the list's checks in the two weeks before Christmas 2026, out of the 2300 most played.
+const OFF = new Set(off);
+export const shy = (r) => SHY.test(r.url_resolved || r.url) || OFF.has(r.stationuuid?.slice(0, 8));
+export const shaky = (s) => shy({ url: s.streams[0], stationuuid: s.id.slice(2) });
 export function clean(list) {
   const seen = new Set();
   return [...list.filter((r) => !shy(r)), ...list.filter(shy)].filter(safe).map(tidy).filter((s) => { if (!s) return false; const k = plain(s.name) + s.cc; if (seen.has(k)) return false; seen.add(k); return true; });
@@ -89,6 +93,14 @@ export async function browse(cc, kind, page = 0) {
   const lists = await Promise.all((kind?.tags ?? ['']).map((g) => get(`stations/search?${land}${g ? `tag=${encodeURIComponent(g)}&` : ''}${best(size, page * size)}`)));
   const all = lists.length > 1 ? lists.flat().sort((a, b) => b.clickcount - a.clickcount) : lists[0];
   return { list: clean(all.filter((r) => (!cc || r.countrycode === cc) && (!kind || plays(r, kind.id)))), more: lists.some((l) => l.asked === size) };
+}
+// Everything of one style from data/styles.json, the surest and most listened first. Asked for by tag and by name.
+export async function styled(cc, style) {
+  const land = cc ? `countrycode=${cc}&` : '', w = wants(style).map(encodeURIComponent);
+  const done = await Promise.allSettled([...w.map((x) => `tag=${x}&${best(WIDE)}`), ...w.slice(0, 2).map((x) => `name=${x}&${best(PAGE)}`)].map((x) => get(`stations/search?${land}${x}`)));
+  if (done.every((d) => d.status === 'rejected')) throw new Error('offline');
+  const all = new Map(done.flatMap((d) => d.value ?? []).filter((r) => !cc || r.countrycode === cc).map((r) => [r.stationuuid, r]));
+  return clean([...all.values()].map((r) => [suits(r, style) * Math.sqrt(1 + r.clickcount), r]).filter(([n]) => n > 0).sort((a, b) => b[0] - a[0]).map(([, r]) => r));
 }
 // Random stations for the random button. Those hardly anyone opens are left out, as many of them no longer play.
 export async function deal(cc, kind) {

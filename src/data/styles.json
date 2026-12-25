@@ -1,0 +1,143 @@
+[
+ {"id": "rock", "en": "Rock", "lt": "Rokas", "tags": ["rock", "metal", "punk"], "own": ["rock", "radio3"], "items": [
+  {"id": "classic-rock", "en": "Classic rock", "lt": "Klasikinis rokas", "tags": ["classic rock"]},
+  {"id": "hard-rock", "en": "Hard rock", "lt": "Sunkusis rokas", "tags": ["hard rock"]},
+  {"id": "alternative", "en": "Alternative", "lt": "Alternatyva", "tags": ["alternative rock", "alternative", "modern rock"], "own": ["start", "opus"]},
+  {"id": "indie", "en": "Indie", "lt": "Indie", "tags": ["indie rock", "indie"], "own": ["start"]},
+  {"id": "punk", "en": "Punk", "lt": "Pankas", "tags": ["punk", "punk rock", "pop punk"]},
+  {"id": "grunge", "en": "Grunge", "lt": "Grandžas", "tags": ["grunge"]},
+  {"id": "metal", "en": "Metal", "lt": "Metalas", "tags": ["metal", "heavy metal", "thrash metal", "power metal"]},
+  {"id": "dark-metal", "en": "Black and death metal", "lt": "Black ir death metalas", "tags": ["black metal", "death metal", "doom metal"]},
+  {"id": "progressive", "en": "Progressive rock", "lt": "Progresyvusis rokas", "tags": ["progressive rock", "prog rock", "prog"]},
+  {"id": "psychedelic", "en": "Psychedelic", "lt": "Psichodelika", "tags": ["psychedelic", "psychedelic rock", "stoner rock"]},
+  {"id": "goth", "en": "Goth and new wave", "lt": "Gotika ir new wave", "tags": ["gothic", "goth", "darkwave", "new wave", "post-punk"]},
+  {"id": "soft-rock", "en": "Soft rock", "lt": "Švelnus rokas", "tags": ["soft rock", "yacht rock"]},
+  {"id": "rocknroll", "en": "Rock and roll", "lt": "Rokenrolas", "tags": ["rock and roll", "rock'n'roll", "rock n roll", "rockabilly"]}
+ ]},
+ {"id": "dance", "en": "Electronic", "lt": "Elektronika", "tags": ["electronic", "house", "techno", "trance", "dance"], "own": ["zip", "dance", "kasete"], "items": [
+  {"id": "house", "en": "House", "lt": "House", "tags": ["house"], "own": ["dance", "zip"]},
+  {"id": "deep-house", "en": "Deep house", "lt": "Deep house", "tags": ["deep house"]},
+  {"id": "tech-house", "en": "Tech house", "lt": "Tech house", "tags": ["tech house"]},
+  {"id": "progressive-house", "en": "Progressive house", "lt": "Progressive house", "tags": ["progressive house"]},
+  {"id": "techno", "en": "Techno", "lt": "Techno", "tags": ["techno", "hard techno"]},
+  {"id": "minimal", "en": "Minimal", "lt": "Minimal", "tags": ["minimal", "minimal techno"]},
+  {"id": "trance", "en": "Trance", "lt": "Transas", "tags": ["trance", "vocal trance"]},
+  {"id": "psytrance", "en": "Psytrance", "lt": "Psytransas", "tags": ["psytrance", "psy trance", "goa", "goa trance"]},
+  {"id": "dnb", "en": "Drum and bass", "lt": "Drum and bass", "tags": ["drum and bass", "drum & bass", "drum n bass", "dnb", "jungle", "liquid"]},
+  {"id": "dubstep", "en": "Dubstep", "lt": "Dubstep", "tags": ["dubstep", "bass music"]},
+  {"id": "hardstyle", "en": "Hardstyle", "lt": "Hardstyle", "tags": ["hardstyle", "gabber", "happy hardcore", "hardcore techno"]},
+  {"id": "breakbeat", "en": "Breakbeat and UK garage", "lt": "Breakbeat ir UK garage", "tags": ["breakbeat", "uk garage", "speed garage", "big beat"]},
+  {"id": "eurodance", "en": "Eurodance", "lt": "Eurodance", "tags": ["eurodance", "italo dance"], "own": ["kasete"]},
+  {"id": "italo", "en": "Italo disco", "lt": "Italo disco", "tags": ["italo disco", "italo"]},
+  {"id": "synthwave", "en": "Synthwave", "lt": "Synthwave", "tags": ["synthwave", "retrowave", "outrun", "vaporwave"]},
+  {"id": "experimental", "en": "Experimental", "lt": "Eksperimentinė", "tags": ["experimental", "idm", "noise", "avant-garde"]}
+ ]},
+ {"id": "urban", "en": "Hip hop and soul", "lt": "Hiphopas ir soulas", "tags": ["hip hop", "rap", "soul", "rnb", "funk"], "items": [
+  {"id": "hiphop", "en": "Hip hop", "lt": "Hiphopas", "tags": ["hip hop", "hip-hop", "hiphop", "rap"]},
+  {"id": "trap", "en": "Trap", "lt": "Trap", "tags": ["trap"]},
+  {"id": "rnb", "en": "R&B", "lt": "R&B", "tags": ["rnb", "r&b", "r'n'b", "rhythm and blues"]},
+  {"id": "soul", "en": "Soul", "lt": "Soulas", "tags": ["soul", "neo soul", "northern soul"], "own": ["jazz"]},
+  {"id": "funk", "en": "Funk", "lt": "Fankas", "tags": ["funk"]},
+  {"id": "disco", "en": "Disco", "lt": "Disko", "tags": ["disco"]},
+  {"id": "gospel", "en": "Gospel", "lt": "Gospelas", "tags": ["gospel"]}
+ ]},
+ {"id": "calm", "en": "Calm", "lt": "Ramybė", "tags": ["chillout", "ambient", "lounge", "lofi", "relax"], "own": ["relax", "easy", "neringa", "palanga", "senti"], "items": [
+  {"id": "chillout", "en": "Chillout", "lt": "Chillout", "tags": ["chillout", "chill out", "chill"]},
+  {"id": "lofi", "en": "Lofi", "lt": "Lofi", "tags": ["lofi", "lo-fi"]},
+  {"id": "ambient", "en": "Ambient", "lt": "Ambient", "tags": ["ambient", "dark ambient", "space music"]},
+  {"id": "lounge", "en": "Lounge", "lt": "Lounge", "tags": ["lounge"]},
+  {"id": "downtempo", "en": "Downtempo and trip hop", "lt": "Downtempo ir trip hop", "tags": ["downtempo", "trip hop", "trip-hop"]},
+  {"id": "piano", "en": "Piano", "lt": "Pianinas", "tags": ["piano"]},
+  {"id": "sleep", "en": "Sleep", "lt": "Miegui", "tags": ["sleep", "sleeping"]},
+  {"id": "meditation", "en": "Meditation", "lt": "Meditacijai", "tags": ["meditation", "yoga", "spa"]},
+  {"id": "nature", "en": "Nature sounds", "lt": "Gamtos garsai", "tags": ["nature", "nature sounds", "rain", "ocean"]},
+  {"id": "new-age", "en": "New age", "lt": "New age", "tags": ["new age"]},
+  {"id": "easy", "en": "Easy listening", "lt": "Lengva muzika", "tags": ["easy listening"], "own": ["easy", "relax", "neringa", "palanga"]},
+  {"id": "love", "en": "Love songs", "lt": "Meilės dainos", "tags": ["love songs", "lovesongs", "romantic", "ballads"]}
+ ]},
+ {"id": "jazz", "en": "Jazz and blues", "lt": "Džiazas ir bliuzas", "tags": ["jazz", "blues", "swing"], "own": ["jazz"], "items": [
+  {"id": "jazz", "en": "Jazz", "lt": "Džiazas", "tags": ["jazz"], "own": ["jazz"]},
+  {"id": "smooth-jazz", "en": "Smooth jazz", "lt": "Smooth džiazas", "tags": ["smooth jazz"]},
+  {"id": "swing", "en": "Swing and big band", "lt": "Svingas ir bigbendai", "tags": ["swing", "big band"]},
+  {"id": "bebop", "en": "Bebop and cool jazz", "lt": "Bibopas ir cool jazz", "tags": ["bebop", "hard bop", "cool jazz"]},
+  {"id": "bossa", "en": "Bossa nova", "lt": "Bosanova", "tags": ["bossa nova", "bossanova", "bossa"]},
+  {"id": "blues", "en": "Blues", "lt": "Bliuzas", "tags": ["blues"], "own": ["jazz"]}
+ ]},
+ {"id": "classical", "en": "Classical", "lt": "Klasika", "tags": ["classical", "klassik", "classique", "opera"], "own": ["klasika"], "items": [
+  {"id": "opera", "en": "Opera", "lt": "Opera", "tags": ["opera"]},
+  {"id": "baroque", "en": "Baroque", "lt": "Barokas", "tags": ["baroque", "barock", "baroque music"]},
+  {"id": "choral", "en": "Choral", "lt": "Chorai", "tags": ["choral", "choir", "chant"]},
+  {"id": "soundtracks", "en": "Film music", "lt": "Kino muzika", "tags": ["soundtrack", "soundtracks", "film music", "movie soundtracks", "movie"]}
+ ]},
+ {"id": "pop", "en": "Pop", "lt": "Popmuzika", "tags": ["pop", "top 40"], "own": ["m1", "rc", "power", "ehr", "laluna", "top", "vilnius", "geras"], "items": [
+  {"id": "top40", "en": "Top 40", "lt": "Top 40", "tags": ["top 40", "top40", "charts"], "own": ["m1", "top", "ehr", "power", "rc"]},
+  {"id": "synthpop", "en": "Synthpop", "lt": "Sintpopas", "tags": ["synthpop", "synth pop", "synth-pop"]},
+  {"id": "kpop", "en": "K-pop", "lt": "K-popas", "tags": ["k-pop", "kpop"]},
+  {"id": "jpop", "en": "J-pop and anime", "lt": "J-popas ir anime", "tags": ["j-pop", "jpop", "anime"]},
+  {"id": "latin-pop", "en": "Latin pop", "lt": "Lotynų popmuzika", "tags": ["latin pop"]},
+  {"id": "italian", "en": "Italian", "lt": "Itališka", "tags": ["italian pop", "italian", "musica italiana"]},
+  {"id": "chanson", "en": "French chanson", "lt": "Prancūzų šansonas", "tags": ["chanson", "chanson française", "french chanson"]},
+  {"id": "schlager", "en": "Schlager", "lt": "Šlageriai", "tags": ["schlager", "schlagers"]}
+ ]},
+ {"id": "decades", "en": "By decade", "lt": "Pagal dešimtmetį", "tags": ["oldies", "60s", "70s", "80s", "90s"], "own": ["gold", "plius", "pgold", "kasete", "senti"], "items": [
+  {"id": "50s", "en": "50s", "lt": "50s", "tags": ["50s", "1950s"]},
+  {"id": "60s", "en": "60s", "lt": "60s", "tags": ["60s", "1960s"]},
+  {"id": "70s", "en": "70s", "lt": "70s", "tags": ["70s", "1970s"]},
+  {"id": "80s", "en": "80s", "lt": "80s", "tags": ["80s", "1980s"], "own": ["pgold", "gold"]},
+  {"id": "90s", "en": "90s", "lt": "90s", "tags": ["90s", "1990s"], "own": ["pgold", "kasete"]},
+  {"id": "00s", "en": "2000s", "lt": "2000s", "tags": ["2000s", "00s"], "own": ["pgold", "kasete"]},
+  {"id": "10s", "en": "2010s", "lt": "2010s", "tags": ["2010s", "10s"]},
+  {"id": "oldies", "en": "Oldies", "lt": "Senos geros", "tags": ["oldies"], "own": ["gold", "senti", "plius"]}
+ ]},
+ {"id": "latin", "en": "Latin and Caribbean", "lt": "Lotynų ir Karibų", "tags": ["salsa", "reggae", "reggaeton", "cumbia", "bachata"], "items": [
+  {"id": "reggae", "en": "Reggae", "lt": "Regis", "tags": ["reggae", "roots reggae"]},
+  {"id": "dub", "en": "Dub", "lt": "Dub", "tags": ["dub(?! ?step)"]},
+  {"id": "ska", "en": "Ska", "lt": "Ska", "tags": ["ska"]},
+  {"id": "dancehall", "en": "Dancehall", "lt": "Dancehall", "tags": ["dancehall", "soca"]},
+  {"id": "salsa", "en": "Salsa", "lt": "Salsa", "tags": ["salsa"]},
+  {"id": "bachata", "en": "Bachata", "lt": "Bačata", "tags": ["bachata"]},
+  {"id": "merengue", "en": "Merengue", "lt": "Merengė", "tags": ["merengue"]},
+  {"id": "reggaeton", "en": "Reggaeton", "lt": "Regetonas", "tags": ["reggaeton", "reggaetón"]},
+  {"id": "cumbia", "en": "Cumbia", "lt": "Kumbija", "tags": ["cumbia"]},
+  {"id": "tango", "en": "Tango", "lt": "Tango", "tags": ["tango"]},
+  {"id": "samba", "en": "Samba", "lt": "Samba", "tags": ["samba", "pagode"]},
+  {"id": "sertanejo", "en": "Sertanejo", "lt": "Sertanejo", "tags": ["sertanejo"]},
+  {"id": "mpb", "en": "Brazilian MPB", "lt": "Brazilų MPB", "tags": ["mpb"]},
+  {"id": "mexican", "en": "Mexican", "lt": "Meksikietiška", "tags": ["regional mexican", "ranchera", "rancheras", "mariachi", "banda"]},
+  {"id": "flamenco", "en": "Flamenco and fado", "lt": "Flamenkas ir fado", "tags": ["flamenco", "fado"]}
+ ]},
+ {"id": "world", "en": "Country and folk", "lt": "Kantri ir folkas", "tags": ["country", "folk", "world music", "americana", "bluegrass"], "items": [
+  {"id": "country", "en": "Country", "lt": "Kantri", "tags": ["country", "country music"]},
+  {"id": "classic-country", "en": "Classic country", "lt": "Klasikinis kantri", "tags": ["classic country"]},
+  {"id": "bluegrass", "en": "Bluegrass", "lt": "Bluegrass", "tags": ["bluegrass"]},
+  {"id": "americana", "en": "Americana", "lt": "Americana", "tags": ["americana"]},
+  {"id": "folk", "en": "Folk", "lt": "Folkas", "tags": ["folk", "folk music"]},
+  {"id": "celtic", "en": "Celtic and Irish", "lt": "Keltų ir airių", "tags": ["celtic", "irish", "irish music"]},
+  {"id": "balkan", "en": "Balkan", "lt": "Balkanų", "tags": ["balkan", "turbo folk", "narodna", "sevdah"]},
+  {"id": "greek", "en": "Greek", "lt": "Graikiška", "tags": ["greek music", "laika", "greek folk", "greek"]},
+  {"id": "turkish", "en": "Turkish", "lt": "Turkiška", "tags": ["turkish", "türkü", "arabesk"]},
+  {"id": "arabic", "en": "Arabic", "lt": "Arabiška", "tags": ["arabic music", "arabic"]},
+  {"id": "indian", "en": "Bollywood", "lt": "Bolivudas", "tags": ["bollywood", "hindi"]},
+  {"id": "african", "en": "African", "lt": "Afrikietiška", "tags": ["african music", "african", "afrobeat", "afrobeats", "amapiano"]},
+  {"id": "polka", "en": "Polka", "lt": "Polka", "tags": ["polka"]},
+  {"id": "world", "en": "World music", "lt": "Pasaulio muzika", "tags": ["world music"]}
+ ]},
+ {"id": "talk", "en": "Talk and stories", "lt": "Pokalbiai ir istorijos", "tags": ["news", "talk", "sports", "comedy"], "own": ["lrt", "ziniu"], "items": [
+  {"id": "news", "en": "News", "lt": "Naujienos", "tags": ["news"], "own": ["lrt", "ziniu"]},
+  {"id": "sports", "en": "Sports", "lt": "Sportas", "tags": ["sports", "sport"]},
+  {"id": "comedy", "en": "Comedy", "lt": "Humoras", "tags": ["comedy"]},
+  {"id": "drama", "en": "Old radio shows", "lt": "Senos radijo laidos", "tags": ["old time radio", "otr", "radio drama", "drama"]},
+  {"id": "books", "en": "Stories and books", "lt": "Istorijos ir knygos", "tags": ["audiobook", "audiobooks", "literature", "stories", "storytelling"]},
+  {"id": "science", "en": "Science and technology", "lt": "Mokslas ir technologijos", "tags": ["science", "technology"]},
+  {"id": "business", "en": "Business", "lt": "Verslas", "tags": ["business", "finance", "economy"]},
+  {"id": "culture", "en": "Culture", "lt": "Kultūra", "tags": ["culture"], "own": ["klasika"]}
+ ]},
+ {"id": "more", "en": "Something else", "lt": "Kas nors kita", "items": [
+  {"id": "games", "en": "Game music", "lt": "Žaidimų muzika", "tags": ["video game music", "game music", "video games", "chiptune", "vgm"]},
+  {"id": "kids", "en": "Kids", "lt": "Vaikams", "tags": ["kids", "children", "childrens music"]},
+  {"id": "christmas", "en": "Christmas", "lt": "Kalėdos", "tags": ["christmas music", "christmas", "xmas"]},
+  {"id": "christian", "en": "Christian music", "lt": "Krikščioniška muzika", "tags": ["christian music", "christian contemporary", "contemporary christian", "worship"]},
+  {"id": "student", "en": "Student radio", "lt": "Studentų radijas", "tags": ["college radio", "student radio", "university radio", "campus radio"]},
+  {"id": "eclectic", "en": "A bit of everything", "lt": "Visko po truputį", "tags": ["eclectic", "freeform"]}
+ ]}
+]

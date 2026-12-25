@@ -160,10 +160,10 @@
     {"id": "w-78525119-ac0d-48ad-bd5d-bae5ed512dba", "name": "Irie FM"},
     {"id": "w-701106b9-59e3-11ea-be63-52543be04c81", "name": "SomaFM Heavyweight Reggae"},
     {"id": "w-20164ed9-c400-4aa1-8e73-ebb8dd5d8401", "name": "Radio Jamaica 94", "en": "Jamaican radio", "lt": "Jamaikos radijas"},
-    {"id": "w-07d4dba6-d821-4736-a95e-cc26b06e96df", "name": "Fame 95", "en": "Jamaican radio", "lt": "Jamaikos radijas"},
     {"id": "w-06327e45-5b95-4164-b335-a1a5b8095a1b", "name": "Joint Radio Reggae", "en": "Reggae", "lt": "Regis"},
     {"id": "w-102688e0-b28b-4970-ae38-084f0cd31db5", "name": "Roots Reggae"},
-    {"id": "w-962f8fe4-0601-11e8-ae97-52543be04c81", "name": "181.FM Reggae Roots"}
+    {"id": "w-962f8fe4-0601-11e8-ae97-52543be04c81", "name": "181.FM Reggae Roots"},
+    {"id": "w-07d4dba6-d821-4736-a95e-cc26b06e96df", "name": "Fame 95", "en": "Jamaican radio", "lt": "Jamaikos radijas"}
    ]
   },
   {
@@ -193,8 +193,8 @@
     {"id": "w-5817a0cb-5418-4f00-adb6-31ea6aca63d9", "name": "Nostalgie Chansons", "en": "Old French chansons", "lt": "Senos prancūziškos dainos"},
     {"id": "w-776179b7-dbe5-40b4-a7f8-4dcbf94f0665", "name": "Chérie FM Paris", "en": "French and world pop", "lt": "Prancūzų ir pasaulio popmuzika"},
     {"id": "w-261bb8f7-70a7-4621-9ff2-fffc327f328a", "name": "Radio Nova"},
-    {"id": "w-c2bad206-b3ca-49a8-bfd6-a3b1ea275b09", "name": "La Belle Aventure"},
-    {"id": "w-e1048fc7-d40e-4e3c-a72c-962fc31d7b7e", "name": "FIP Jazz", "en": "Jazz", "lt": "Džiazas"}
+    {"id": "w-e1048fc7-d40e-4e3c-a72c-962fc31d7b7e", "name": "FIP Jazz", "en": "Jazz", "lt": "Džiazas"},
+    {"id": "w-c2bad206-b3ca-49a8-bfd6-a3b1ea275b09", "name": "La Belle Aventure"}
    ]
   },
   {

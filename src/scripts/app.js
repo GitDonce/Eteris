@@ -12,6 +12,8 @@ import * as globe from './world.js';
 import { here, lang, t, tongues } from './words.js';
 import { blockedKept } from '../data/blocked.js';
 import moments from '../data/moments.json';
+import families from '../data/styles.json';
+import * as alive from './alive.js';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
 import { played, visit } from './count.js';
@@ -55,7 +57,7 @@ function speak() {
   put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard);
   $('who').placeholder = t.name; say('who', t.name); put('favs-h', t.favs); put('favs-none', t.noFavs); put('top-h', t.top); put('local', t.local); put('wipe', t.wipe);
   for (const b of document.querySelectorAll('[data-period]')) b.textContent = b.dataset.period === 'week' ? t.week : t.ever;
-  const names = { do: t.tab, all: t.all, mine: t.mine, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
+  const names = { do: t.tab, all: t.all, mine: t.mine, styles: t.genres, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
   for (const b of document.querySelectorAll('[data-kind]')) b.textContent = names[b.dataset.kind];
 }
 
@@ -83,8 +85,16 @@ function fill() {
     if (s.id === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
   }
 }
-function show(items) { list = learn(items); $('list').replaceChildren(...list.map(row)); fill(); roads(); stops(); }
-function showFar(items) { far = learn(items); $('far').replaceChildren(...far.map(row)); fill(); }
+// Stations known to be silent now go last, but only when a list is drawn anew: what is on screen never moves, and nobody is told.
+// A search and the listener's own favourites keep their order.
+let drawn = new Set();
+function order(items) {
+  if (!trial || kind === 'mine' || query()) return items;
+  const old = items.filter((s) => drawn.has(s.id)), some = items.filter((s) => !drawn.has(s.id)); for (const s of some) drawn.add(s.id);
+  return [...old, ...some.filter((s) => !alive.mute(s.id)), ...some.filter((s) => alive.mute(s.id))];
+}
+function show(items) { list = learn(order(items)); $('list').replaceChildren(...list.map(row)); fill(); roads(); stops(); }
+function showFar(items) { far = learn(order(items)); $('far').replaceChildren(...far.map(row)); fill(); }
 // What was on screen when a station was chosen stays the run for previous and next.
 function choose(id) { spare = 0; lucky = false; queue = visible(); want = true; pick(id, true); }
 
@@ -120,7 +130,8 @@ async function enter(m, quiet) {
     moment = m; pack = got; keep.set('moment', m.id); $('note').textContent = '';
     if (!quiet && got.length) {
       const last = got.find((s) => s.id === keep.get('lastIn', {})[m.id]); spare = 4; lucky = false; queue = pack; want = true;
-      pick((last && favs.has(last.id) >= favs.has(got[0].id) ? last : got[0]).id, true); // where it was left, unless only another one is a favourite
+      const first = got.find((s) => !alive.mute(s.id)) ?? got[0];
+      pick((last && !alive.mute(last.id) && favs.has(last.id) >= favs.has(first.id) ? last : first).id, true); // where it was left, unless only another one is a favourite
     }
     if (opened) { show(pack); loadSongs(); } stops(); showMoment(); paint();
   } catch { if (me === ticket) retry($('note'), () => enter(m, quiet)); }
@@ -128,18 +139,61 @@ async function enter(m, quiet) {
 let menuAt = 0;
 function unfold(yes) {
   const box = document.querySelector('main'); if (yes) menuAt = box.scrollTop;
-  opened = yes; show(yes ? pack : []); if (yes) loadSongs(); showMoment(); box.scrollTop = yes ? 0 : menuAt;
+  opened = yes; drawn = new Set(); show(yes ? pack : []); if (yes) loadSongs(); showMoment(); box.scrollTop = yes ? 0 : menuAt;
   (yes ? $('back') : document.querySelector(`[data-moment="${moment.id}"]`)).focus({ preventScroll: true });
 }
-$('back').onclick = () => unfold(false);
+$('back').onclick = () => (kind === 'styles' ? openFamily(null) : unfold(false));
 function showMoment() {
   const on = kind === 'do' && !query(), page = on && opened && moment, live = on && moment && inPack(cur) ? moment.id : '';
   $('moments').hidden = !on || page; $('inside').hidden = !page;
   for (const b of document.querySelectorAll('[data-moment]')) { const it = b.dataset.moment === live; b.setAttribute('aria-current', it); b.lastElementChild.textContent = it ? byId.get(cur).name : ''; }
-  if (!page) return;
+  showStyles(); if (!page) return;
   $('back').lastElementChild.textContent = moment[lang] ?? moment.en;
   const act = { sleep: [t.nap1, () => { setNap(60); }], drive: [t.car, () => drive(true)] }[moment.id];
   $('act').hidden = !act; if (act) { $('act').textContent = act[0]; $('act').onclick = act[1]; }
+}
+
+/* Genres in depth: twelve families, each opening its stations at once with all its finer styles as buttons above them.
+   Those of the chosen country come first, then the world. A trial, only at ?moments. From data/styles.json. */
+let family = null, style = null, all = []; // `all` is everything found, shown a part at a time
+const STEP = 80, called = (x) => x[lang] ?? x.en;
+const inStyles = () => kind === 'styles' && !query();
+function drawFamilies() {
+  $('families').replaceChildren(...families.map((f) => {
+    const b = make('button', '', { onclick: () => openFamily(f) }), cloth = document.createElement('canvas'), i = make('i');
+    band(cloth, f.id + 'g', 'transparent', '#000', 144); i.style.setProperty('--cloth', `url(${cloth.toDataURL()})`);
+    b.dataset.family = f.id; b.append(make('b', called(f)), i, make('span', f.items.slice(0, 7).map(called).join(', '))); const li = make('li'); li.append(b); return li;
+  }));
+}
+function openFamily(f) {
+  const box = document.querySelector('main'); if (f) menuAt = box.scrollTop;
+  const was = family; family = f; style = f && (f.tags ? f : f.items[0]);
+  view(); box.scrollTop = f ? 0 : menuAt;
+  (f ? $('back') : document.querySelector(`[data-family="${was.id}"]`)).focus({ preventScroll: true });
+}
+function showStyles() {
+  const on = inStyles(), page = on && family;
+  $('families').hidden = !on || !!page; $('styles').hidden = !page; if (!page) { $('near').hidden = true; return; }
+  $('inside').hidden = false; $('act').hidden = true; $('back').lastElementChild.textContent = called(family);
+  const items = family.tags ? [family, ...family.items] : family.items;
+  if ($('styles').dataset.of !== family.id) {
+    $('styles').dataset.of = family.id;
+    $('styles').replaceChildren(...items.map((x) => make('button', x === family ? t.every : called(x), { onclick: () => { style = x; view(); } })));
+  }
+  [...$('styles').children].forEach((b, i) => b.setAttribute('aria-pressed', items[i] === style));
+}
+async function fillStyle(me) {
+  $('note').textContent = t.busy; all = [];
+  const cc = land === globe.OTHER ? '' : land, own = cc === 'LT' ? (style.own ?? []).map((id) => byId.get(id)) : [];
+  $('near').hidden = !own.length; $('near').textContent = cc ? globe.landName(cc) : ''; show(own);
+  try {
+    const [here, world] = await Promise.all([cc ? globe.styled(cc, style) : [], globe.styled('', style)]); if (me !== ticket) return;
+    all = cc ? [...own, ...here] : world; $('near').hidden = !cc || !all.length; show(all.slice(0, STEP)); $('more').hidden = all.length <= STEP;
+    // A country with plenty of its own needs no others.
+    const rest = cc && all.length < STEP / 2 ? world.filter((s) => !all.some((x) => x.id === s.id)).slice(0, STEP) : [];
+    $('world').hidden = !rest.length; $('far-note').textContent = ''; showFar(rest);
+    $('note').textContent = all.length ? '' : t.empty; loadSongs();
+  } catch { if (me === ticket) retry($('note'), () => fillStyle(me)); }
 }
 const visible = () => (kind === 'do' && !opened && !query() ? pack : [...new Set([...list, ...($('world').hidden ? [] : far), ...($('top').hidden ? [] : ranks)])]);
 
@@ -162,7 +216,7 @@ function searchHome(q) {
 /* What the list shows: a search, remembered stations, a music type, or a whole place */
 const query = () => $('q').value.trim();
 async function view() {
-  const q = query(), me = ++ticket; clearTimeout(timer); farTicket++; hasty = seeking = false; far = [];
+  const q = query(), me = ++ticket; drawn = new Set(); clearTimeout(timer); farTicket++; hasty = seeking = false; far = [];
   for (const b of document.querySelectorAll('[data-kind]')) {
     const id = b.dataset.kind;
     b.setAttribute('aria-pressed', !q && id === kind);
@@ -177,6 +231,7 @@ async function view() {
   }
   if (kind === 'mine') { show([...favs].map((id) => byId.get(id))); profile(); loadSongs(); return; }
   if (kind === 'do') { show(opened ? pack : []); if (moment) enter(moment, true); return; }
+  if (kind === 'styles') { show([]); if (family) await fillStyle(me); return; }
   const k = kinds.find((x) => x.id === kind);
   if (land === 'LT') { show(k ? k.ids.map((id) => byId.get(id)) : stations); return; }
   show([]); await turn(me, k);
@@ -192,7 +247,7 @@ async function turn(me, k) {
     $('note').textContent = list.length ? '' : t.empty; $('more').hidden = !got.more; loadSongs();
   } catch { if (me === ticket) { retry($('note'), () => turn(me, k)); if (!cur) pick('m1'); } }
 }
-$('more').onclick = () => { page++; turn(ticket, kinds.find((x) => x.id === kind)); };
+$('more').onclick = () => { page++; if (inStyles()) { show(all.slice(0, STEP * (page + 1))); $('more').hidden = all.length <= list.length; loadSongs(); return; } turn(ticket, kinds.find((x) => x.id === kind)); };
 function retry(box, again) { box.textContent = t.off + ' '; box.append(make('button', t.again, { onclick: again })); }
 // Best answers first: the exact name, then the listener's own country, then everywhere.
 function bestFirst(got, q) {
@@ -221,7 +276,7 @@ $('q').onkeydown = (e) => {
 };
 for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => {
   $('q').value = '';
-  opened = false; kind = b.dataset.kind; view();
+  opened = false; family = null; kind = b.dataset.kind; view();
   document.querySelector('main').scrollTop = 0;
   b.parentElement.scrollTo({ left: b.offsetLeft - 80, behavior: 'smooth' });
 };
@@ -375,14 +430,14 @@ if (!tv && !SNAP && cast.could()) {
 
 /* Controls */
 function toggle() { if (!cur) return; if (want && state !== 'dead') { want = false; hush(); sound.stop(true); } else { want = true; keep.set('quiet', false); sound.play(byId.get(cur)); loadSongs(); } }
-function hop(by) { const l = car && road.length ? road : [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : stations), i = l.findIndex((s) => s.id === cur); pick(l[i < 0 ? 0 : (i + by + l.length) % l.length].id); }
+function hop(by) { const l = car && road.length ? road : [visible(), queue].find((x) => x.some((s) => s.id === cur)) ?? (visible().length ? visible() : stations), i = l.findIndex((s) => s.id === cur), at = (n) => l[(((i < 0 ? (n - 1) * by : i + by * n) % l.length) + l.length) % l.length]; let n = 1; while (n < l.length && alive.mute(at(n).id)) n++; pick(at(n < l.length ? n : 1).id); }
 /* The random button: a station of the country and the kind chosen, playing a song right now if one is known, not news. */
 const newsy = new Set(kinds.find((k) => k.id === 'naujienos').ids);
 const music = (s) => kind === 'naujienos' || !(s.talk || newsy.has(s.id));
 let hand = [], handOf = '', dealing = '', lucky = false; // `hand` is drawn ahead, so a press answers at once
 const passed = new Set();
 async function deal() {
-  const of = land + '|' + kind; if (land === 'LT' || kind === 'mine' || kind === 'do' || query() || dealing === of || (handOf === of && hand.length > 3)) return;
+  const of = lot(); if (land === 'LT' || family || kind === 'mine' || kind === 'do' || query() || dealing === of || (handOf === of && hand.length > 3)) return;
   dealing = of;
   try {
     const some = learn((await globe.deal(land, kinds.find((k) => k.id === kind))).filter((s) => music(s) && !passed.has(s.id)).slice(0, 12));
@@ -390,10 +445,11 @@ async function deal() {
     if (of === land + '|' + kind) { const more = [...some.filter((s) => songs[s.id]), ...some.filter((s) => !songs[s.id])].map((s) => s.id); hand = handOf === of ? [...new Set([...hand, ...more])] : more; handOf = of; }
   } catch {} finally { if (dealing === of) dealing = ''; }
 }
+const lot = () => `${land}|${kind}${family ? `/${style.id}` : ''}`;
 function draw() {
   const own = car && way === 'mine' && road.length > 1; // in the car, whichever list is open there
-  const ready = !own && !query() && handOf === land + '|' + kind ? hand : [], here = own ? road : visible().length > 1 ? visible() : stations;
-  const some = (f) => here.filter((s) => s.id !== cur && f(s)).map((s) => s.id), fresh = (l) => l.filter((id) => !passed.has(id));
+  const ready = !own && !query() && handOf === lot() ? hand : [], here = own ? road : visible().length > 1 ? visible() : stations;
+  const some = (f) => here.filter((s) => s.id !== cur && !alive.mute(s.id) && f(s)).map((s) => s.id), fresh = (l) => l.filter((id) => !passed.has(id));
   const next = ready.find((id) => id !== cur && songs[id] && !passed.has(id));
   let ids = next ? [next] : [some((s) => songs[s.id] && music(s)), some(music), some(() => true)].map(fresh).find((l) => l.length);
   if (!ids) { passed.clear(); ids = some(music); if (!ids.length) ids = some(() => true); }
@@ -410,6 +466,19 @@ $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs s
 if (trial) { for (const e of document.querySelectorAll('#play .stop, .tap-play .stop')) e.setAttribute('d', 'M4 3h6v18H4zm10 0h6v18h-6z'); /* a lone square passes for decoration here */ $('fold').setAttribute('aria-label', t.fold); sheet.start({ first: keep.get('sheet', 'bar'), saved: (at) => keep.set('sheet', at), name: () => { const s = byId.get(cur); if (s) setName(s.name); } }); for (const [k, n] of [['play', t.play], ['next', t.next]]) document.querySelector(`[data-as=${k}]`).setAttribute('aria-label', n); }
 $('tuner').onclick = (e) => { if (sheet.tapped(e)) return; if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
 $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
+// The rows in view are tried quietly, so that silent ones can be kept out of the way (a trial). Not on a TV, which may own a single player.
+if (trial && !tv && !SNAP) {
+  const box = document.querySelector('main');
+  let y = null; addEventListener('pointermove', (e) => { y = e.pointerType === 'mouse' ? e.clientY : y; }, { passive: true }); addEventListener('pointerdown', (e) => { y = e.clientY; }, { passive: true });
+  // Rows in view, each with how near it is to the mouse or the last touch, or else to the upper part of the list.
+  const inView = () => {
+    if (car || document.querySelector('dialog[open]')) return [];
+    const b = box.getBoundingClientRect(), eye = y > b.top && y < b.bottom ? y : b.top + b.height / 3;
+    return [...box.querySelectorAll('a[data-id]')].flatMap((a) => { const c = a.getBoundingClientRect(), s = byId.get(a.dataset.id); return c.height && c.top >= b.top - 9 && c.bottom <= b.bottom + 9 && s && s.id !== cur ? [[s, 1 / (1 + Math.abs(c.top + c.height / 2 - eye) / 120), globe.shaky(s)]] : []; });
+  };
+  const wake = alive.watch({ look: inView, saved: keep.get('alive'), save: (x) => keep.set('alive', x) });
+  new MutationObserver(wake).observe($('list'), { childList: true }); new MutationObserver(wake).observe($('far'), { childList: true });
+}
 // In the trial the keys are joined as on an old radio, with woven arrows. Pressed, the threads run after the arrow.
 if (trial) {
   $('app').classList.add('keyed');
@@ -556,11 +625,12 @@ sound.onState((s) => {
 function changed(s) {
   if (s === 'live') want = true; else if (s === 'off') want = false;
   if (s === 'live') { spare = 0; keep.set('quiet', false); }
+  if (trial && !SNAP && (s === 'live' || s === 'dead')) { state = s; alive.played(cur, s === 'live'); }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
   tally(); state = s; allowed(); mark.id = s === 'live' ? (grip ? before : cur) : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
   if (s === 'dead' && !SNAP && byId.has(cur)) say(`${byId.get(cur).name}. ${t.dead}`);
   if (s === 'dead' && lucky && spare-- > 0) setTimeout(() => { if (state === 'dead') draw(); });
-  else if (s === 'dead' && spare-- > 0) { const l = [list, queue].find((q) => q.some((x) => x.id === cur)) ?? list, n = l[l.findIndex((x) => x.id === cur) + 1]; /* the list is empty while the Moments menu is open */ if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
+  else if (s === 'dead' && spare-- > 0) { const l = [list, queue].find((q) => q.some((x) => x.id === cur)) ?? list, n = l.slice(l.findIndex((x) => x.id === cur) + 1).find((x) => !alive.mute(x.id)); /* the list is empty while the Moments menu is open */ if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
 }
 // Buttons on a steering wheel, headset or keyboard. Most arrive through the media session, some car browsers send them as plain keys.
 let pressed = [];
@@ -794,7 +864,7 @@ async function open(id) {
   if (!byId.has(id) && id.startsWith('w-')) { const s = await globe.one(id).catch(() => null); if (s) byId.set(id, s); }
   if (!byId.has(id)) $('note').textContent = t.gone; else if (id !== cur) pick(id);
 }
-if (trial) { kind = 'do'; moment = [...moments.do, ...moments.go].find((m) => m.id === keep.get('moment')) ?? null; const b = document.querySelector('[data-kind=do]'); b.hidden = false; drawMoments(); for (const x of ['do', 'go']) pool(x).catch(() => {}); new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header')); }
+if (trial) { kind = 'do'; moment = [...moments.do, ...moments.go].find((m) => m.id === keep.get('moment')) ?? null; const b = document.querySelector('[data-kind=do]'); b.hidden = false; document.querySelector('[data-kind=styles]').hidden = false; drawMoments(); drawFamilies(); for (const x of ['do', 'go']) pool(x).catch(() => {}); new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header')); }
 addEventListener('hashchange', () => open(location.hash.slice(1)));
 function begin() {
   const h = location.hash.slice(1), last = keep.get('last'), known = [h, last].find((id) => byId.has(id));

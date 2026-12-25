@@ -6,6 +6,7 @@ const data = new URL('../src/data/stations.json', import.meta.url);
 const code = readFileSync(new URL('../src/scripts/world.js', import.meta.url), 'utf8')
   .replace("'../data/stations.json'", `'${data}' with { type: 'json' }`)
   .replace("'../data/genres.js'", `'${new URL('../src/data/genres.js', import.meta.url)}'`).replace("'../data/blocked.js'", `'${new URL('../src/data/blocked.js', import.meta.url)}'`)
+  .replace("'../data/shaky.json'", `'${new URL('../src/data/shaky.json', import.meta.url)}' with { type: 'json' }`)
   .replace(/import \{ lang, t \}.*/, "const lang = 'lt', t = { radio: 'Radijas' };").replaceAll('import.meta.env.PUBLIC_PREVIEW', 'undefined');
 const { clean, landOf, shy, tidy } = await import('data:text/javascript,' + encodeURIComponent(code));
 const raw = (o) => ({ stationuuid: 'abc', name: 'X', countrycode: 'FR', url_resolved: 'https://a/b', tags: '', ...o });
@@ -81,4 +82,18 @@ test('stations that refuse most countries come last, and none is among the Momen
   assert.ok(shy({ url: 'https://0nlineradio.radioho.st/90s' }) && !shy({ url: 'https://x.radiohost.de/a' }));
   const m = JSON.parse(readFileSync(new URL('../src/data/moments.json', import.meta.url)));
   assert.ok([...m.do, ...m.go].every((x) => x.stations.length > 6 && !x.stations.some((s) => /^RM |Technolovers|^Epic /.test(s.name ?? ''))));
+});
+test('fine styles are told apart, and each has a name in both languages', async () => {
+  const { suits, wants } = await import('../src/data/genres.js');
+  const all = JSON.parse(readFileSync(new URL('../src/data/styles.json', import.meta.url))), items = all.flatMap((f) => f.items), of = (id) => items.find((x) => x.id === id);
+  assert.equal(new Set(items.map((x) => x.id)).size, items.length);
+  for (const x of [...all, ...items]) assert.ok(x.en && x.lt && (x.items || x.tags.length), x.id);
+  const own = new Set(JSON.parse(readFileSync(data)).map((s) => s.id)); for (const x of [...all, ...items]) for (const id of x.own ?? []) assert.ok(own.has(id), id);
+  const st = (name, tags) => ({ name, tags });
+  assert.ok(suits(st('Punk FM', ''), of('punk')) > suits(st('Any FM', 'punk,ska'), of('punk')));
+  assert.equal(suits(st('Any FM', 'pop,hits'), of('punk')), 0);
+  assert.equal(suits(st('SomaFM Dub Step Beyond', 'dubstep'), of('dub')), 0); assert.ok(suits(st('King Dub Radio', ''), of('dub')));
+  assert.equal(suits(st('# TOP 100 DJ CHARTS - DJ REMIX, House, Techno, Trance', 'charts'), of('trance')), 0);
+  assert.equal(suits(st('Rock FM', 'pop,dance,jazz,news,folk,talk,punk'), of('punk')), 0);
+  assert.deepEqual(wants(of('punk')), ['punk']); assert.deepEqual(wants(of('dub')), ['dub']);
 });

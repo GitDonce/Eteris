@@ -93,3 +93,17 @@ export function mend(r) {
   if (/^\s*classical\s*$/i.test(tags || '') && (untold || !countrycode) && !CLASSIC.test(name)) tags = '';
   return countrycode === r.countrycode && tags === r.tags ? r : { ...r, countrycode, tags };
 }
+// The finer styles of data/styles.json. A station belongs to one when its name says so, or when it is one of the few things the station says it plays.
+const PLACES = /^(usa?|[a-z]{2}|fm|am|music|radio|live|online|.*(estaci[oó]n|entreten|america|américa|europe|asia|africa|radio).*)$/;
+const WORD = new WeakMap();
+const wordOf = (style) => { if (!WORD.has(style)) WORD.set(style, new RegExp(`(?<![\\p{L}\\p{N}])(?:${[style, ...(style.items ?? [])].flatMap((x) => x.tags).map((x) => x.replace(/[ -]/g, '[ -]?')).join('|')})(?![\\p{L}\\p{N}])`, 'iu')); return WORD.get(style); };
+// What to ask the list for. It answers with every tag that contains the word, so "punk" brings "punk rock" as well.
+export const wants = (style) => style.tags.filter((x) => !style.tags.some((y) => y !== x && x.includes(y))).map((x) => x.replace(/\(.*/, ''));
+// 0: not this style. More: how sure it is, so that stations of nothing else come first.
+export function suits(r, style) {
+  if ((style.id === 'christmas') !== seasonal(r)) return 0;
+  // A name as long as an advert lists every genre there is, so only its beginning counts.
+  const raw = (r.name || '').split(/\s*[|([]/)[0], w = wordOf(style), named = w.test((r.name || '').length > 44 ? raw.slice(0, 26) : raw);
+  const tags = tagsOf(r).filter((x) => w.test(x) || !PLACES.test(x)), hits = tags.filter((x) => w.test(x)).length, share = hits / Math.max(1, tags.length);
+  return named ? 3 + share : hits && (share >= 0.2 || tags.length < 6) ? share : 0;
+}
