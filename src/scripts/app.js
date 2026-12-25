@@ -167,10 +167,10 @@ function setPlace(v, auto) {
 }
 $('place').onchange = () => { $('q').value = ''; if (kind === 'mine') kind = 'all'; setPlace($('place').value); };
 function places(codes = []) {
-  const now = $('place').value, opt = (c) => make('option', globe.landName(c), { value: c }), all = make('optgroup', '', { label: t.countries });
-  all.append(...[...new Set(['LT', ...codes])].sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang)).map(opt));
-  $('place').replaceChildren(...(here ? [opt(here)] : []), make('option', t.whole, { value: 'world' }), all);
-  if (now) { if (![...$('place').options].some((o) => o.value === now)) $('place').append(opt(now)); $('place').value = now; }
+  const now = $('place').value, all = [...new Set(['LT', here, now === 'world' ? '' : now, ...codes])].filter(Boolean);
+  all.sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
+  $('place').replaceChildren(make('option', t.whole, { value: 'world' }), ...all.map((c) => make('option', globe.landName(c), { value: c })));
+  if (now) $('place').value = now;
 }
 
 /* The poster */

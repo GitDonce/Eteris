@@ -179,3 +179,4 @@ body:not(.ready) main{visibility:hidden}@container(min-width:560px){#freq .long{
 @container(min-width:560px) and (max-width:799px){.top{gap:14px}#freq{font-size:20px}#sleep span,#fav span{font-size:16px}}
 @media(max-height:240px) and (orientation:landscape){#app:not(.car) #line{height:1.25em}#app:not(.car) #line :not(b){display:none}}
 @media(max-width:420px) and (orientation:landscape){#place{max-width:56px;padding-right:14px}}
+#place option{background:var(--field);color:var(--text);font-weight:500}
