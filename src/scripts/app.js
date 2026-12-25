@@ -560,7 +560,7 @@ function changed(s) {
   tally(); state = s; allowed(); mark.id = s === 'live' ? (grip ? before : cur) : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
   if (s === 'dead' && !SNAP && byId.has(cur)) say(`${byId.get(cur).name}. ${t.dead}`);
   if (s === 'dead' && lucky && spare-- > 0) setTimeout(() => { if (state === 'dead') draw(); });
-  else if (s === 'dead' && spare-- > 0) { const n = list[list.findIndex((x) => x.id === cur) + 1]; if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
+  else if (s === 'dead' && spare-- > 0) { const l = [list, queue].find((q) => q.some((x) => x.id === cur)) ?? list, n = l[l.findIndex((x) => x.id === cur) + 1]; /* the list is empty while the Moments menu is open */ if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
 }
 // Buttons on a steering wheel, headset or keyboard. Most arrive through the media session, some car browsers send them as plain keys.
 let pressed = [];

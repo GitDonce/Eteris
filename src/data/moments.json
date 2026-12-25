@@ -5,11 +5,9 @@
    "en": "Working out",
    "lt": "Sportuoju",
    "stations": [
-    {"id": "w-877fb292-0e44-46a1-9673-5cac9ce60152", "name": "RM Workout", "en": "Music for training", "lt": "Muzika sportui"},
     {"id": "w-540955c9-c17e-4f0e-a984-5228d2705c43", "name": "Naxi Fitness"},
     {"id": "w-bbd2fa5a-0b6c-4833-81b4-ca69acb8f264", "name": "Hip Hop Workout", "en": "Hip hop for training", "lt": "Hiphopas sportui"},
     {"id": "w-674e1f9d-4686-4bc0-8fc3-7e1517ed543a", "name": "Q-Dance Radio"},
-    {"id": "w-cbcff885-49bb-4db1-8b78-7060e70ff06d", "name": "Drum and Bass, Technolovers"},
     {"id": "w-e53784be-5841-4218-b234-8e9cdd94da03", "name": "Real Hardstyle Radio"},
     {"id": "w-66a76cea-a1b0-48ca-9fc5-7ca6a46b5c41", "name": "NRJ Electro Fitness"},
     {"id": "w-29dc48c6-adf5-49bf-a9d7-dfde3e9cfc6d", "name": "UK Bass Radio"},
@@ -27,13 +25,11 @@
     {"id": "w-ae154423-8adb-40d2-b0e3-0c2d4089d852", "name": "bigFM Lofi Focus"},
     {"id": "w-c1484aa5-b758-47a1-b098-69db58d6fb78", "name": "I Love Chillhop"},
     {"id": "w-58d3cce6-62b5-43f1-8f41-8d024998aabc", "name": "FluxFM Chillhop", "en": "Chillhop beats", "lt": "Chillhop ritmai"},
-    {"id": "w-0ea5c74b-3d4c-4d4d-aea9-d63e4a7019ee", "name": "RM Study", "en": "Music for studying", "lt": "Muzika mokslams"},
     {"id": "w-932860fb-2e9c-419f-9d8d-13a902ec1d85", "name": "Lofi Cafe", "en": "Lofi beats", "lt": "Lofi ritmai"},
     {"id": "w-5b59ea80-6ce9-11e8-b15b-52543be04c81", "name": "SomaFM DEF CON"},
     {"id": "w-241e1e0d-dbd0-4797-9fb9-ed3b391ac60a", "name": "Nightride Chillsynth"},
     {"id": "w-e44b3091-c21e-435a-aaef-88bbbe2a6ce5", "name": "Hunter.FM Lo-Fi"},
-    {"id": "w-2d966e74-6c29-418e-a2a6-14bc66ba8bba", "name": "Chillhop Coding"},
-    {"id": "w-5143bb9a-3c5e-4c53-a6ec-0108435caf5a", "name": "Epic Piano Chillout"}
+    {"id": "w-2d966e74-6c29-418e-a2a6-14bc66ba8bba", "name": "Chillhop Coding"}
    ]
   },
   {
@@ -65,10 +61,8 @@
     {"id": "w-77eaf32d-241f-4f25-b7d6-347783cd4471", "name": "Nature Radio Sleep", "en": "Nature sounds", "lt": "Gamtos garsai"},
     {"id": "w-95277bca-2c9a-4c08-b2e7-0854e5793f8e", "name": "Nature Radio Rain", "en": "Rain", "lt": "Lietus"},
     {"id": "w-a807ecc5-8410-4704-bac4-aed64ba76742", "name": "SomaFM Deep Space One"},
-    {"id": "w-4c0118e7-97d9-4657-9bb8-427758a4aa85", "name": "Epic Lounge Sleep"},
     {"id": "w-df780cad-9144-4ee2-85fb-4ab6bac84ce2", "name": "Positively Sleep Classical"},
     {"id": "w-4dad0ae3-720a-434e-b350-7186e4c5ea6f", "name": "myNoise Pure Nature"},
-    {"id": "w-3f4be720-c996-439f-be3b-cce594ea2852", "name": "Music for Sleep"},
     {"id": "w-69cf3d26-f093-4f25-962d-953f36cae053", "name": "myNoise Zen Garden", "en": "Ambient", "lt": "Ambient"}
    ]
   },
@@ -83,8 +77,6 @@
     {"id": "w-af6f51b1-0ca9-11ea-a87e-52543be04c81", "name": "Intense Radio"},
     {"id": "w-60ceaabd-4efd-4f47-b961-0dab6f475731", "name": "Eurodance 90"},
     {"id": "w-964be8b7-0601-11e8-ae97-52543be04c81", "name": "Dance Wave Retro!"},
-    {"id": "w-5f7cdd03-86fc-4d13-89c1-2f9a0b92fc23", "name": "RM Club"},
-    {"id": "w-d382abcc-961a-4458-9eba-fee99e94c6bc", "name": "RM PartyHits"},
     {"id": "w-fa76f16f-dc31-11e9-a8ba-52543be04c81", "name": "Heart Dance"},
     {"id": "w-b4d31236-5e24-40c8-8cb2-8c4a8417f815", "name": "PulsRadio Club"},
     {"id": "w-bee4aa5e-e55c-499d-9bbd-75ad1b9c76b9", "name": "Capital Dance"}
@@ -167,7 +159,6 @@
    "stations": [
     {"id": "w-78525119-ac0d-48ad-bd5d-bae5ed512dba", "name": "Irie FM"},
     {"id": "w-701106b9-59e3-11ea-be63-52543be04c81", "name": "SomaFM Heavyweight Reggae"},
-    {"id": "w-bceb7e71-3564-4cf6-aec6-3ba8adbe7e8a", "name": "Reggae Chill Cafe"},
     {"id": "w-20164ed9-c400-4aa1-8e73-ebb8dd5d8401", "name": "Radio Jamaica 94", "en": "Jamaican radio", "lt": "Jamaikos radijas"},
     {"id": "w-07d4dba6-d821-4736-a95e-cc26b06e96df", "name": "Fame 95", "en": "Jamaican radio", "lt": "Jamaikos radijas"},
     {"id": "w-06327e45-5b95-4164-b335-a1a5b8095a1b", "name": "Joint Radio Reggae", "en": "Reggae", "lt": "Regis"},

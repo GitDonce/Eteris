@@ -47,9 +47,12 @@ export function tidy(r) {
 // Browsers refuse a server whose certificate is wrong. The list marks most of these; SHUT holds servers it missed.
 const SHUT = ['157.254.194.202'];
 const safe = (r) => !r.ssl_error && !SHUT.some((h) => (r.url_resolved || r.url).startsWith(`https://${h}/`));
+// These answer in Germany and refuse elsewhere: the list's own checks from Finland fail every time. So they never stand in front, nor come up at random.
+const SHY = /^https?:\/\/([^/:]+\.)?(rautemusik\.fm|breakz\.fm|radioho\.st|technolovers\.fm|epic-(piano|lounge|classical)\.com)[/:]/i;
+export const shy = (r) => SHY.test(r.url_resolved || r.url);
 export function clean(list) {
   const seen = new Set();
-  return list.filter(safe).map(tidy).filter((s) => { if (!s) return false; const k = plain(s.name) + s.cc; if (seen.has(k)) return false; seen.add(k); return true; });
+  return [...list.filter((r) => !shy(r)), ...list.filter(shy)].filter(safe).map(tidy).filter((s) => { if (!s) return false; const k = plain(s.name) + s.cc; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 
 const SNAP = import.meta.env.PUBLIC_PREVIEW, baked = SNAP ? JSON.parse(SNAP).pages ?? {} : null;
@@ -93,7 +96,7 @@ export async function deal(cc, kind) {
   const tag = kind?.tags?.length ? kind.tags[Math.floor(Math.random() * kind.tags.length)] : '';
   const ask = (from) => load(`stations/search?${cc ? `countrycode=${cc}&` : ''}${tag ? `tag=${encodeURIComponent(tag)}&` : ''}hidebroken=true&is_https=true&order=random&limit=150&offset=${from}`);
   let l = await ask(Math.floor(Math.random() * (cc || tag ? 200 : 5000))); if (l.length < 40) l = await ask(0);
-  return clean(l.filter((r) => r.clickcount > 2 && !r.hls && (!cc || r.countrycode === cc) && (!kind || plays(r, kind.id)))).sort(() => Math.random() - 0.5);
+  return clean(l.filter((r) => r.clickcount > 2 && !shy(r) && !r.hls && (!cc || r.countrycode === cc) && (!kind || plays(r, kind.id)))).sort(() => Math.random() - 0.5);
 }
 export async function search(q) {
   if (baked) { const land = landOf(q); return clean(Object.entries(baked).filter(([k]) => k.startsWith('stations')).flatMap(([, v]) => v)).filter((s) => s.cc === land || plain(s.name + s.about).includes(plain(q))); }

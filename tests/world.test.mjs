@@ -7,7 +7,7 @@ const code = readFileSync(new URL('../src/scripts/world.js', import.meta.url), '
   .replace("'../data/stations.json'", `'${data}' with { type: 'json' }`)
   .replace("'../data/genres.js'", `'${new URL('../src/data/genres.js', import.meta.url)}'`).replace("'../data/blocked.js'", `'${new URL('../src/data/blocked.js', import.meta.url)}'`)
   .replace(/import \{ lang, t \}.*/, "const lang = 'lt', t = { radio: 'Radijas' };").replaceAll('import.meta.env.PUBLIC_PREVIEW', 'undefined');
-const { clean, landOf, tidy } = await import('data:text/javascript,' + encodeURIComponent(code));
+const { clean, landOf, shy, tidy } = await import('data:text/javascript,' + encodeURIComponent(code));
 const raw = (o) => ({ stationuuid: 'abc', name: 'X', countrycode: 'FR', url_resolved: 'https://a/b', tags: '', ...o });
 
 test('countries are understood with and without Lithuanian endings', () => {
@@ -74,4 +74,11 @@ test('a station with another country\'s website and stream is moved there', asyn
 test('stations whose certificate browsers refuse are left out, and a good twin takes their place', () => {
   const l = clean([raw({ name: 'Twin', ssl_error: 1, url_resolved: 'https://bad/1' }), raw({ name: 'Twin', ssl_error: 0, url_resolved: 'https://good/1' }), raw({ name: 'Chifuru!', url_resolved: 'https://157.254.194.202/stream/nanahira@256' })]);
   assert.deepEqual(l.map((s) => s.streams[0]), ['https://good/1']);
+});
+test('stations that refuse most countries come last, and none is among the Moments', () => {
+  const l = clean([raw({ stationuuid: '1', name: 'Techno One', url_resolved: 'https://trance-high.rautemusik.fm/' }), raw({ stationuuid: '2', name: 'Techno Two', url_resolved: 'https://epic-piano.com.example.org/x' })]);
+  assert.deepEqual(l.map((s) => s.name), ['Techno Two', 'Techno One']);
+  assert.ok(shy({ url: 'https://0nlineradio.radioho.st/90s' }) && !shy({ url: 'https://x.radiohost.de/a' }));
+  const m = JSON.parse(readFileSync(new URL('../src/data/moments.json', import.meta.url)));
+  assert.ok([...m.do, ...m.go].every((x) => x.stations.length > 6 && !x.stations.some((s) => /^RM |Technolovers|^Epic /.test(s.name ?? ''))));
 });
