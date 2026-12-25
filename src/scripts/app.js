@@ -6,6 +6,7 @@ import { parseSong, readIcy, watcher } from '../data/icy.js';
 import * as sound from './sound.js';
 import * as cast from './cast.js';
 import { onNow } from '../data/shows.js';
+import * as moving from './show.js';
 import * as globe from './world.js';
 import { here, lang, t, tongues } from './words.js';
 import { band, weave } from './weave.js';
@@ -271,6 +272,7 @@ function line() {
   else { add('b', show?.title ?? about(s)); const more = state === 'load' && !sound.lost ? t.load : device && state === 'live' ? t.castOn(device) : show && [show.host, t.till(clock(show.until))].filter(Boolean).join(', '); if (more) add('span', more); }
   if (state === 'off' && sound.blocked) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
   if (sound.lost && state === 'load') { p.replaceChildren(); add('b', t.lost); }
+  if (moving.showing()) moving.tell(picture());
   $('skip').disabled = !byId.size;
   if ('mediaSession' in navigator) {
     const m = { title: g?.title ?? s.name, artist: g?.artist ?? show?.title ?? about(s), album: s.name }, same = JSON.stringify(m); // car screens blink when told the same thing twice
@@ -373,7 +375,7 @@ function roads() {
   marks();
 }
 function marks() { for (const b of $('road').querySelectorAll('button')) { const me = b.dataset.id === cur; if (me) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); if (me && car) b.scrollIntoView({ block: 'nearest' }); } }
-async function stayAwake() { try { awake = car && !document.hidden ? await navigator.wakeLock?.request('screen') : (await awake?.release(), null); } catch {} }
+async function stayAwake() { try { awake = (car || moving.showing()) && !document.hidden ? await navigator.wakeLock?.request('screen') : (await awake?.release(), null); } catch {} }
 document.addEventListener('visibilitychange', stayAwake);
 // Browsers built into cars that say so. Most car tablets look like any other tablet, there it is switched on by hand once.
 async function inCar() {
@@ -391,6 +393,23 @@ $('leave').onclick = () => { drive(false); view(); if (cur) reveal(); }; $('leav
 $('car').onclick = () => { $('set').close(); drive(true); };
 { const [b, small] = $('car').lastElementChild.children; b.textContent = t.car; small.textContent = t.car2; }
 for (const b of document.querySelectorAll('[data-road]')) { b.textContent = b.dataset.road === 'mine' ? t.mine : t.all; b.onclick = () => { way = b.dataset.road; roads(); }; }
+
+/* Full screen */
+const picture = () => {
+  const s = byId.get(cur), g = songs[cur], show = showOf(cur), light = (c) => [1, 3, 5].reduce((sum, i, n) => sum + parseInt(c.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][n], 0);
+  const [bg, ink] = [s.bg, s.ink].sort((a, b) => light(a) - light(b)); // the darker one behind: a big bright screen tires eyes and TVs
+  return { id: s.id, name: s.name, bg, ink, place: $('freq').textContent, song: g?.title ?? show?.title ?? about(s), artist: g?.artist ?? show?.host ?? '' };
+};
+function enlarge(full) { if (!cur || car) return; $('set').close(); moving.open(picture(), full, () => { stayAwake(); quietAt = Date.now(); }).then(stayAwake); }
+for (const b of document.querySelectorAll('[data-full]')) { b.onclick = () => enlarge(true); }
+$('wide').setAttribute('aria-label', t.full); $('wide').title = t.full;
+{ const [b, small] = $('full').lastElementChild.children; b.textContent = t.full; small.textContent = t.full2; }
+$('show').onclick = () => moving.close(); $('show').onpointerdown = null; $('show').setAttribute('aria-label', t.full);
+let seenAt = 0; $('show').onpointermove = () => { $('show').classList.add('hand'); clearTimeout(seenAt); seenAt = setTimeout(() => $('show').classList.remove('hand'), 1500); };
+// A TV left alone while the radio plays goes there by itself, as a still picture can mark its screen.
+let quietAt = Date.now();
+for (const k of ['keydown', 'pointerdown', 'pointermove', 'wheel']) addEventListener(k, () => { quietAt = Date.now(); }, { capture: true, passive: true });
+if (tv) setInterval(() => { if (state === 'live' && !document.hidden && !document.querySelector('dialog[open]') && Date.now() - quietAt > 180000) enlarge(false); }, 5000);
 
 /* Settings */
 const PRESETS = { flat: [0, 0, 0, 0, 0], bass: [7, 4, 0, 0, 1], voice: [-7, -3, 3, 5, 1], bright: [0, -1, 0, 4, 7], soft: [1, 1, 0, -4, -7], hall: [5, 2, -2, 2, 5] };
@@ -477,6 +496,11 @@ sound.asked(start);
 addEventListener('keydown', (e) => {
   const key = keyOf(e);
   if (KEYS[key]) { e.preventDefault(); if (!e.repeat || KEYS[key] === BUTTONS.nexttrack || KEYS[key] === BUTTONS.previoustrack) KEYS[key](); return; }
+  if (moving.showing()) {
+    const by = { ArrowRight: 1, ArrowLeft: -1, ChannelUp: 1, ChannelDown: -1 }[key];
+    if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Escape') return;
+    e.preventDefault(); if (by && (!tv || /^Channel/.test(key))) hop(by); else if (key === ' ') toggle(); else moving.close(); return;
+  }
   if (tv && !car && walk(e, key)) { e.preventDefault(); return; }
   if (document.querySelector('dialog[open]') || e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];

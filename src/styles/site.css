@@ -160,14 +160,14 @@ dialog{width:min(420px,calc(100vw/var(--big,1) - 32px));max-height:calc(100vh/va
 .switch{position:relative;display:block;width:100%;min-height:62px;padding:9px 76px 9px 0;text-align:start;border-bottom:2px solid color-mix(in srgb,var(--ink) 35%,transparent)}.s-c{margin-top:8px}.switch b,.switch small{display:block}.switch b{font-size:18px;font-weight:750}.switch small{font-size:14px}
 .switch i{position:absolute;right:0;top:50%;width:60px;height:32px;margin-top:-16px;border:2.5px solid}.switch i::after{content:"";position:absolute;inset:3px auto 3px 3px;width:22px;background:var(--ink);opacity:.5}.switch[aria-checked=true] i{background:var(--ink);border-color:var(--ink)}.switch[aria-checked=true] i::after{left:auto;right:3px;background:var(--bg);opacity:1}
 @media(min-width:660px) and (orientation:landscape){#set{width:min(900px,calc(100vw/var(--big,1) - 24px))}.sets{display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a b" "c b";column-gap:32px}.s-a{grid-area:a}.s-b{grid-area:b}.s-c{grid-area:c;margin-top:0}}
-@media(max-height:560px){.cloth{height:96px}#set{padding-bottom:14px}.bar{padding-block:4px}#eq{padding:6px 0 10px}#set :is(#car,#app-in){min-height:56px;margin:4px 0 10px;padding-block:5px}}
+@media(max-height:560px){.cloth{height:96px}#set{padding-bottom:14px}.bar{padding-block:4px}#eq{padding:6px 0 10px}#set :is(#car,#app-in,#full){min-height:56px;margin:4px 0 10px;padding-block:5px}}
 @media(max-width:379px){#set{--side:16px}#presets button{font-stretch:74%;padding-inline:2px}.bar h2{font-size:23px;font-stretch:100%}#nap{padding-inline:16px}#nap button{font-size:18px;font-stretch:80%}}
 @media(min-width:660px) and (max-width:799px) and (orientation:landscape){.sets{column-gap:22px}#presets button{font-stretch:74%;padding-inline:2px}}
 @media(max-width:345px){#eq{zoom:.86}}
 @media(max-width:300px){#eq{zoom:.72}#presets{grid-template-columns:repeat(2,1fr)}}
 .history{padding-top:14px}#local{margin:0 0 10px;font-size:14px}#wipe{width:100%;min-height:50px;padding:4px 10px;border:2px solid;font-weight:750}
 /* Car mode. Sizes follow Google's car guidelines: targets of 76px or more with space between, text of 24 to 32px. */
-#night{display:none}#car,#app-in:not([hidden]){display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:6px 0 14px;padding:8px 14px;border:2px solid;text-align:start}:is(#car,#app-in) svg{width:32px;height:32px;margin:0}:is(#car,#app-in) :is(b,small){display:block}:is(#car,#app-in) b{font-size:18px;font-weight:750}:is(#car,#app-in) small{font-size:14px}
+#night{display:none}#car,#full,#app-in:not([hidden]){display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:6px 0 14px;padding:8px 14px;border:2px solid;text-align:start}:is(#car,#app-in,#full) svg{width:32px;height:32px;margin:0}:is(#car,#app-in,#full) :is(b,small){display:block}:is(#car,#app-in,#full) b{font-size:18px;font-weight:750}:is(#car,#app-in,#full) small{font-size:14px}
 .car canvas,.car #play svg{animation:none}.car :is(#sleep,#skip,.vol,#scale,#line .seek,#fav .long){display:none!important}
 #app.car{grid-template:minmax(0,1fr) minmax(320px,46%)/minmax(0,1fr)}#drive{order:1;display:flex;flex-direction:column;font-stretch:88%;background:var(--page)}.car #tuner{order:2;--sash:51px}
 .car .body{padding:12px 20px 18px}.car .top{gap:16px}.car #freq{font-size:26px;margin-right:auto}.car :is(#night,#fav){display:flex;align-items:center;justify-content:center;width:76px;height:76px;margin:0;flex:none}.car :is(#night,#fav) svg{width:36px;height:36px;margin:0}
@@ -212,4 +212,14 @@ nav button{min-width:32px}
 @media(max-height:480px){#seek{width:min(420px,calc(100vw - 16px))}#seek div{display:grid;grid-template-columns:1fr 1fr}#seek h2{padding-block:8px}#seek :is(a,button){min-height:44px}}
 .tv #seek{width:min(420px,calc(100vw/var(--big,1) - 32px));margin:auto}
 /* The random station button: the dice only where there is room for it */
-#skip svg{display:none;width:26px;height:26px;flex:none}@container(min-width:600px){#skip svg{display:block}}
+#skip svg{display:none;width:26px;height:26px;flex:none}@container(min-width:840px){#skip svg{display:block}}
+#vol{min-width:64px;flex:1 1 110px;max-width:110px}.vol{min-width:0}@container(max-width:760px){#app:not(.far) .vol{gap:0}#app:not(.far) .vol span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* Full screen: a moving picture */
+#show{position:fixed;inset:0;zoom:1;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;overflow:hidden;cursor:none;background:var(--bg);color:var(--ink)}#show.hand{cursor:pointer}#show::backdrop{background:var(--bg)}
+#show canvas{position:absolute;top:0;left:0;opacity:.17;animation:go 90s linear infinite running;will-change:transform}
+#show div{position:absolute;top:var(--edge,5vmin);left:var(--edge,5vmin);animation:roam-x 97s ease-in-out infinite alternate;will-change:transform}
+#show div>*{animation:roam-y 61s ease-in-out infinite alternate}@keyframes roam-x{to{transform:translateX(var(--x,0))}}@keyframes roam-y{to{transform:translateY(var(--y,0))}}
+#show p{display:flex;gap:1em;margin:0 0 .5em;font-weight:750}#show h2{margin:0 0 .16em;font-weight:850;line-height:.92;font-stretch:100%}#show h2 span{display:block;width:max-content;white-space:pre}#show h2 i{font-style:normal}
+#show div>b,#show div>span{display:block;max-width:80vw;font-size:1.25em;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#show div>span{font-size:1.1em}
+#wide{display:none}@container(min-width:420px){#wide{display:block}}.car #wide,.car #full{display:none!important}
+@media(prefers-reduced-motion:reduce){#show canvas{animation:go 90s steps(12) infinite running!important}#show div{animation-timing-function:steps(6)}#show div>*{animation-timing-function:steps(4)}}
