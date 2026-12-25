@@ -4,6 +4,7 @@ import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
 import { parseSong, readIcy, watcher } from '../data/icy.js';
 import * as sound from './sound.js';
+import * as cast from './cast.js';
 import * as globe from './world.js';
 import { here, lang, t, tongues } from './words.js';
 import { band, weave } from './weave.js';
@@ -247,6 +248,7 @@ function line() {
   if (state === 'dead') { add('b', SNAP ? t.mute : t.dead); add('span', SNAP ? t.mute2 : t.dead2 + (tv && sound.why ? ` (${sound.why})` : '')); }
   else if (g) { add('b', g.title); add('span', g.artist); add('a', 'Spotify', { href: spotify(g), target: '_blank', rel: 'noopener' }).setAttribute('aria-label', t.spotify); }
   else { add('b', about(s)); if (state === 'load' && !sound.lost) add('span', t.load); }
+  if (device && !g && state === 'live') add('span', t.castOn(device));
   if (state === 'off' && sound.blocked) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
   if (sound.lost && state === 'load') { p.replaceChildren(); add('b', t.lost); }
   $('skip').disabled = !others().length; $('skip').hidden = land !== 'LT' && $('skip').disabled; // abroad most stations tell no song names
@@ -254,6 +256,36 @@ function line() {
     const m = { title: g?.title ?? s.name, artist: g?.artist ?? about(s), album: s.name }, same = JSON.stringify(m); // car screens blink when told the same thing twice
     if (same !== told) { told = same; navigator.mediaSession.metadata = new MediaMetadata({ ...m, artwork: [{ src: cover(s), sizes: '512x512', type: 'image/png' }] }); }
   }
+}
+
+/* Chromecast */
+let device = '', castWait = 0; // `device` is the one playing instead of this one
+function casting(name) {
+  device = name; $('app').classList.toggle('far', !!device); $('cast').setAttribute('aria-pressed', !!device); $('cast').lastElementChild.textContent = device;
+  const l = device ? t.castOn(device) : t.cast; $('cast').setAttribute('aria-label', l); $('cast').title = l; allowed();
+}
+function seekCast() {
+  const player = cast.find({
+    seen: (yes) => { $('cast').hidden = !yes && !device; },
+    info: (s) => ({ name: s.name, about: about(s) }),
+    level: (v) => { $('vol').value = v; },
+    tell: (s) => sound.told(s),
+    join(name, playing) {
+      clearTimeout(castWait); castWait = 0; keep.set('cast', true); const fresh = !$('cast').dataset.back; delete $('cast').dataset.back;
+      sound.lend(player); casting(name); $('cast').hidden = false;
+      if (playing === cur) player.adopt(byId.get(cur));
+      else if (want || fresh || !keep.get('quiet')) { want = true; keep.set('quiet', false); sound.play(byId.get(cur)); loadSongs(); }
+      say(t.castOn(name));
+    },
+    // The sound stopped there. It does not jump back here by itself, which could be loud and unexpected.
+    leave() { if (!device) return; keep.set('cast', false); sound.lend(null); casting(''); $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value); changed('off'); },
+  });
+  $('cast').onclick = () => player.choose();
+}
+if (!tv && !SNAP && cast.could()) {
+  // Playing on a device before a refresh: give it a moment to answer, so that both do not play at once.
+  if (keep.get('cast')) { $('cast').dataset.back = 1; castWait = setTimeout(() => { castWait = 0; delete $('cast').dataset.back; keep.set('cast', false); greet(); }, 5000); setTimeout(seekCast); }
+  else addEventListener('load', () => setTimeout(seekCast, 1500));
 }
 
 /* Controls */
@@ -284,7 +316,7 @@ function like(id) {
   $('favs-none').hidden = favs.size > 0 || list.length > 0;
 }
 $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value);
-$('vol').oninput = () => { sound.setVolume(+$('vol').value); keep.set('vol', +$('vol').value); };
+$('vol').oninput = () => { sound.setVolume(+$('vol').value); if (!device) keep.set('vol', +$('vol').value); };
 // A press beside a dialog closes it.
 for (const d of document.querySelectorAll('dialog')) d.onpointerdown = (e) => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); };
 
@@ -339,8 +371,8 @@ function tuneTo(next, start) {
 }
 // Some stations do not let a web page touch their sound. Say so where it matters.
 function allowed() {
-  const s = byId.get(cur), no = !!s && !sound.tunable(s); $('eq').classList.toggle('no', no); $('eq-note').hidden = !no;
-  if (no) $('eq-note').textContent = t.fixed(s.name, byId.get('rock').name);
+  const s = byId.get(cur), no = !!device || (!!s && !sound.tunable(s)); $('eq').classList.toggle('no', no); $('eq-note').hidden = !no;
+  if (no) $('eq-note').textContent = device ? t.castEq : t.fixed(s.name, byId.get('rock').name);
 }
 // Each slider is a strip of sash, woven up to the chosen height.
 function fit() {
@@ -530,7 +562,7 @@ addEventListener('pagehide', tally);
 // The radio plays as soon as the site opens, unless it was paused by hand last time.
 const hush = () => keep.set('quiet', true);
 function greet() {
-  if (SNAP || want || !cur || keep.get('quiet')) return;
+  if (SNAP || want || !cur || castWait || keep.get('quiet')) return;
   want = true; sound.play(byId.get(cur), 0, car);
 }
 // Browsers may hold sound back until the page is touched. Then the first touch or key starts it.

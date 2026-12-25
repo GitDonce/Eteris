@@ -4,7 +4,11 @@
 const plain = new Audio(), tuned = new Audio(); plain.preload = tuned.preload = 'none'; tuned.crossOrigin = 'anonymous';
 let audio = plain, ctx, hiss, chain, hls, now, run = 0, volume = 0.8;
 export let on = false, blocked = false; // blocked: the browser wants a touch before any sound
-export const position = () => audio.currentTime;
+export const position = () => (away ? away.position() : audio.currentTime);
+// A Chromecast can take over. Then this file only passes the wishes on, and tells what the device says.
+let away = null;
+export function lend(to) { run++; on = lost = blocked = false; calm('wait', 'hush'); drop(); noise(0); away = to; }
+export function told(s) { if (!away) return; on = s === 'live' || s === 'load'; say(s); }
 const heard = new Set();
 export const onState = (f) => heard.add(f);
 const say = (s) => heard.forEach((f) => f(s));
@@ -21,7 +25,7 @@ const shaped = () => fx.even || fx.gains.some(Boolean);
 export const tunable = (s) => !s.fixed && !refused.has(s.id);
 export function setFx(next) {
   fx = { ...fx, ...next }; shape();
-  if (on && now && audio === plain && shaped() && tunable(now)) play(now);
+  if (!away && on && now && audio === plain && shaped() && tunable(now)) play(now);
 }
 function shape() {
   if (!chain) return;
@@ -136,6 +140,7 @@ function hold(me, s, i) {
 }
 // patient: keep calling even if the first try fails, as when a car starts before its internet does.
 export function play(s, wait = 0, patient = false) {
+  if (away) { on = true; now = s; say('load'); later('wait', () => away?.play(s), wait ? 400 : 0); return; }
   wake(); on = true; blocked = false; now = s; lived = patient; lost = false; tries = 0; why = ''; const mine = ++run, at = ready?.s === s ? ready.i : 0;
   calm('wait', 'guard', 'stall', 'again', 'hush', 'held'); noise(1); say('load');
   if (wait) { audio.volume = 0; later('wait', () => attempt(s, at, mine), wait); }
@@ -143,12 +148,13 @@ export function play(s, wait = 0, patient = false) {
 }
 // hold: silent but not let go, so the play button on a steering wheel or headset can start it again.
 export function stop(hold) {
+  if (away) { on = false; calm('wait'); away.stop(); say('off'); return; }
   run++; on = lost = false; stopped = Date.now(); calm('wait', 'guard', 'stall', 'again', 'hush'); noise(0);
   if (hold) { plain.pause(); tuned.pause(); hls?.stopLoad(); later('held', () => drop(), 30 * 60000); } else drop();
   say('off');
 }
-export function detune(x) { if (!on) return; noise(x * 0.7); audio.volume = volume * (1 - x); }
-export function setVolume(v) { volume = v; audio.volume = v; }
+export function detune(x) { if (!on || away) return; noise(x * 0.7); audio.volume = volume * (1 - x); }
+export function setVolume(v) { if (away) { away.volume(v); return; } volume = v; audio.volume = v; }
 // A TV or car may press play on the silent player itself. Right after a stop that is the same button heard twice,
 // later on it is someone asking for the radio, which should then be live and not a leftover from before.
 let onAsk = null; export const asked = (f) => { onAsk = f; };

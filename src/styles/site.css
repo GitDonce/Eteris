@@ -194,3 +194,12 @@ nav button{min-width:32px}
 .tv :is(:focus,.aim){outline:4px solid currentColor;outline-offset:3px}.tv .heart{width:64px}.tv :is(#prev,#next){min-width:76px}.tv main li>a[data-id]{padding-right:76px!important}.tv :is(#list,#far,#ranks,#log) a:focus,.tv nav button:focus,.tv .heart:focus{outline-offset:-5px}.tv *{cursor:default}.tv .vol{display:none}.tv .fader:has(:focus) .cloth{outline:4px solid;outline-offset:7px}.fader.held .cloth{outline-style:double!important;outline-width:9px!important}
 @media(min-width:1600px) and (max-width:2199px){.tv #app{--big:1.35;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tv :is(main,.top,#line,.keys){zoom:var(--big)}}
 @media(forced-colors:active){[aria-pressed=true],[aria-current],[aria-checked=true]{outline:2px solid Highlight;outline-offset:-2px}#needle{background:Highlight;forced-color-adjust:none}}
+/* Chromecast */
+#cast:not([hidden]){height:44px;min-width:40px;display:flex;align-items:center;justify-content:center;gap:7px}#cast svg{margin:0;fill:none;stroke:currentColor;stroke-width:2.2}#cast .dot{fill:currentColor;stroke:none}#cast[aria-pressed=true] .box{fill:currentColor;fill-opacity:.35}
+#cast span{display:none;max-width:9em;overflow:hidden;text-overflow:ellipsis;font-size:16px;font-weight:650;white-space:nowrap}@container(min-width:800px){#cast span:not(:empty){display:block;font-size:18px}}
+.car #cast,.tv #cast{display:none!important}@container(max-width:360px){#cast:not([hidden])~#fav{min-width:40px}#sleep:has(~#cast:not([hidden])) span{display:none}}
+/* The phone's own volume buttons do not reach the device, so its volume takes the place of the other-song button. */
+.far #skip{display:none}.far .vol{display:flex}
+@container(max-width:660px){.far .vol{flex:1;min-width:0;margin-left:8px}.far .vol span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(max-width:340px) and (orientation:portrait),(min-width:561px) and (max-width:600px) and (orientation:landscape){.keys{gap:0}#play{width:60px}#skip{padding:0 6px;font-size:15px;font-stretch:78%}#skip small{font-size:12px}}
+@media(max-width:300px){.keys button{min-width:32px}#play{width:52px}}
