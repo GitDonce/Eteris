@@ -187,7 +187,7 @@ function paint() {
   const s = byId.get(cur), f = freq(s), w = where(s); if (!s) return;
   document.body.style.setProperty('--bg', s.bg); document.body.style.setProperty('--ink', s.ink);
   $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
-  liked();
+  liked(); fit();
   needle(spot(s)); $('scale').setAttribute('aria-valuetext', `${$('freq').textContent}, ${s.name}`);
   setName(s.name); line(); sash();
   const cv = $('weave'), box = cv.parentElement; if (!box.clientWidth) return;
@@ -253,24 +253,63 @@ function like(id) {
 }
 $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value);
 $('vol').oninput = () => { sound.setVolume(+$('vol').value); keep.set('vol', +$('vol').value); };
+// A press beside a dialog closes it.
+for (const d of document.querySelectorAll('dialog')) d.onpointerdown = (e) => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); };
+
+/* Settings */
+const PRESETS = { flat: [0, 0, 0, 0, 0], bass: [7, 4, 0, 0, 1], voice: [-7, -3, 3, 5, 1], bright: [0, -1, 0, 4, 7], soft: [1, 1, 0, -4, -7], hall: [5, 2, -2, 2, 5] };
+const fx = { gains: [0, 0, 0, 0, 0], even: false, hiss: true, ...keep.get('fx', {}) }, faders = [...document.querySelectorAll('.fader')];
+function tuneTo(next, start) {
+  Object.assign(fx, next); if (!start) keep.set('fx', fx); sound.setFx(fx);
+  faders.forEach((f, i) => {
+    const g = fx.gains[i], said = g > 0 ? '+' + g : String(g).replace('-', '−');
+    f.style.setProperty('--v', (g + 10) / 20); f.children[0].textContent = said; f.children[2].value = g;
+  });
+  for (const b of document.querySelectorAll('[data-preset]')) b.setAttribute('aria-pressed', String(PRESETS[b.dataset.preset]) === String(fx.gains));
+  for (const k of ['even', 'hiss']) $(k).setAttribute('aria-checked', fx[k]);
+  allowed();
+}
+// Some stations do not let a web page touch their sound. Say so where it matters.
+function allowed() {
+  const s = byId.get(cur), no = !!s && !sound.tunable(s); $('eq').classList.toggle('no', no); $('eq-note').hidden = !no;
+  if (no) $('eq-note').textContent = t.fixed(s.name, byId.get('rock').name);
+}
+// Each slider is a strip of sash, woven up to the chosen height.
+function fit() {
+  if (!$('set').open || !cur) return; const s = byId.get(cur);
+  faders.forEach((f, i) => f.querySelectorAll('canvas').forEach((c) => weave(c, 'eq' + 'abdgk'[i], s.bg, s.ink, 1, 72)));
+}
+faders.forEach((f, i) => {
+  const cloth = f.children[1], put = (g) => { if (g !== fx.gains[i]) tuneTo({ gains: fx.gains.map((x, j) => (j === i ? g : x)) }); };
+  const at = (e) => { const r = cloth.getBoundingClientRect(); put(clamp(Math.round(10 - (20 * (e.clientY - r.top)) / r.height), -10, 10)); };
+  cloth.onpointerdown = (e) => { e.preventDefault(); cloth.setPointerCapture(e.pointerId); at(e); };
+  cloth.onpointermove = (e) => { if (cloth.hasPointerCapture(e.pointerId)) at(e); };
+  f.onclick = (e) => e.preventDefault(); f.children[2].oninput = (e) => put(+e.target.value);
+  f.children[2].setAttribute('aria-label', t.bands[i]); f.children[3].textContent = t.bands[i];
+});
+for (const b of document.querySelectorAll('[data-preset]')) { b.textContent = t.presets[b.dataset.preset]; b.onclick = () => tuneTo({ gains: [...PRESETS[b.dataset.preset]] }); }
+for (const k of ['even', 'hiss']) { $(k).children[0].textContent = t[k]; $(k).children[1].textContent = t[k + '2']; $(k).onclick = () => tuneTo({ [k]: !fx[k] }); }
+for (const b of document.querySelectorAll('[data-lang]')) { b.setAttribute('aria-pressed', b.dataset.lang === lang); b.onclick = () => { if (b.dataset.lang !== lang) { keep.set('lang', b.dataset.lang); location.reload(); } }; }
+for (const b of document.querySelectorAll('[data-set]')) { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; b.onclick = () => { $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
+$('set-h').textContent = t.set; $('eq-h').textContent = t.eq; $('tongue').textContent = t.tongue; $('set-x').setAttribute('aria-label', t.close); $('set-x').onclick = () => $('set').close();
+
 let nap = 0, napTimer;
 const clock = (at) => new Date(at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
 const naps = document.querySelectorAll('[data-nap]'), napText = { 0: t.never, 60: t.hour1, 120: t.hour2 };
 $('sleep').onclick = () => { for (const b of naps) b.setAttribute('aria-pressed', nap === +b.dataset.nap); $('nap').showModal(); };
-$('nap').onclick = (e) => { if (e.target === $('nap')) $('nap').close(); };
 for (const b of naps) { b.textContent = napText[b.dataset.nap] ?? `${b.dataset.nap} ${t.minutes}`; b.onclick = () => { setNap(+b.dataset.nap); $('nap').close(); }; }
 $('nap-h').textContent = t.napH; $('nap-p').textContent = t.napP;
 function setNap(m) {
   nap = m; clearInterval(napTimer); const end = Date.now() + m * 60000;
-  $('sleep').lastElementChild.textContent = m ? `${t.ends} ${clock(end)}` : t.off;
+  $('sleep').lastElementChild.textContent = m ? `${t.ends} ${clock(end)}` : t.napOff;
   $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : t.napH); $('sleep').title = t.napH;
   if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; sound.stop(); setNap(0); } }, 1000);
 }
-sound.onState((s) => { tally(); state = s; mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); });
+sound.onState((s) => { tally(); state = s; allowed(); mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); });
 if ('mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['stop', toggle], ['nexttrack', () => hop(1)], ['previoustrack', () => hop(-1)]])
   try { navigator.mediaSession.setActionHandler(k, f); } catch {}
 addEventListener('keydown', (e) => {
-  if ($('nap').open || e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.querySelector('dialog[open]') || e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (by) { e.preventDefault(); e.target === $('scale') ? along(by) : hop(by); }
   else if (e.key === ' ' && !e.target.closest('button, a')) { e.preventDefault(); toggle(); }
@@ -397,7 +436,7 @@ async function open(id) {
 addEventListener('hashchange', () => open(location.hash.slice(1)));
 function begin() {
   const h = location.hash.slice(1), last = keep.get('last'), region = new Intl.Locale(navigator.language || 'en').region;
-  city = keep.get('city', 'vilnius'); speak(); places(); setNap(0); past();
+  city = keep.get('city', 'vilnius'); speak(); places(); setNap(0); tuneTo({}, true); past();
   setPlace(keep.get('place', atHome ? city : region && region !== 'LT' ? region : 'world'));
   newcomer = land !== 'LT' && !h && !last;
   pick(byId.has(h) ? h : byId.has(last) ? last : 'm1');

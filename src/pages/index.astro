@@ -51,13 +51,14 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 </section>
 <main>
   <header>
-    <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Ieškoti" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"><select id="place" aria-label="Vieta"><optgroup label="Lietuva"><option value="vilnius">Vilnius</option><option value="kaunas">Kaunas</option><option value="klaipeda">Klaipėda</option></optgroup><option value="world">Visas pasaulis</option></select></div>
-    <nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine">Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.name}</button>)}<button data-kind="world">Pasaulis</button></nav>
+    <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Ieškoti" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"><select id="place" aria-label="Vieta"><optgroup label="Lietuva"><option value="vilnius">Vilnius</option><option value="kaunas">Kaunas</option><option value="klaipeda">Klaipėda</option></optgroup><option value="world">Visas pasaulis</option></select><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg><span></span></button></div>
+    <div class="tabs"><nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="all">Visos</button><button data-kind="mine">Mano</button>{kinds.map((k) => <button data-kind={k.id}>{k.name}</button>)}<button data-kind="world">Pasaulis</button></nav><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg></button></div>
   </header>
   <section id="me" hidden>
     <canvas id="sash" aria-hidden="true"></canvas>
     <input id="who" maxlength="24" autocomplete="off" spellcheck="false" enterkeyhint="done">
     <p id="sum"></p>
+    <button class="open" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg><span></span></button>
     <h2 id="favs-h"></h2><p id="favs-none"></p>
   </section>
   <ul id="list">
@@ -75,6 +76,15 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
   <p id="local" hidden><span></span> <button id="wipe"></button></p>
   <footer>{preview && <p><b>Peržiūra be garso / Preview without sound.</b> {JSON.parse(preview).at}, dalis pasaulio stočių.</p>}<p id="fine">Garsas eina tiesiai iš pačių stočių. Eteris nieko neįrašo ir neretransliuoja. </p><p><span id="src">Pasaulio stočių sąrašas:</span> <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a>. <button id="lang">In English</button></p></footer>
 </main>
+<dialog id="set" aria-labelledby="set-h">
+  <div class="bar"><h2 id="set-h"></h2><button id="set-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button></div>
+  <h3 id="eq-h"></h3><p id="eq-note" role="status" hidden></p>
+  <div id="eq">{[0, 1, 2, 3, 4].map(() => <label class="fader"><output></output><div class="cloth"><div class="dim"><canvas></canvas></div><div class="lit"><canvas></canvas></div><i></i></div><input type="range" min="-10" max="10" step="1" value="0" /><span></span></label>)}</div>
+  <div id="presets">{['flat', 'bass', 'voice', 'bright', 'soft', 'hall'].map((p) => <button data-preset={p}></button>)}</div>
+  <button class="switch" id="even" role="switch"><b></b><small></small><i></i></button>
+  <button class="switch" id="hiss" role="switch"><b></b><small></small><i></i></button>
+  <div class="tongue"><b id="tongue"></b><button data-lang="lt" lang="lt">Lietuvių</button><button data-lang="en" lang="en">English</button></div>
+</dialog>
 <dialog id="nap" aria-labelledby="nap-h">
   <h2 id="nap-h"></h2><p id="nap-p"></p>
   <div>{[15, 30, 60, 120].map((m) => <button data-nap={m}></button>)}</div>
