@@ -235,7 +235,7 @@ nav button{min-width:32px}
 .keyed #vol{appearance:none;margin:0;flex:0 1 141px;width:141px;max-width:141px;height:36px;cursor:pointer;background:linear-gradient(90deg,var(--ink) calc(var(--v)*100%),color-mix(in srgb,var(--ink) 30%,transparent) 0);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 47 12' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='M0 11h3v1h-3z'/%3E%3Cpath d='M4 10h3v2h-3z'/%3E%3Cpath d='M8 9h3v3h-3z'/%3E%3Cpath d='M12 8h3v4h-3z'/%3E%3Cpath d='M16 7h3v5h-3z'/%3E%3Cpath d='M20 6h3v6h-3z'/%3E%3Cpath d='M24 5h3v7h-3z'/%3E%3Cpath d='M28 4h3v8h-3z'/%3E%3Cpath d='M32 3h3v9h-3z'/%3E%3Cpath d='M36 2h3v10h-3z'/%3E%3Cpath d='M40 1h3v11h-3z'/%3E%3Cpath d='M44 0h3v12h-3z'/%3E%3C/svg%3E") 0 0/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 47 12' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='M0 11h3v1h-3z'/%3E%3Cpath d='M4 10h3v2h-3z'/%3E%3Cpath d='M8 9h3v3h-3z'/%3E%3Cpath d='M12 8h3v4h-3z'/%3E%3Cpath d='M16 7h3v5h-3z'/%3E%3Cpath d='M20 6h3v6h-3z'/%3E%3Cpath d='M24 5h3v7h-3z'/%3E%3Cpath d='M28 4h3v8h-3z'/%3E%3Cpath d='M32 3h3v9h-3z'/%3E%3Cpath d='M36 2h3v10h-3z'/%3E%3Cpath d='M40 1h3v11h-3z'/%3E%3Cpath d='M44 0h3v12h-3z'/%3E%3C/svg%3E") 0 0/100% 100%}
 .keyed #vol::-webkit-slider-runnable-track{height:100%;background:none}.keyed #vol::-webkit-slider-thumb{appearance:none;width:24px;height:100%;opacity:0}.keyed #vol::-moz-range-track{background:none}.keyed #vol::-moz-range-thumb{width:24px;height:36px;border:0;opacity:0}
 .keyed .vol:has(:focus-visible){outline:3px solid;outline-offset:3px;z-index:1}.keyed #vol:focus-visible{outline:none}
-/* Moments (a trial): big words instead of a list, the cloth beside each has its own weave. The one that is on takes the poster's colour and says what plays. */
+/* Moments: big words instead of a list, the cloth beside each has its own weave. The one that is on takes the poster's colour and says what plays. */
 #moments h2{margin:0;padding:14px 18px 6px;font-size:17px;font-weight:700;color:var(--soft)}
 #moments [data-moment]{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 18px;text-align:start}
 #moments [data-moment]>b{font-size:26px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap;flex:none}
@@ -253,7 +253,7 @@ nav button{min-width:32px}
 @media(min-width:900px){#moments h2{padding-inline:28px}:is(#doing,#digging) [data-moment]{padding-inline:28px;min-height:66px}:is(#doing,#digging) [data-moment]>b{font-size:34px!important}#going{padding-inline:28px}#moments #going b{font-size:19px;font-stretch:100%}#back{padding-inline:20px}#inside{padding-inline-end:28px}}
 /* A gem's line is the reason to try it, so it gets the whole width */
 #list.gems i{grid-area:1/2;align-self:start;line-height:24px}#list.gems span{grid-column:1/-1;white-space:normal}
-/* Genres in depth (a trial): the families as rows, then one family's styles as buttons above its stations */
+/* Genres in depth: the families as rows, then one family's styles as buttons above its stations */
 #families button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 14px;width:100%;padding:9px 18px 10px;text-align:start;border-bottom:1px solid var(--hair)}
 #families b{font-size:26px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap}#families span{grid-column:1/-1;color:var(--soft);font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #families i{height:24px;background:currentColor;opacity:.16;-webkit-mask:var(--cloth) 0 0/auto 100%;mask:var(--cloth) 0 0/auto 100%;image-rendering:pixelated}#families button:hover i{opacity:.5}#families :focus-visible{outline-offset:-4px}
@@ -263,7 +263,7 @@ nav button{min-width:32px}
 #near{margin:0;padding:14px 18px 4px;font-size:17px;font-weight:700;color:var(--soft)}:is(#families,#styles)[hidden]{display:none}
 @media(min-width:900px){#families button{padding:12px 28px 13px}#families b{font-size:34px}#families span{font-size:17px}#families i{height:30px}#styles,#near{padding-inline:28px}#styles button{font-size:17px;font-stretch:88%}}
 #scale.none{visibility:hidden}
-/* No box around the keys (a trial): play first, then a pair of arrows running away from each other, the volume at the far end above the end of the scale */
+/* No box around the keys: play first, then a pair of arrows running away from each other, the volume at the far end above the end of the scale */
 .keyed:not(.car) .keys{gap:16px}.keyed:not(.car) :is(#play,#prev,#next,#skip){position:relative;margin:0}.keyed .vol{position:relative;margin:0}
 .keyed:not(.car) :is(#prev,#next){flex:1 1 46px;min-width:46px;max-width:88px;padding:0}.keyed :is(#prev,#next){display:grid;place-items:center}
 .keyed :is(#prev,#next) svg{width:100%;height:30px;margin:0;shape-rendering:crispEdges}.keyed .keys :focus-visible{z-index:1}
@@ -275,7 +275,7 @@ nav button{min-width:32px}
 @container(max-width:600px){.keyed:not(.car) #skip{gap:8px}.keyed #skip b{font-size:16px;font-stretch:76%}.keyed #skip svg{width:22px;height:22px}}@container(max-width:460px){.keyed:not(.car) .keys{gap:12px}.far.keyed:not(.car) .keys{gap:9px}}@container(max-width:357px){.keyed:not(.car) .keys{gap:8px}.keyed:not(.car) #skip{gap:6px}.keyed #skip svg{width:20px;height:20px}}
 @media(hover:hover){.keyed:not(.car) #prev:hover svg{translate:-3px}.keyed:not(.car) #next:hover svg{translate:3px}.keyed:not(.car) #skip:hover b{text-decoration:underline;text-underline-offset:3px}}
 .car.keyed :is(#prev,#next) svg{width:69px;height:45px}@container(min-width:560px){.car.keyed :is(#prev,#next) svg{width:92px;height:60px}}
-/* The player on phones is pulled up from a bar (a trial). sheet.js moves the layers */
+/* The player on phones is pulled up from a bar. sheet.js moves the layers */
 #app.sheet{grid-template:minmax(0,1fr)/minmax(0,1fr)!important;overflow:hidden;overflow:clip}
 .sheet :is(main,#tuner){grid-area:1/1}.sheet main{contain:strict}
 .sheet #tuner{z-index:2;height:100%;touch-action:none;background:none;border-top:0;box-shadow:0 -5px 0 var(--ink);overflow:visible;will-change:transform;user-select:none;-webkit-user-select:none}

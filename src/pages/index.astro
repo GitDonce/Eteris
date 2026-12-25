@@ -33,7 +33,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 <link rel="icon" href={`${base}icon.svg`} type="image/svg+xml">
 </head>
 <body>
-<div id="app">
+<div id="app" class="keyed">
 <section id="tuner" aria-label="Pasirinkta stotis">
   <div class="weave" aria-hidden="true"><canvas id="weave"></canvas></div><i id="plate" hidden></i>
   <div class="body">
@@ -48,7 +48,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
     <h1 id="name"></h1>
     <p id="line"></p><p id="say" class="unseen" role="status"></p>
     <div class="keys">
-      <button id="play" aria-label="Klausyti"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 3v18l14-9z"/><path class="stop" d="M5 5h14v14H5z"/></svg></button>
+      <button id="play" aria-label="Klausyti"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 3v18l14-9z"/><path class="stop" d="M4 3h6v18H4zm10 0h6v18h-6z"/></svg></button>
       <button id="prev" aria-label="Ankstesnė stotis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 7 12l9 8z"/></svg></button>
       <button id="next" aria-label="Kita stotis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 9 8-9 8z"/></svg></button>
       <button id="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h20v20H2zm4 4v4h4V6zm8 0v4h4V6zm-4 4v4h4v-4zm-4 4v4h4v-4zm8 0v4h4v-4z"/></svg><span><b id="skip-b">Atsitiktinė</b> <small id="skip-s">stotis</small></span></button>
@@ -63,12 +63,12 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
     </div>
   </div>
   <button id="fold" hidden><i></i><i></i></button>
-  <div id="mini" hidden><div><b></b><span></span></div><button data-as="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16l12-8zM17 4h3.500v16H17z"/></svg></button><button data-as="play" class="tap-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 3v18l14-9z"/><path class="stop" d="M5 5h14v14H5z"/></svg></button></div>
+  <div id="mini" hidden><div><b></b><span></span></div><button data-as="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16l12-8zM17 4h3.500v16H17z"/></svg></button><button data-as="play" class="tap-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 3v18l14-9z"/><path class="stop" d="M4 3h6v18H4zm10 0h6v18h-6z"/></svg></button></div>
 </section>
 <main>
   <header>
     <div class="find"><b class="mark">Eteris</b><input id="q" type="search" placeholder="Ieškoti" aria-label="Ieškoti stoties, dainos ar stiliaus" autocomplete="off" enterkeyhint="go"><select id="place" aria-label="Vieta"></select><div class="lang"><select data-tongue></select><span aria-hidden="true"></span></div><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg><span></span></button></div>
-    <div class="tabs"><nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="do" hidden></button><button data-kind="all">Visos</button><button data-kind="mine">Mano</button><button data-kind="styles" hidden></button>{kinds.map((k) => <button data-kind={k.id}>{k.en}</button>)}</nav><div class="lang"><select data-tongue></select><span aria-hidden="true"></span></div><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg></button></div>
+    <div class="tabs"><nav id="kinds" aria-label="Ko nori klausyti"><button data-kind="do"></button><button data-kind="all">Visos</button><button data-kind="mine">Mano</button><button data-kind="styles"></button>{kinds.map((k) => <button data-kind={k.id}>{k.en}</button>)}</nav><div class="lang"><select data-tongue></select><span aria-hidden="true"></span></div><button class="gear" data-set><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2h3v7h2v5H7v8H4v-8H2V9h2zm7 0h3v11h2v5h-2v4h-3v-4H9v-5h2zm7 0h3v3h2v5h-2v12h-3V10h-2V5h2z"/></svg></button></div>
   </header>
   <section id="me" hidden>
     <canvas id="sash" aria-hidden="true"></canvas>
