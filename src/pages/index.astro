@@ -81,15 +81,19 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 </section>
 <dialog id="set" aria-labelledby="set-h">
   <div class="bar"><h2 id="set-h"></h2><button id="set-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button></div>
+  <div class="sets"><div class="s-a">
   <button id="app-in" class="wide" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v8h4l-6 6-6-6h4zM4 19h16v3H4z"/></svg><span><b></b><small></small></span></button>
   <button id="car"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l3 8v8h-4v-3H6v3H2v-8zm2 3-2 5h14l-2-5zM5 13v2h3v-2zm11 0v2h3v-2z"/></svg><span><b></b><small></small></span></button>
+  </div><div class="s-b">
   <h3 id="eq-h"></h3><p id="eq-note" role="status" hidden></p>
   <div id="eq">{[0, 1, 2, 3, 4].map(() => <label class="fader"><output></output><div class="cloth"><div class="dim"><canvas></canvas></div><div class="lit"><canvas></canvas></div><i></i></div><input type="range" min="-10" max="10" step="1" value="0" /><span></span></label>)}</div>
   <div id="presets">{['flat', 'bass', 'voice', 'bright', 'soft', 'hall'].map((p) => <button data-preset={p}></button>)}</div>
+  </div><div class="s-c">
   <button class="switch" id="even" role="switch"><b></b><small></small><i></i></button>
   <button class="switch" id="hiss" role="switch"><b></b><small></small><i></i></button>
   <div class="tongue"><b id="tongue"></b><button data-lang="lt" lang="lt">Lietuvių</button><button data-lang="en" lang="en">English</button></div>
   <div class="history"><p id="local"></p><button id="wipe"></button></div>
+  </div></div>
 </dialog>
 <dialog id="nap" aria-labelledby="nap-h">
   <h2 id="nap-h"></h2><p id="nap-p"></p>

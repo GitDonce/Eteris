@@ -135,7 +135,8 @@ li:has(>a[aria-current]) .heart{color:var(--ink)}.heart:focus-visible{outline-of
 .top b{overflow:hidden;text-overflow:ellipsis}#sleep{margin-left:auto}#sleep span,#fav span{font-size:16px;font-weight:650;white-space:nowrap}.long{display:none}#sleep,#fav{gap:7px}
 @container(min-width:560px){.top{gap:22px}#fav .long{display:inline}#fav{margin-right:0}#sleep span,#fav span{font-size:18px}}
 @container(max-width:300px){#sleep span{display:none}}
-dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);box-sizing:border-box;padding:26px 24px 22px;border:5px solid var(--ink);background:var(--bg);color:var(--ink);zoom:var(--big,1)}dialog::backdrop{background:#000a}
+/* The window is enlarged by --big, and so are vw and vh inside it, so divide them back */
+dialog{width:min(420px,calc(100vw/var(--big,1) - 32px));max-height:calc(100vh/var(--big,1) - 24px);max-height:calc(100dvh/var(--big,1) - 24px);box-sizing:border-box;padding:26px 24px 22px;border:5px solid var(--ink);background:var(--bg);color:var(--ink);zoom:var(--big,1)}dialog::backdrop{background:#000a}
 #nap h2{font-size:27px;line-height:1.15}#nap p{margin:0 0 18px;font-size:18px}#nap div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 #nap button{width:100%;min-height:62px;padding:8px;border:2.5px solid var(--ink);font-size:20px;font-weight:750}#nap button[aria-pressed=true],#nap button:active{background:var(--ink);color:var(--bg)}@media(hover:hover){#nap button:hover{background:var(--ink);color:var(--bg)}}
 @media(max-height:430px){#nap{padding:12px 18px}#nap p{display:none}#nap button{min-height:44px}#nap h2{font-size:22px}#nap div{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}}
@@ -143,8 +144,8 @@ dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 24px);max-hei
 .gear{flex:none;height:46px;display:flex;align-items:center;gap:8px;font-weight:750}.gear svg{width:22px;height:22px}.tabs{display:flex}.tabs nav{flex:1}.tabs .gear{display:none;height:44px;width:48px}
 .find .gear span{display:none}@media(min-width:1700px){.find .gear span{display:inline}}
 @media(max-width:599px) and (orientation:portrait){.find .gear{display:none}.tabs .gear{display:flex}}@media(max-width:420px) and (orientation:landscape){.find .gear{display:none}.tabs .gear{display:flex}}
-#set{width:min(500px,calc(100vw - 24px));padding:18px 22px 22px;font-stretch:88%;overscroll-behavior:contain;scrollbar-color:var(--ink) transparent}
-.bar{display:flex;align-items:center;justify-content:space-between}.bar h2{margin:0;font-size:27px}#set-x{width:48px;height:48px;margin-right:-10px}
+#set{--side:22px;width:min(500px,calc(100vw/var(--big,1) - 24px));padding:0 var(--side) 22px;scroll-padding:76px 0 16px;font-stretch:88%;overscroll-behavior:contain;scrollbar-color:var(--ink) transparent}
+.bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;margin:0 calc(-1*var(--side));padding:12px var(--side) 8px;background:var(--bg)}.bar h2{margin:0;font-size:27px}#set-x{width:48px;height:48px;margin-right:-10px}
 #set h3{margin:6px 0 0;font-size:18px;font-weight:750}#eq-note{margin:6px 0 0;padding:10px 12px;border:2px solid;font-size:15px}
 #eq{display:flex;justify-content:space-between;gap:4px;padding:10px 0 14px}#eq.no .cloth{opacity:.45}
 .fader{position:relative;width:54px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:15px;font-weight:650;user-select:none;-webkit-user-select:none}.fader output{font-variant-numeric:tabular-nums;font-weight:750;font-size:17px}.fader>span{font-stretch:76%}
@@ -153,11 +154,15 @@ dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 24px);max-hei
 .fader input{position:absolute;inset:0;opacity:0;pointer-events:none}.fader:has(:focus-visible) .cloth{outline:2px solid;outline-offset:7px}
 #presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#presets button,.tongue button{min-height:50px;padding:4px 6px;border:2px solid;font-weight:750;line-height:1.1}
 #set button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.switch{position:relative;display:block;width:100%;min-height:62px;padding:9px 76px 9px 0;text-align:start;border-bottom:2px solid color-mix(in srgb,var(--ink) 35%,transparent)}#presets+.switch{margin-top:8px}.switch b,.switch small{display:block}.switch b{font-size:18px;font-weight:750}.switch small{font-size:14px}
+.switch{position:relative;display:block;width:100%;min-height:62px;padding:9px 76px 9px 0;text-align:start;border-bottom:2px solid color-mix(in srgb,var(--ink) 35%,transparent)}.s-c{margin-top:8px}.switch b,.switch small{display:block}.switch b{font-size:18px;font-weight:750}.switch small{font-size:14px}
 .switch i{position:absolute;right:0;top:50%;width:60px;height:32px;margin-top:-16px;border:2.5px solid}.switch i::after{content:"";position:absolute;inset:3px auto 3px 3px;width:22px;background:var(--ink);opacity:.5}.switch[aria-checked=true] i{background:var(--ink);border-color:var(--ink)}.switch[aria-checked=true] i::after{left:auto;right:3px;background:var(--bg);opacity:1}
 .tongue{display:flex;align-items:center;gap:8px;padding-top:14px}.tongue b{margin-right:auto;font-size:18px;font-weight:750}.tongue button{padding-inline:14px}
-@media(max-height:560px){.cloth{height:96px}#set{padding-block:8px 14px}}
-@media(max-width:379px){#set{padding-inline:16px}#presets button{font-stretch:74%;padding-inline:2px}}
+@media(min-width:660px) and (orientation:landscape){#set{width:min(900px,calc(100vw/var(--big,1) - 24px))}.sets{display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(0,1fr);grid-template-areas:"a b" "c b";column-gap:32px}.s-a{grid-area:a}.s-b{grid-area:b}.s-c{grid-area:c;margin-top:0}}
+@media(max-height:560px){.cloth{height:96px}#set{padding-bottom:14px}.bar{padding-block:4px}#eq{padding:6px 0 10px}#set :is(#car,#app-in){min-height:56px;margin:4px 0 10px;padding-block:5px}}
+@media(max-width:379px){#set{--side:16px}#presets button{font-stretch:74%;padding-inline:2px}.bar h2{font-size:23px;font-stretch:100%}.tongue{flex-wrap:wrap}#nap{padding-inline:16px}#nap button{font-size:18px;font-stretch:80%}}
+@media(min-width:660px) and (max-width:799px) and (orientation:landscape){.sets{column-gap:22px}#presets button{font-stretch:74%;padding-inline:2px}.tongue button{padding-inline:9px}}
+@media(max-width:345px){#eq{zoom:.86}.tongue b{flex-basis:100%}.tongue button{flex:1}}
+@media(max-width:300px){#eq{zoom:.72}#presets{grid-template-columns:repeat(2,1fr)}}
 .history{margin-top:14px;padding-top:12px;border-top:2px solid color-mix(in srgb,var(--ink) 35%,transparent)}#local{margin:0 0 10px;font-size:14px}#wipe{width:100%;min-height:50px;padding:4px 10px;border:2px solid;font-weight:750}
 /* Car mode. Sizes follow Google's car guidelines: targets of 76px or more with space between, text of 24 to 32px. */
 #night{display:none}#car,#app-in:not([hidden]){display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:6px 0 14px;padding:8px 14px;border:2px solid;text-align:start}:is(#car,#app-in) svg{width:32px;height:32px;margin:0}:is(#car,#app-in) :is(b,small){display:block}:is(#car,#app-in) b{font-size:18px;font-weight:750}:is(#car,#app-in) small{font-size:14px}
