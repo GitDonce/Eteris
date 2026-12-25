@@ -410,6 +410,17 @@ $('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs s
 if (trial) { for (const e of document.querySelectorAll('#play .stop, .tap-play .stop')) e.setAttribute('d', 'M4 3h6v18H4zm10 0h6v18h-6z'); /* a lone square passes for decoration here */ $('fold').setAttribute('aria-label', t.fold); sheet.start({ first: keep.get('sheet', 'bar'), saved: (at) => keep.set('sheet', at), name: () => { const s = byId.get(cur); if (s) setName(s.name); } }); for (const [k, n] of [['play', t.play], ['next', t.next]]) document.querySelector(`[data-as=${k}]`).setAttribute('aria-label', n); }
 $('tuner').onclick = (e) => { if (sheet.tapped(e)) return; if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
 $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
+// In the trial the keys are joined as on an old radio, with woven arrows. Pressed, the threads run after the arrow.
+if (trial) {
+  $('app').classList.add('keyed');
+  // The arrow, then its threads: a chevron from a to b, one square of cloth at a time.
+  const chevron = (a, b) => Array.from({ length: 15 }, (_, y) => `M${a - Math.abs(y - 7)} ${y}h${b - a}v1h${a - b}z`).join('');
+  for (const [id, way] of [['prev', -1], ['next', 1]]) {
+    const svg = $(id).firstElementChild; svg.setAttribute('viewBox', '0 0 23 15');
+    svg.innerHTML = `<g${way < 0 ? ' transform="matrix(-1 0 0 1 23 0)"' : ''}>${[[17, 23], [13, 15], [10, 11], [7, 8]].map(([a, b]) => `<path d="${chevron(a, b)}"/>`).join('')}</g>`;
+    $(id).addEventListener('click', () => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches) [...svg.querySelectorAll('path')].forEach((p, i) => p.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: 220, delay: (3 - i) * 55, fill: 'backwards', easing: 'steps(2)' })); });
+  }
+}
 $('fav').onclick = () => like(cur);
 function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed', on); $('fav').lastElementChild.textContent = on ? t.kept : t.keepIt; }
 // In the favourites list an unliked station stays until you leave, so a slip is undone by tapping again.

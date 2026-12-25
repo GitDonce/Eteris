@@ -247,6 +247,11 @@ nav button{min-width:32px}
 #act{border:2px solid;padding:7px 12px;font-weight:700;flex:none}
 @media(min-width:900px){#moments h2{padding-inline:28px}#doing [data-moment]{padding-inline:28px;min-height:66px}#doing [data-moment]>b{font-size:34px!important}#going{padding-inline:28px}#moments #going b{font-size:19px;font-stretch:100%}#back{padding-inline:20px}#inside{padding-inline-end:28px}}
 #scale.none{visibility:hidden}
+/* The keys joined in one row, as on an old radio (a trial) */
+.keyed:not(.car) .keys{gap:0}.keyed:not(.car) :is(#play,#prev,#next,#skip){position:relative;margin:0}.keyed:not(.car) :is(#prev,#next){flex:1 1 0;max-width:150px;border:2px solid;overflow:hidden}.keyed :is(#prev,#next){display:grid;place-items:center}@media(max-width:330px) and (orientation:landscape){.keyed :is(#prev,#next){display:none}}.keyed:not(.car) :is(#prev,#next,#skip){margin-left:-2px}
+.keyed :is(#prev,#next) svg{width:46px;height:30px;margin:0;shape-rendering:crispEdges}.keyed .keys :focus-visible,.keyed #play{z-index:1}.keyed .vol{margin-left:18px}.far.keyed .vol{margin-left:8px}
+@media(hover:hover){.keyed:not(.car) :is(#prev,#next):hover{background:var(--ink);color:var(--bg);border-color:var(--ink)}}
+@media(min-width:900px){@container(min-width:620px){.keyed:not(.far) :is(#prev,#next) svg{width:69px;height:45px}}}.car.keyed :is(#prev,#next) svg{width:69px;height:45px}@container(min-width:560px){.car.keyed :is(#prev,#next) svg{width:92px;height:60px}}
 /* The player on phones is pulled up from a bar (a trial). sheet.js moves the layers */
 #app.sheet{grid-template:minmax(0,1fr)/minmax(0,1fr)!important;overflow:hidden;overflow:clip}
 .sheet :is(main,#tuner){grid-area:1/1}.sheet main{contain:strict}
