@@ -74,7 +74,7 @@ main{order:1}#face{order:2;border-top:5px solid var(--ink);padding-bottom:env(sa
 @media(min-width:600px){#world h2,#note,#far-note{padding-inline:28px!important}#face{--sash:136px}.body{padding:14px 28px 8px}:is(#list,#far) a,.find,#heard,footer{padding-inline:28px}nav{padding-inline:18px}#line{font-size:20px}}
 @container(min-width:690px){.vol{display:flex}#skip{margin-left:8px}}
 /* Wide screens: station poster on the left, list on the right */
-@media(min-width:900px),(min-width:740px) and (orientation:landscape),(orientation:landscape) and (max-height:560px){
+@media(min-width:900px),(orientation:landscape){
  body{grid-template:minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}main{order:2}#face{order:1;border-top:0}}
 @media(max-width:599px){#place{max-width:112px}#world h2{font-size:19px;padding-top:16px}}
 @media(max-width:379px){#face{--sash:51px}.body{padding-inline:14px}.keys button{min-width:40px}#skip{padding:0 10px}}
@@ -90,5 +90,22 @@ main{order:1}#face{order:2;border-top:5px solid var(--ink);padding-bottom:env(sa
 @media(prefers-reduced-motion:reduce){canvas,#play svg{animation:none!important}#needle,#face{transition:none}}
 @media(orientation:landscape) and (max-height:560px){#place{max-width:112px}}
 /* A small or zoomed computer window keeps the side by side look */
-@media(min-width:740px) and (max-width:899px) and (orientation:landscape) and (min-height:561px){#face{--sash:68px}.body{padding:16px 22px 12px}.vol{display:none}#skip{margin-left:auto}#place{max-width:112px}:is(#list,#far) a,.find,#heard,footer{padding-inline:20px}nav{padding-inline:10px}#world h2,#note,#far-note{padding-inline:20px!important}}
+@media(max-width:899px) and (orientation:landscape) and (min-height:561px){#face{--sash:68px}.body{padding:16px 22px 12px}.vol{display:none}#skip{margin-left:auto}#place{max-width:112px}:is(#list,#far) a,.find,#heard,footer{padding-inline:20px}nav{padding-inline:10px}#world h2,#note,#far-note{padding-inline:20px!important}}
 .vol span{flex:none}.vol{gap:12px}.vol input{min-width:0;flex:1 1 90px}
+@media(min-width:561px) and (max-width:739px) and (orientation:landscape){#face{--sash:51px}.body{padding-inline:14px}.keys button{min-width:36px}#play{width:60px}#skip{padding:0 8px}}
+/* Heavy zoom: drop what does not fit, keep search, list and play */
+.top{white-space:nowrap}
+@media(max-width:699px) and (orientation:landscape){.mark{display:none}}
+@media(max-width:560px) and (orientation:landscape){.weave,#skip{display:none}#face{--sash:0px}.body{padding-inline:14px}.keys button{min-width:36px}#play{width:60px}:is(#list,#far) a,.find,#heard,footer{padding-inline:14px}nav{padding-inline:4px}}
+@media(max-width:420px) and (orientation:landscape){#sleep{display:none}.find{gap:4px}#place{max-width:76px;font-size:14px}#q{padding-inline:8px}}
+@media(max-width:330px) and (orientation:landscape){#place,#prev,#next,#fav,.run>span{display:none}}
+/* Big screens: everything grows, and the list stays narrow enough to read across */
+@media(min-width:2200px){
+ body{--big:1.2;--list:1100px;grid-template-columns:minmax(0,1fr) var(--list)}
+ main,.top,#line,.keys{zoom:var(--big)}#face{--sash:clamp(238px,10vw,680px)}}
+@media(min-width:3000px) and (min-height:1700px){body{--big:1.7;--list:1640px}}
+@media(min-width:5000px) and (min-height:2800px){body{--big:3.2;--list:3200px}}
+/* Ultrawide: two columns of stations */
+@media(min-width:2800px) and (min-aspect-ratio:2/1){body{--list:calc(1360px*var(--big))}:is(#list,#far){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}:is(#list,#far) li{display:grid}}
+@media(min-width:2200px) and (max-width:2799px) and (min-aspect-ratio:23/10){body{--list:1300px}:is(#list,#far){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}:is(#list,#far) li{display:grid}}
+@media(min-width:2200px){#scale{height:calc(66px*var(--big))}.run span{font-size:calc(14px*var(--big))}.run>i,#stops i{bottom:calc(22px*var(--big))}.run>i{width:calc(1px*var(--big))}#stops i{width:calc(3px*var(--big));height:calc(20px*var(--big))}#needle{width:calc(8px*var(--big));bottom:calc(21px*var(--big))}}

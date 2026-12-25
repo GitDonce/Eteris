@@ -129,7 +129,7 @@ $('q').onkeydown = (e) => {
   if (e.key !== 'Enter' && e.key !== 'Escape') return;
   const first = visible()[0]; $('q').blur();
   if (e.key === 'Enter') { if (first) choose(first.id); else hasty = seeking; }
-  if (e.key === 'Escape' || (first && first.cc === undefined)) { $('q').value = ''; view(); }
+  if (e.key === 'Escape' || (first && first.cc === undefined)) { $('q').value = ''; view(); reveal(); }
 };
 for (const b of document.querySelectorAll('[data-kind]')) b.onclick = () => {
   $('q').value = '';
@@ -161,6 +161,7 @@ function places(codes) {
 }
 
 /* The poster */
+const reveal = () => document.querySelector(`main a[data-id="${CSS.escape(cur)}"]`)?.parentElement.scrollIntoView({ block: 'nearest' });
 function pick(id, tap) {
   const s = byId.get(id), same = id === cur; if (!s) return;
   if (!same) { cur = id; keep.set('last', id); history.replaceState(null, '', '#' + id); }
@@ -168,7 +169,7 @@ function pick(id, tap) {
   else if (state === 'dead') state = 'off';
   if (!same && s.cc !== undefined) { remember(); if (want) globe.count(s); }
   paint(); fill();
-  if (!tap || !same) document.querySelector(`main a[data-id="${CSS.escape(id)}"]`)?.parentElement.scrollIntoView({ block: 'nearest' });
+  if (!tap || !same) reveal();
   if (s.cc !== undefined && want) loadSongs();
 }
 const remember = () => keep.set('abroad', [...new Set([...favs, cur])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
