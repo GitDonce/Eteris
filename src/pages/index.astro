@@ -75,7 +75,7 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
     <ol id="ranks"></ol><p id="top-none"></p>
   </section>
   <section id="heard" hidden><h2 id="heard-h">Ką girdėjai</h2><ol id="log"></ol></section>
-  <footer>{preview && <p><b>Peržiūra be garso / Preview without sound.</b> {JSON.parse(preview).at}, dalis pasaulio stočių.</p>}<p id="fine">Garsas eina tiesiai iš pačių stočių, Eteris jo neįrašo ir neretransliuoja. Apsilankymai skaičiuojami be slapukų, tavo klausymo istorija niekur nesiunčiama.</p><p><span id="src">Pasaulio stočių sąrašas:</span> <a href="https://www.radio-browser.info/" target="_blank" rel="noopener">Radio Browser</a>.</p></footer>
+  {preview && <footer><p><b>Peržiūra be garso / Preview without sound.</b> {JSON.parse(preview).at}, dalis pasaulio stočių.</p></footer>}
 </main>
 <section id="drive" hidden>
   <div class="gates"><button data-road="mine"></button><button data-road="all"></button><button id="dice"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M2 2h20v20H2zm4 4v4h4V6zm8 0v4h4V6zm-4 4v4h4v-4zm-4 4v4h4v-4zm8 0v4h4v-4z"/></svg><span></span></button><button id="leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button></div>
@@ -109,6 +109,5 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
 </dialog>
 </div>
 <script>import '../scripts/app.js';</script>
-<script>import '../scripts/count.js';</script>
 </body>
 </html>

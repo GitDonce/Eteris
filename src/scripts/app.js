@@ -11,6 +11,7 @@ import * as globe from './world.js';
 import { here, lang, t, tongues } from './words.js';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
+import { played, visit } from './count.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -48,7 +49,7 @@ function speak() {
   document.documentElement.lang = lang; document.title = t.title;
   const put = (id, text) => { $(id).textContent = text; }, say = (id, text) => $(id).setAttribute('aria-label', text);
   $('q').placeholder = t.search; say('q', t.search); say('place', t.place); say('prev', t.prev); say('next', t.next); say('fav', t.fav); say('scale', t.scale); say('play', t.play);
-  put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard); put('fine', t.fine); put('src', t.src);
+  put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard);
   $('who').placeholder = t.name; say('who', t.name); put('favs-h', t.favs); put('favs-none', t.noFavs); put('top-h', t.top); put('local', t.local); put('wipe', t.wipe);
   for (const b of document.querySelectorAll('[data-period]')) b.textContent = b.dataset.period === 'week' ? t.week : t.ever;
   const names = { all: t.all, mine: t.mine, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
@@ -652,12 +653,13 @@ addEventListener('storage', ({ key }) => {
 });
 function tally() {
   const now = Date.now(), pos = sound.position();
-  if (mark.id && pos > mark.pos && !SNAP) { reread(); stats.add(st, mark.id, Math.min(pos - mark.pos, (now - mark.at) / 1000), now); keep.set('stats', st); }
+  if (mark.id && pos > mark.pos && !SNAP) { const sec = Math.min(pos - mark.pos, (now - mark.at) / 1000); reread(); stats.add(st, mark.id, sec, now); keep.set('stats', st); if (sec > 0) played(mark.id, sec, keep, stats.day(now), SONGS.replace(/songs$/, 'play')); }
   mark.pos = pos; mark.at = now;
 }
 setInterval(tally, 5000);
 setInterval(() => { if (state === 'live' && document.activeElement !== $('who')) profile(); }, 60000);
 addEventListener('pagehide', tally);
+visit();
 
 /* Start */
 // The radio plays as soon as the site opens, unless it was paused by hand last time.

@@ -35,3 +35,6 @@ everywhere, Lithuanian stations first. Visitors from abroad start in their own c
 
 `public/manifest.webmanifest` and `public/sw.js` let people add it to the home screen and open it without a connection.
 Change the `BOX` name in `sw.js` when old saved copies should be thrown away.
+
+The worker also counts how many people listen to each station (`worker/plays.mjs`): only totals per day, never who.
+They can be seen only in the owner's Cloudflare dashboard.

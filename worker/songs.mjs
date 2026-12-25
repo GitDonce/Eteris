@@ -3,6 +3,7 @@
 // Only known stations can be asked for, so it is not an open proxy.
 import { parseSong, readIcy } from '../src/data/icy.js';
 import stations from '../src/data/stations.json' with { type: 'json' };
+export { Plays } from './plays.mjs';
 
 const byId = new Map(stations.map((s) => [s.id, s]));
 const TTL = 12; // seconds one reading is reused for every listener
@@ -11,6 +12,26 @@ const TTL = 12; // seconds one reading is reused for every listener
 async function readPower(s) {
   const d = await (await fetch(s.feed, { signal: AbortSignal.timeout(6000) })).json();
   return d.artistName && d.songTitle ? parseSong(`${d.artistName} - ${d.songTitle}`, s.name) : null;
+}
+
+const HOME = 'https://rolledbytwo.github.io';
+// Adds one listener to a station. The totals can be seen only inside the owner's Cloudflare account.
+const called = new Map();
+async function nameOf(id) {
+  if (byId.has(id)) return byId.get(id).name;
+  if (!called.has(id)) {
+    const r = await fetch(`https://de1.api.radio-browser.info/json/stations/byuuid?uuids=${id.slice(2)}`, { signal: AbortSignal.timeout(6000) }).then((r) => r.json()).catch(() => null);
+    if (!r) return '?'; // the list did not answer: the listener still counts
+    called.set(id, r[0] ? `${r[0].name.trim().slice(0, 80)} (${r[0].countrycode || '?'})` : null);
+  }
+  return called.get(id);
+}
+async function play(request, env, url) {
+  const head = { 'access-control-allow-origin': '*', 'cache-control': 'no-store' }, box = env?.PLAYS, id = url.searchParams.get('id') ?? '';
+  const name = box && request.method === 'POST' && request.headers.get('origin') === HOME && (byId.has(id) || /^w-[0-9a-f-]{36}$/.test(id)) && await nameOf(id);
+  if (!name) return new Response('No', { status: 400, headers: head });
+  await box.get(box.idFromName('all')).fetch('https://plays/?' + new URLSearchParams({ id, name, who: request.headers.get('cf-connecting-ip') ?? '' }));
+  return new Response(null, { status: 204, headers: head });
 }
 
 const memo = new Map();
@@ -42,9 +63,10 @@ async function song(s) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const head = { 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${TTL}` };
     const url = new URL(request.url);
+    if (url.pathname === '/play') return play(request, env, url);
     if (url.pathname !== '/songs') return new Response('Not found', { status: 404, headers: head });
     const ids = [...new Set((url.searchParams.get('ids') ?? '').split(','))].slice(0, 30);
     const far = ids.filter((id) => /^w-[0-9a-f-]{36}$/.test(id)).slice(0, 12);
