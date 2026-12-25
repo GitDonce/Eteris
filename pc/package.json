@@ -7,16 +7,89 @@
   "author": "rolledbytwo",
   "homepage": "https://rolledbytwo.github.io/Eteris/",
   "main": "main.js",
-  "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
-  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "test": "node test.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "^1.60.0"
+  },
   "build": {
     "appId": "io.github.rolledbytwo.eteris",
     "artifactName": "Eteris-${os}-${arch}.${ext}",
-    "files": ["main.js", "preload.js", "window.css", "offline.html", "build/*.png"],
-    "electronLanguages": ["en-US", "lt"],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
-    "nsis": { "oneClick": true, "perMachine": false, "deleteAppDataOnUninstall": true },
-    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "category": "public.app-category.music", "identity": "-", "hardenedRuntime": false, "gatekeeperAssess": false },
-    "linux": { "target": ["AppImage"], "category": "AudioVideo" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "window.css",
+      "offline.html",
+      "build/icon.png",
+      "build/tray*.png"
+    ],
+    "electronLanguages": [
+      "en-US",
+      "lt"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.music",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "icon": "build/icon-mac.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "AudioVideo"
+    },
+    "dmg": {
+      "title": "Eteris",
+      "background": "build/dmg.png",
+      "iconSize": 104,
+      "iconTextSize": 13,
+      "window": {
+        "width": 640,
+        "height": 420
+      },
+      "contents": [
+        {
+          "x": 180,
+          "y": 212,
+          "type": "file"
+        },
+        {
+          "x": 460,
+          "y": 212,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    }
   }
 }

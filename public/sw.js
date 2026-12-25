@@ -11,7 +11,7 @@ addEventListener('install', (e) => e.waitUntil((async () => {
 addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('eteris-') && k !== BOX) await caches.delete(k); await clients.claim(); })()));
 addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(registration.scope)) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(registration.scope) || u.pathname.endsWith('.apk')) return;
   const save = async (res) => { if (res.ok) (await caches.open(BOX)).put(e.request, res.clone()); return res; };
   e.respondWith(u.pathname.includes('/_astro/')
     ? caches.match(e.request).then((hit) => hit ?? fetch(e.request).then(save))

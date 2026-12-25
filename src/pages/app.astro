@@ -1,0 +1,32 @@
+---
+// Where the apps are downloaded. "ready" in data/apps.json is turned on once the computer files are on the Releases page.
+import '@fontsource-variable/anybody/wdth.css';
+import '../styles/site.css';
+import '../styles/app.css';
+import apps from '../data/apps.json';
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const rows = [
+  { id: 'android', name: 'Android', href: `${base}Eteris.apk`, mb: 0.5, ready: true },
+  ...(['windows', 'mac', 'linux'] as const).map((id) => ({ id, name: { windows: 'Windows', mac: 'Mac', linux: 'Linux' }[id], href: apps.from + apps[id][0], mb: apps[id][1] as number, ready: apps.ready })),
+  { id: 'iphone', name: 'iPhone, iPad', href: '', mb: 0, ready: false },
+];
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Get the Eteris app</title>
+<meta name="description" content="Eteris radio as an app for Android, Windows, Mac and Linux.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a63a33">
+<link rel="icon" href={`${base}icon.svg`} type="image/svg+xml">
+</head>
+<body class="get">
+<section id="poster">
+  <div class="words"><a href={base} id="back">Eteris</a><h1><span>Eteris</span><span id="h2">app</span></h1><p id="lead"></p><a id="main" hidden><b></b><small></small></a></div>
+  <div class="cloth" aria-hidden="true"><canvas></canvas></div>
+</section>
+<ul id="apps">{rows.map((r) => <li data-id={r.id} data-ready={r.ready ? '' : undefined}><div><h2>{r.name}</h2><p></p></div>{r.id !== 'iphone' && <a href={r.ready ? r.href : undefined} data-mb={r.mb}></a>}</li>)}</ul>
+<script>import '../scripts/get.js';</script>
+</body>
+</html>

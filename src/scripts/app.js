@@ -687,11 +687,10 @@ addEventListener('keydown', (e) => {
   if (e.defaultPrevented || e.repeat || e.shiftKey || e.altKey) return;
   if ((e.key === 'F5' && !e.ctrlKey && !e.metaKey) || (e.code === 'KeyR' && e.ctrlKey !== e.metaKey)) { e.preventDefault(); location.reload(); }
 });
-// Installed as an app, browsers usually let the radio start by itself.
-let offer; $('app-in').lastElementChild.children[0].textContent = t.app; $('app-in').lastElementChild.children[1].textContent = t.app2;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; $('app-in').hidden = false; });
-addEventListener('appinstalled', () => { $('app-in').hidden = true; });
-$('app-in').onclick = async () => { $('app-in').hidden = true; await offer?.prompt(); offer = null; };
+// The download page opens beside the radio, so the sound goes on. Not offered inside the app itself, nor on a TV.
+$('app-in').lastElementChild.children[0].textContent = t.app; $('app-in').lastElementChild.children[1].textContent = t.app2;
+$('app-in').hidden = tv || matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
+addEventListener('beforeinstallprompt', (e) => e.preventDefault()); // no banner over the radio
 let spare = 0; // a first visit should not end on a silent station, so a few of the next ones are tried
 let newcomer = false; // first visit from abroad: begin on a station from there
 async function open(id) {

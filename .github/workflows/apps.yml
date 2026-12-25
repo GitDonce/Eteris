@@ -1,5 +1,5 @@
 # Builds the apps: Windows, Mac and Linux from pc/, Android from android/. Started by hand, or by a tag such as apps-1.0.0.
-# With a tag the PC apps are also put on the Releases page, marked as a trial version.
+# With a tag the PC apps are also put on that tag's page in Releases, which may already exist.
 name: Apps
 on:
   workflow_dispatch:
@@ -19,6 +19,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
+      - run: npm test
+        if: runner.os != 'Linux'
+      - run: xvfb-run -a npm test
+        if: runner.os == 'Linux'
       - run: npm run dist
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - uses: actions/upload-artifact@v4
@@ -54,5 +58,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { pattern: pc-*, path: files, merge-multiple: true }
-      - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --prerelease --title "Eteris for the computer (trial)" --notes "Windows, Mac and Linux. Closing the window hides Eteris next to the clock and the radio plays on. The apps are not signed yet, so Windows and Mac warn before the first start."
+      - run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Eteris for the computer" --notes "Windows, Mac and Linux. Closing the window hides Eteris next to the clock and the radio plays on. The apps are not signed yet, so Windows and Mac warn before the first start."
+          gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber
         env: { GH_TOKEN: '${{ github.token }}' }
