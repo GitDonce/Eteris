@@ -1,4 +1,4 @@
-import { isTv, keyOf, walk } from './remote.js';
+import { byKeys, isTv, keyOf, point, walk } from './remote.js';
 import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
 import { parseSong, readIcy, watcher } from '../data/icy.js';
@@ -8,6 +8,7 @@ import { here, lang, t } from './words.js';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
 
+const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL, SNAP = import.meta.env.PUBLIC_PREVIEW;
 const $ = (id) => document.getElementById(id);
 const make = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, props);
@@ -242,7 +243,7 @@ function say(words) { clearTimeout(telling); telling = setTimeout(() => { if (to
 function line() {
   const s = byId.get(cur), g = songs[cur], p = $('line'); if (!s) return; p.replaceChildren();
   const add = (...a) => { const e = make(...a); p.append(e); return e; };
-  if (state === 'dead') { add('b', SNAP ? t.mute : t.dead); add('span', SNAP ? t.mute2 : t.dead2); }
+  if (state === 'dead') { add('b', SNAP ? t.mute : t.dead); add('span', SNAP ? t.mute2 : t.dead2 + (tv && sound.why ? ` (${sound.why})` : '')); }
   else if (g) { add('b', g.title); add('span', g.artist); add('a', 'Spotify', { href: spotify(g), target: '_blank', rel: 'noopener' }).setAttribute('aria-label', t.spotify); }
   else { add('b', about(s)); if (state === 'load' && !sound.lost) add('span', t.load); }
   if (state === 'off' && sound.blocked) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
@@ -268,9 +269,9 @@ $('skip').onclick = () => {
   if (!ids.length) return;
   passed.push(cur); want = true; pick(ids[Math.floor(Math.random() * ids.length)]);
 };
-$('play').onclick = toggle;
+$('play').onclick = () => (tv ? KEYS.MediaPlayPause() : toggle()); // some TVs send one press of OK twice
 // The poster itself plays and pauses too. A near miss beside a button, or marking the song name to copy it, does nothing.
-$('tuner').onclick = (e) => { if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) toggle(); };
+$('tuner').onclick = (e) => { if (!e.target.closest('button, a, label, input, .keys, .top, #scale') && !String(getSelection())) $('play').onclick(); };
 $('prev').onclick = () => hop(-1); $('next').onclick = () => hop(1);
 $('fav').onclick = () => like(cur);
 function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed', on); $('fav').lastElementChild.textContent = on ? t.kept : t.keepIt; }
@@ -371,22 +372,34 @@ function setNap(m) {
   $('sleep').setAttribute('aria-label', m ? `${t.ends} ${clock(end)}` : `${t.napOff} ${t.napH}`); $('sleep').title = t.napH;
   if (m) napTimer = setInterval(() => { if (Date.now() >= end) { want = false; hush(); sound.stop(); setNap(0); } }, 1000);
 }
+// A station that fails is looked for at its other addresses before it is called silent.
+const rescued = new Set();
+async function rescue(id) {
+  const s = byId.get(id), more = await globe.spares(s).catch(() => []);
+  if (cur !== id || !want || state !== 'load') return;
+  if (more.length) { s.streams = [...s.streams, ...more]; sound.play(s); } else changed('dead');
+}
 sound.onState((s) => {
+  if (s === 'dead' && want && !SNAP && !rescued.has(cur)) { rescued.add(cur); changed('load'); rescue(cur); } else changed(s);
+});
+function changed(s) {
   if (s === 'live') want = true; else if (s === 'off') want = false;
   if (s === 'live') { spare = 0; keep.set('quiet', false); }
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = s === 'live' || s === 'load' ? 'playing' : 'paused';
   tally(); state = s; allowed(); mark.id = s === 'live' ? cur : null; mark.pos = sound.position(); mark.at = Date.now(); document.body.dataset.sound = s; $('play').setAttribute('aria-label', s === 'live' || s === 'load' ? t.stop : t.play); line(); note(); 
   if (s === 'dead' && !SNAP && byId.has(cur)) say(`${byId.get(cur).name}. ${t.dead}`);
   if (s === 'dead' && spare-- > 0) { const n = list[list.findIndex((x) => x.id === cur) + 1]; if (n) setTimeout(() => { if (state === 'dead') { want = true; pick(n.id); } }); }
-});
+}
 // Buttons on a steering wheel, headset or keyboard. Most arrive through the media session, some car browsers send them as plain keys.
-const tv = isTv(); document.documentElement.classList.toggle('tv', tv);
 let pressed = [];
-const press = (k, f) => () => { if (pressed[0] === k && Date.now() - pressed[1] < 250) return; pressed = [k, Date.now()]; f(); };
+const press = (k, f) => () => { if (pressed[0] === k && Date.now() - pressed[1] < (tv && k === 'on' ? 600 : 250)) return; pressed = [k, Date.now()]; f(); };
 const start = () => { if (!want || state === 'dead' || state === 'off') { want = false; toggle(); } }, rest = () => { if (want) toggle(); };
 const BUTTONS = { play: press('on', start), pause: press('on', rest), stop: press('on', rest), nexttrack: press('next', () => hop(1)), previoustrack: press('prev', () => hop(-1)) };
-const KEYS = { MediaPlay: BUTTONS.play, MediaPause: BUTTONS.pause, MediaStop: BUTTONS.stop, MediaPlayPause: press('on', toggle), MediaTrackNext: BUTTONS.nexttrack, MediaTrackPrevious: BUTTONS.previoustrack, ChannelUp: BUTTONS.nexttrack, ChannelDown: BUTTONS.previoustrack };
+// With the frame on another station, play means that one.
+const framed = () => { const id = tv && byKeys && document.activeElement?.closest('main a[data-id]')?.dataset.id; if (!id || id === cur) return false; choose(id); return true; };
+const KEYS = { MediaPlay: press('on', () => framed() || start()), MediaPause: BUTTONS.pause, MediaStop: BUTTONS.stop, MediaPlayPause: press('on', () => { if (tv && !want && Date.now() - sound.outside < 600) { hush(); return; } if (want || !framed()) toggle(); }), MediaTrackNext: BUTTONS.nexttrack, MediaTrackPrevious: BUTTONS.previoustrack, ChannelUp: BUTTONS.nexttrack, ChannelDown: BUTTONS.previoustrack };
 if ('mediaSession' in navigator) for (const k in BUTTONS) try { navigator.mediaSession.setActionHandler(k, BUTTONS[k]); } catch {}
+sound.asked(start);
 addEventListener('keydown', (e) => {
   const key = keyOf(e);
   if (KEYS[key]) { e.preventDefault(); if (!e.repeat || KEYS[key] === BUTTONS.nexttrack || KEYS[key] === BUTTONS.previoustrack) KEYS[key](); return; }
@@ -517,7 +530,18 @@ function greet() {
 }
 // Browsers may hold sound back until the page is touched. Then the first touch or key starts it.
 // Enter or space on a button presses it a moment later, and that press counts.
-for (const k of ['click', 'keydown']) addEventListener(k, (e) => { if (k === 'keydown' && /^(Enter| )$/.test(e.key) && e.target.closest?.('button, a')) return; if (sound.blocked && !want) greet(); });
+// Pressing down is the earliest moment they allow, so a press anywhere but on something with its own job counts at once.
+for (const k of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(k, (e) => {
+  if (!sound.blocked || want || keep.get('quiet')) return;
+  if (k === 'keydown' && /^(Enter| )$/.test(e.key) && e.target.closest?.('button, a')) return;
+  if ((k === 'pointerdown' || k === 'touchend') && e.target.closest?.('#tuner, button, a, select, label')) return;
+  greet();
+});
+// Installed as an app, browsers usually let the radio start by itself.
+let offer; $('app-in').lastElementChild.children[0].textContent = t.app; $('app-in').lastElementChild.children[1].textContent = t.app2;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; $('app-in').hidden = false; });
+addEventListener('appinstalled', () => { $('app-in').hidden = true; });
+$('app-in').onclick = async () => { $('app-in').hidden = true; await offer?.prompt(); offer = null; };
 let spare = 0; // a first visit should not end on a silent station, so a few of the next ones are tried
 let newcomer = false; // first visit from abroad: begin on a station from there
 async function open(id) {

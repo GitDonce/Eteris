@@ -91,6 +91,13 @@ export async function search(q) {
   if (done.every((d) => d.status === 'rejected')) throw new Error('offline');
   return clean(done.flatMap((d) => d.value ?? []));
 }
+// The same station is often listed more than once. When it fails, the other addresses may work, MP3 first as everything plays it.
+export async function spares(s) {
+  if (baked) return [];
+  const same = (r) => bare(r.name.split(/\s*[|[(]/)[0]) === bare(s.name) && r.countrycode === (s.cc ?? 'LT');
+  const l = (await get(`stations/search?name=${encodeURIComponent(s.name)}&${best(60)}`)).filter(same).sort((a, b) => (b.codec === 'MP3') - (a.codec === 'MP3'));
+  return [...new Set(l.flatMap((r) => [r.url_resolved, r.url]))].filter((u) => /^https:/.test(u) && !/\.(pls|m3u|asx|xspf)\b/i.test(u) && !s.streams.includes(u)).slice(0, 4);
+}
 export async function one(id) { return clean(await get(`stations/byuuid/${encodeURIComponent(id.slice(2))}`))[0]; }
 // Radio Browser asks players to report a listen; that keeps its popularity order honest.
 export function count(s) { if (!baked) fetch(`https://${HOSTS[0]}.api.radio-browser.info/json/url/${s.id.slice(2)}`).catch(() => {}); }

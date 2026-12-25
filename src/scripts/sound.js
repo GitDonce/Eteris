@@ -8,6 +8,11 @@ export const position = () => audio.currentTime;
 const heard = new Set();
 export const onState = (f) => heard.add(f);
 const say = (s) => heard.forEach((f) => f(s));
+// TVs are slow, claim formats they cannot play, and press play or pause on a player by themselves.
+let tv = false; export const onTv = () => { tv = true; };
+export let outside = 0; // when something other than this site last paused it
+export let why = ''; // what went wrong last, for the TV screen
+let stopped = 0, ready = null; // a station held back by the browser, already loading so the first touch is heard at once
 
 /* Equalizer */
 const HZ = [70, 250, 1000, 3500, 10000], refused = new Set();
@@ -26,7 +31,7 @@ function shape() {
   to(chain.dry.gain, fx.even ? 0 : 1); to(chain.wet.gain, fx.even ? 0.8 : 0);
 }
 function build() {
-  if (chain) return;
+  if (chain) return; wake();
   const pre = ctx.createGain(), dry = ctx.createGain(), wet = ctx.createGain(), press = ctx.createDynamicsCompressor();
   const bands = HZ.map((hz, i) => { const f = ctx.createBiquadFilter(); f.type = i === 0 ? 'lowshelf' : i === 4 ? 'highshelf' : 'peaking'; f.frequency.value = hz; f.Q.value = 0.9; return f; });
   press.threshold.value = -32; press.knee.value = 24; press.ratio.value = 5; press.attack.value = 0.01; press.release.value = 0.35;
@@ -40,6 +45,7 @@ function noise(level) {
   hiss.gain.setTargetAtTime(fx.hiss ? level * volume * 0.09 : 0, ctx.currentTime, 0.07);
 }
 function wake() {
+  if (tv && !shaped()) return; // some TVs have room for one sound at a time, so no hiss there
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const n = ctx.sampleRate * 2, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
@@ -58,9 +64,9 @@ const later = (k, f, ms) => { clearTimeout(timers[k]); timers[k] = setTimeout(f,
 const calm = (...ks) => ks.forEach((k) => clearTimeout(timers[k]));
 // The player about to be used again keeps its place: letting go of it would also let go of the car's or phone's media buttons.
 function drop(keep) {
-  calm('guard', 'stall', 'again', 'held'); hls?.destroy(); hls = null;
+  calm('guard', 'stall', 'again', 'held', 'ready'); hls?.destroy(); hls = null; ready = null;
   for (const a of [plain, tuned]) {
-    a.onerror = a.onplaying = a.onwaiting = a.onended = a.onpause = null;
+    a.onerror = a.onplaying = a.onwaiting = a.onended = a.onpause = a.ontimeupdate = null;
     if (!a.hasAttribute('src')) continue;
     a.pause(); if (a !== keep) { a.removeAttribute('src'); a.load(); }
   }
@@ -75,49 +81,75 @@ function relink(s, mine) {
   say('load'); later('again', () => attempt(s, 0, mine), Math.min(400 * 2 ** tries++, 5000));
 }
 addEventListener('online', () => { if (on && lost) { tries = 0; attempt(now, 0, ++run); } });
+// Every way to play a station: each address, and for playlists both the browser's own player and ours.
+function ways(s) {
+  return s.streams.flatMap((url, n) => {
+    if (!(s.hls && n === 0) && !/\.m3u8/i.test(url)) return [{ url }];
+    const own = { url, list: true }, lib = { url, list: true, lib: true };
+    return !plain.canPlayType('application/vnd.apple.mpegurl') ? [lib] : tv ? [lib, own] : [own, lib];
+  });
+}
 async function attempt(s, i, mine, bare = false) {
   if (mine !== run) return;
-  if (i >= s.streams.length) { if (lived) { relink(s, mine); return; } drop(); noise(0); on = false; say('dead'); return; }
-  const url = s.streams[i], tune = !bare && shaped() && tunable(s);
+  const way = ways(s)[i];
+  if (!way) { if (lived) { relink(s, mine); return; } drop(); noise(0); on = false; say('dead'); return; }
+  const { url } = way, tune = !bare && shaped() && tunable(s);
   if (tune) build();
-  const me = audio = tune ? tuned : plain; drop(me); me.muted = false; me.volume = volume;
+  const hot = !tune && ready?.s === s && ready.i === i;
+  const me = audio = tune ? tuned : plain; if (hot) { ready = null; calm('ready'); } else drop(me);
+  me.muted = false; me.volume = volume;
   let done = false; // true once this address played or was given up
   const mind = (f) => () => { if (mine === run && audio === me) f(); };
   const next = (...a) => { if (!done && mine === run) { done = true; attempt(s, ...a); } };
-  const fail = () => next(i + 1, mine), retry = () => (tune ? next(i, mine, true) : fail()); // a refused equalizer still leaves the plain way
+  const fail = () => { why = me.error ? `${me.error.code}` : why || 'x'; next(i + 1, mine); }, retry = () => (tune ? next(i, mine, true) : fail()); // a refused equalizer still leaves the plain way
   const broke = (first) => mind(() => (done ? relink(s, mine) : first()));
-  later('guard', fail, 9000);
+  later('guard', () => { why = 'slow'; fail(); }, tv ? 16000 : 9000);
   me.onerror = broke(retry); me.onended = broke(fail);
-  me.onplaying = mind(() => { done = lived = true; lost = false; liveAt = Date.now(); calm('guard', 'stall', 'hush'); noise(0); if (bare) refused.add(s.id); say('live'); });
-  me.onwaiting = mind(() => { say('load'); noise(0.5); if (done) later('stall', () => relink(s, mine), 8000); });
+  const plays = () => { done = lived = true; lost = false; liveAt = Date.now(); calm('guard', 'stall', 'hush'); noise(0); if (bare) refused.add(s.id); why = ''; say('live'); };
+  me.onplaying = mind(plays);
+  // Some TVs never say that it plays. The moving clock does.
+  let from = null, dry = false; me.ontimeupdate = mind(() => { if (me.paused) return; from ??= me.currentTime; if ((!done || dry) && me.currentTime > from + 0.4) { dry = false; plays(); } });
+  me.onwaiting = mind(() => { say('load'); noise(0.5); dry = true; from = me.currentTime; if (done) later('stall', () => relink(s, mine), tv ? 15000 : 8000); });
   // Paused from outside, by a phone call for example. If the system resumes it, onplaying says so.
-  me.onpause = mind(() => { if (done && !me.ended && !me.error) { calm('stall'); noise(0); say('off'); } });
-  if ((s.hls || url.includes('.m3u8')) && (tune || !me.canPlayType('application/vnd.apple.mpegurl'))) {
+  me.onpause = mind(() => { if (done && !me.ended && !me.error) { calm('stall'); noise(0); outside = Date.now(); say('off'); } });
+  if (hot) { /* loading since before the touch */ }
+  else if (way.list && (tune || way.lib)) {
     const { default: Hls } = await import('hls.js/light').catch(() => ({}));
     if (mine !== run || done) return;
     if (!Hls) { fail(); return; }
     if (!Hls.isSupported()) { retry(); return; }
-    hls = new Hls(); hls.on(Hls.Events.ERROR, (_, e) => e.fatal && broke(fail)());
+    hls = new Hls(); hls.on(Hls.Events.ERROR, (_, e) => { if (e.fatal) { why = e.details; broke(fail)(); } });
     hls.loadSource(url); hls.attachMedia(me);
   } else me.src = url;
   me.play().catch((e) => {
     if (mine !== run || done || e.name === 'AbortError') return;
-    if (e.name === 'NotAllowedError' && !tune) { blocked = true; stop(); return; }
+    if (e.name === 'NotAllowedError' && !tune) { hold(me, s, i); return; }
     retry();
   });
 }
+// The browser wants a touch first. Loading needs no permission, so the station waits at the door.
+function hold(me, s, i) {
+  run++; on = lost = false; blocked = true; calm('wait', 'guard', 'stall', 'again', 'hush'); noise(0);
+  me.onerror = me.onplaying = me.onwaiting = me.onended = me.onpause = me.ontimeupdate = null;
+  me.preload = 'auto'; ready = { s, i }; later('ready', () => drop(), 45000); // older than that would be old news
+  say('off');
+}
 // patient: keep calling even if the first try fails, as when a car starts before its internet does.
 export function play(s, wait = 0, patient = false) {
-  wake(); on = true; blocked = false; now = s; lived = patient; lost = false; tries = 0; const mine = ++run;
+  wake(); on = true; blocked = false; now = s; lived = patient; lost = false; tries = 0; why = ''; const mine = ++run, at = ready?.s === s ? ready.i : 0;
   calm('wait', 'guard', 'stall', 'again', 'hush', 'held'); noise(1); say('load');
-  if (wait) { audio.volume = 0; later('wait', () => attempt(s, 0, mine), wait); }
-  else attempt(s, 0, mine);
+  if (wait) { audio.volume = 0; later('wait', () => attempt(s, at, mine), wait); }
+  else attempt(s, at, mine);
 }
 // hold: silent but not let go, so the play button on a steering wheel or headset can start it again.
 export function stop(hold) {
-  run++; on = lost = false; calm('wait', 'guard', 'stall', 'again', 'hush'); noise(0);
-  if (hold) { plain.pause(); tuned.pause(); hls?.stopLoad(); later('held', drop, 30 * 60000); } else drop();
+  run++; on = lost = false; stopped = Date.now(); calm('wait', 'guard', 'stall', 'again', 'hush'); noise(0);
+  if (hold) { plain.pause(); tuned.pause(); hls?.stopLoad(); later('held', () => drop(), 30 * 60000); } else drop();
   say('off');
 }
 export function detune(x) { if (!on) return; noise(x * 0.7); audio.volume = volume * (1 - x); }
 export function setVolume(v) { volume = v; audio.volume = v; }
+// A TV or car may press play on the silent player itself. Right after a stop that is the same button heard twice,
+// later on it is someone asking for the radio, which should then be live and not a leftover from before.
+let onAsk = null; export const asked = (f) => { onAsk = f; };
+for (const a of [plain, tuned]) a.addEventListener('play', () => { if (on || blocked) return; a.pause(); if (Date.now() - stopped > 700) onAsk?.(); });

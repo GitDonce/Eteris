@@ -160,7 +160,7 @@ dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 24px);max-hei
 @media(max-width:379px){#set{padding-inline:16px}#presets button{font-stretch:74%;padding-inline:2px}}
 .history{margin-top:14px;padding-top:12px;border-top:2px solid color-mix(in srgb,var(--ink) 35%,transparent)}#local{margin:0 0 10px;font-size:14px}#wipe{width:100%;min-height:50px;padding:4px 10px;border:2px solid;font-weight:750}
 /* Car mode. Sizes follow Google's car guidelines: targets of 76px or more with space between, text of 24 to 32px. */
-#night{display:none}#car{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:6px 0 14px;padding:8px 14px;border:2px solid;text-align:start}#car svg{width:32px;height:32px;margin:0}#car b,#car small{display:block}#car b{font-size:18px;font-weight:750}#car small{font-size:14px}
+#night{display:none}#car,#app-in:not([hidden]){display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:6px 0 14px;padding:8px 14px;border:2px solid;text-align:start}:is(#car,#app-in) svg{width:32px;height:32px;margin:0}:is(#car,#app-in) :is(b,small){display:block}:is(#car,#app-in) b{font-size:18px;font-weight:750}:is(#car,#app-in) small{font-size:14px}
 .car canvas,.car #play svg{animation:none}.car :is(#sleep,#skip,.vol,#scale,#line a,#fav .long){display:none!important}
 #app.car{grid-template:minmax(0,1fr) minmax(320px,46%)/minmax(0,1fr)}#drive{order:1;display:flex;flex-direction:column;font-stretch:88%;background:var(--page)}.car #tuner{order:2;--sash:51px}
 .car .body{padding:12px 20px 18px}.car .top{gap:16px}.car #freq{font-size:26px;margin-right:auto}.car :is(#night,#fav){display:flex;align-items:center;justify-content:center;width:76px;height:76px;margin:0;flex:none}.car :is(#night,#fav) svg{width:36px;height:36px;margin:0}
@@ -184,6 +184,6 @@ body:not(.ready) main{visibility:hidden}@container(min-width:560px){#freq .long{
 .unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 nav button{min-width:32px}
 /* On a TV the remote moves a frame, which has to be seen from the sofa */
-.tv :focus{outline:4px solid currentColor;outline-offset:3px}.tv :is(#list,#far,#ranks,#log) a:focus,.tv nav button:focus,.tv .heart:focus{outline-offset:-5px}.tv *{cursor:default}.tv .vol{display:none}.tv .fader:has(:focus) .cloth{outline:4px solid;outline-offset:7px}.fader.held .cloth{outline-style:double!important;outline-width:9px!important}
+.tv :is(:focus,.aim){outline:4px solid currentColor;outline-offset:3px}.tv .heart{width:64px}.tv :is(#prev,#next){min-width:76px}.tv main li>a[data-id]{padding-right:76px!important}.tv :is(#list,#far,#ranks,#log) a:focus,.tv nav button:focus,.tv .heart:focus{outline-offset:-5px}.tv *{cursor:default}.tv .vol{display:none}.tv .fader:has(:focus) .cloth{outline:4px solid;outline-offset:7px}.fader.held .cloth{outline-style:double!important;outline-width:9px!important}
 @media(min-width:1600px) and (max-width:2199px){.tv #app{--big:1.35;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tv :is(main,.top,#line,.keys){zoom:var(--big)}}
 @media(forced-colors:active){[aria-pressed=true],[aria-current],[aria-checked=true]{outline:2px solid Highlight;outline-offset:-2px}#needle{background:Highlight;forced-color-adjust:none}}

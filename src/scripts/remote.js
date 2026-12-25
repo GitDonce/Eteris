@@ -19,9 +19,10 @@ export const keyOf = (e) => NAMES[e.key] ?? (e.key && e.key !== 'Unidentified' &
 
 const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 // `picking` is an open menu, or an equalizer slider taken hold of with OK.
-let last = null, picking = null;
+let last = null, picking = null, aim = null;
+export let byKeys = false; // the frame was last moved with arrows, not with the pointer
 const hold = (el) => { picking?.closest('.fader')?.classList.remove('held'); picking = el; el?.closest('.fader')?.classList.add('held'); };
-addEventListener('focusin', (e) => { last = e.target; if (picking !== e.target) hold(null); });
+addEventListener('focusin', (e) => { last = e.target; if (aim && aim !== e.target) lock(null); if (picking !== e.target) hold(null); });
 addEventListener('change', (e) => { if (e.target.matches('select')) hold(null); });
 
 const inside = () => document.querySelector('dialog[open]') ?? document;
@@ -34,6 +35,7 @@ const covered = (el) => {
   const top = document.elementFromPoint(x, y); return !top || !(el.contains(top) || top.closest('label')?.contains(el) || top.contains(el));
 };
 function step([dx, dy]) {
+  byKeys = true; if (aim) { last = aim; lock(null); }
   const all = targets(), from = all.includes(document.activeElement) ? document.activeElement : all.includes(last) ? last : null;
   if (!from) { go(all.find((el) => el.id === 'play') ?? all[0]); return; }
   const a = from.getBoundingClientRect(), found = [];
@@ -69,4 +71,52 @@ export function walk(e, key) {
   // The caret moves inside a typed word.
   if (el?.matches('input') && el.value && dir[0]) { const at = el.selectionStart; if (dir[0] < 0 ? at > 0 : at < el.value.length) return false; }
   step(dir); return true;
+}
+
+/* A pointer moved with a remote is hard to hold still. The frame jumps to the nearest thing, and OK presses that. */
+const REACH = 110;
+const apart = (r, x, y) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+const typed = (el) => el.matches('input:not([type=range])');
+function lock(el) {
+  if (el === aim) return;
+  aim?.classList.remove('aim'); aim = el; el?.classList.add('aim');
+  if (!el) return;
+  // A text field that gets the focus opens the TV's keyboard, so it only gets the frame.
+  if (typed(el)) document.activeElement?.blur?.(); else el.focus({ preventScroll: true });
+}
+const FREE = '#scale, .fader, input[type=range]'; // dragged, so the pointer goes where it points
+function nearest(x, y, under) {
+  if (under?.closest(FREE)) return null;
+  const all = targets(), on = under?.closest('a[href], button, input, select, label');
+  const hit = on && (all.includes(on) ? on : all.find((el) => on.contains(el))); if (hit) return hit;
+  let best = null, least = REACH;
+  // What is held already keeps its hold until something else is clearly nearer.
+  for (const el of all) { const d = apart(el.getBoundingClientRect(), x, y) - (el === aim ? 18 : 0); if (d < least && !covered(el)) { least = d; best = el; } }
+  return best;
+}
+export function point() {
+  let x = 0, y = 0, under = null, due = false, drift = 0, since = 0;
+  const main = document.querySelector('main');
+  addEventListener('mousemove', (e) => {
+    if (e.movementX === 0 && e.movementY === 0) return; // the page scrolled under a still pointer
+    ({ clientX: x, clientY: y, target: under } = e); byKeys = false; edge();
+    if (due) return; due = true; requestAnimationFrame(() => { due = false; if (!picking) lock(nearest(x, y, under instanceof Element ? under : null)); });
+  });
+  // TV browsers have no way to scroll a list with the pointer, so resting at its edge does it.
+  function edge() {
+    const r = main.getBoundingClientRect(), top = main.querySelector('header').getBoundingClientRect().bottom, inX = x > r.left && x < r.right && !document.querySelector('dialog[open]');
+    const way = !inX ? 0 : y > r.bottom - 60 ? 1 : y > top && y < top + 34 && main.scrollTop > 0 ? -1 : 0;
+    if (way !== drift) { drift = way; since = performance.now(); if (way) requestAnimationFrame(roll); }
+  }
+  let was = 0;
+  function roll(now) { if (!drift) return; if (now - since > 350) main.scrollTop += drift * Math.min(24, (now - (was || now)) * 0.45); was = now; requestAnimationFrame(roll); }
+  document.addEventListener('mouseleave', () => { drift = 0; });
+  const miss = (e) => aim && e.isTrusted && e.target instanceof Element && !aim.contains(e.target) && !e.target.contains(aim.closest('label')) || false;
+  const near = (e) => aim && aim.isConnected && miss(e) && !e.target.closest(FREE);
+  addEventListener('pointerdown', (e) => { if (near(e)) e.stopPropagation(); }, true); // a near miss beside a window's edge does not close it
+  addEventListener('click', (e) => {
+    if (!e.detail || !near(e)) return; // no detail: pressed by a key, not by the pointer
+    e.preventDefault(); e.stopPropagation();
+    if (typed(aim)) aim.focus(); else if (aim.matches('select')) { hold(aim); try { aim.showPicker(); } catch { hold(null); } } else aim.click();
+  }, true);
 }
