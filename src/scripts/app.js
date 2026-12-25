@@ -412,7 +412,7 @@ function seekCast() {
   const player = cast.find({
     seen: (yes) => { $('cast').hidden = !yes && !device; },
     info: (s) => ({ name: s.name, about: about(s) }),
-    level: (v) => { $('vol').value = v; },
+    level: (v) => knob(v),
     tell: (s) => sound.told(s),
     join(name, playing) {
       clearTimeout(castWait); castWait = 0; keep.set('cast', true); const fresh = !$('cast').dataset.back; delete $('cast').dataset.back;
@@ -422,7 +422,7 @@ function seekCast() {
       say(t.castOn(name));
     },
     // The sound stopped there. It does not jump back here by itself, which could be loud and unexpected.
-    leave() { if (!device) return; keep.set('cast', false); tally(); sound.lend(null); mark.id = null; casting(''); $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value); changed('off'); },
+    leave() { if (!device) return; keep.set('cast', false); tally(); sound.lend(null); mark.id = null; casting(''); knob(keep.get('vol', 0.8)); sound.setVolume(+$('vol').value); changed('off'); },
   });
   $('cast').onclick = () => player.choose();
 }
@@ -503,8 +503,9 @@ function like(id) {
   if (add && kind === 'mine' && !query() && !list.some((s) => s.id === id)) view(); else fill();
   $('favs-none').hidden = favs.size > 0 || list.length > 0;
 }
-$('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value);
-$('vol').oninput = () => { sound.setVolume(+$('vol').value); if (!device) keep.set('vol', +$('vol').value); };
+function knob(v) { $('vol').value = v; $('vol').style.setProperty('--v', $('vol').value); }
+knob(keep.get('vol', 0.8)); sound.setVolume(+$('vol').value);
+$('vol').oninput = () => { knob($('vol').value); sound.setVolume(+$('vol').value); if (!device) keep.set('vol', +$('vol').value); };
 // A press beside a dialog closes it.
 for (const d of document.querySelectorAll('dialog')) d.onpointerdown = (e) => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); };
 
