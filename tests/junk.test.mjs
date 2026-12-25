@@ -11,3 +11,7 @@ test('stars at the end are dropped and web addresses are not songs', () => {
   assert.equal(parseSong('chillhouse-live.com/podcast - Apple Podcasts'), null);
   assert.equal(parseSong('will.i.am - Scream & Shout').title, 'Scream & Shout');
 });
+test('a station naming itself is not a song', () => {
+  assert.equal(parseSong('Adomas Neringa FM - Dancing In The Sun', 'Neringa FM'), null);
+  assert.equal(parseSong('Queen - Innuendo', 'Rock FM').artist, 'Queen');
+});

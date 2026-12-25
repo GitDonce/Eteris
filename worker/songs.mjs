@@ -1,7 +1,7 @@
 // Reads the song name a station sends inside its own stream (ICY metadata).
 // Runs as a Cloudflare Worker (free plan) and locally through worker/local.mjs.
 // Only known stations can be asked for, so it is not an open proxy.
-import { parseSong, readIcy, watcher } from '../src/data/icy.js';
+import { parseSong, readIcy } from '../src/data/icy.js';
 import stations from '../src/data/stations.json' with { type: 'json' };
 
 const byId = new Map(stations.map((s) => [s.id, s]));
@@ -13,7 +13,6 @@ async function readPower(s) {
   return d.artistName && d.songTitle ? parseSong(`${d.artistName} - ${d.songTitle}`, s.name) : null;
 }
 
-const fresh = watcher();
 const memo = new Map();
 // Foreign stations are looked up by their Radio Browser id, so a caller can never pass an address.
 const abroad = new Map();
@@ -32,13 +31,14 @@ async function song(s) {
   const value = (async () => {
     if (s.song === 'power') return readPower(s).catch(() => null);
     for (const url of s.streams) {
+      // A slogan is an answer too: Radiocentras' second address is often stuck on an old song.
       try { const raw = await readIcy(url); if (raw) return parseSong(raw, s.name); } catch {}
     }
     return null;
   })();
-  const good = value.then((v) => fresh(s.id, v, s.wary));
-  memo.set(s.id, { at: Date.now(), value: good });
-  return good;
+  // Names that got stuck are hidden by the page: this memory is wiped too often to notice them.
+  memo.set(s.id, { at: Date.now(), value });
+  return value;
 }
 
 export default {

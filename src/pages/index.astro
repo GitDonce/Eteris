@@ -95,6 +95,10 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
   <div class="history"><p id="local"></p><button id="wipe"></button></div>
   </div></div>
 </dialog>
+<dialog id="seek" aria-labelledby="seek-h">
+  <h2 id="seek-h"><b></b><span></span></h2>
+  <div></div><button id="copy"></button>
+</dialog>
 <dialog id="nap" aria-labelledby="nap-h">
   <h2 id="nap-h"></h2><p id="nap-p"></p>
   <div>{[15, 30, 60, 120].map((m) => <button data-nap={m}></button>)}</div>

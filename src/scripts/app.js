@@ -22,7 +22,7 @@ const keep = {
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const { plain } = globe;
 const mhz = (f) => (lang === 'lt' ? f.toFixed(1).replace('.', ',') : f.toFixed(1));
-const spotify = (g) => 'https://open.spotify.com/search/' + encodeURIComponent(g.artist + ' ' + g.title);
+const SHOPS = { Spotify: 'https://open.spotify.com/search/', YouTube: 'https://www.youtube.com/results?search_query=', 'YouTube Music': 'https://music.youtube.com/search?q=', 'Apple Music': 'https://music.apple.com/search?term=', Deezer: 'https://www.deezer.com/search/', SoundCloud: 'https://soundcloud.com/search?q=' };
 const CITIES = { vilnius: 'Vilnius', kaunas: 'Kaunas', klaipeda: 'Klaipėda' };
 
 /* Every station known so far: ours, plus any from abroad once shown or remembered */
@@ -244,11 +244,26 @@ function cover(s) {
 // Told to screen readers only: a new station, or one that went silent. Not every song.
 let told2, telling;
 function say(words) { clearTimeout(telling); telling = setTimeout(() => { if (told2 !== words) $('say').textContent = told2 = words; }, 400); }
+/* Finding a song elsewhere */
+const finder = make('button', t.seek, { className: 'seek', title: t.seekSong, onclick: () => songs[cur] && hunt(songs[cur], finder) });
+finder.setAttribute('aria-label', t.seekSong); finder.setAttribute('aria-haspopup', 'dialog');
+function hunt(g, from) {
+  const d = $('seek'), [title, artist] = $('seek-h').children, name = `${g.artist} ${g.title}`;
+  title.textContent = g.title; artist.textContent = g.artist; $('copy').textContent = t.copy; $('copy').hidden = tv || !navigator.clipboard;
+  $('copy').onclick = () => navigator.clipboard.writeText(`${g.artist} - ${g.title}`).then(() => { $('copy').textContent = t.copied; say(t.copied); }, () => {});
+  d.querySelector('div').replaceChildren(...Object.keys(SHOPS).map((k) => make('a', k, { href: SHOPS[k] + encodeURIComponent(name), target: '_blank', rel: 'noopener', onclick: () => d.close() })));
+  d.style.cssText = ''; d.showModal();
+  if (tv) return; // in the middle there, easier to see from a sofa
+  // Next to the button that opened it: above when there is more room above.
+  const a = from.getBoundingClientRect(), b = d.getBoundingClientRect(), k = b.width / d.offsetWidth, fit = (x, size, all) => clamp(x, 8, Math.max(8, all - size - 8)) / k;
+  const top = a.bottom + 6 + b.height <= innerHeight - 8 ? a.bottom + 6 : a.top - 6 - b.height;
+  d.style.margin = 0; d.style.left = fit(a.right - b.width, b.width, innerWidth) + 'px'; d.style.top = fit(top, b.height, innerHeight) + 'px';
+}
 function line() {
-  const s = byId.get(cur), g = songs[cur], show = showOf(cur), p = $('line'); if (!s) return; p.replaceChildren();
+  const s = byId.get(cur), g = songs[cur], show = showOf(cur), p = $('line'), held = document.activeElement === finder; if (!s) return; p.replaceChildren();
   const add = (...a) => { const e = make(...a); p.append(e); return e; };
   if (state === 'dead') { add('b', SNAP ? t.mute : t.dead); add('span', SNAP ? t.mute2 : t.dead2 + (tv && sound.why ? ` (${sound.why})` : '')); }
-  else if (g) { add('b', g.title); add('span', g.artist); add('a', 'Spotify', { href: spotify(g), target: '_blank', rel: 'noopener' }).setAttribute('aria-label', t.spotify); }
+  else if (g) { add('b', g.title); add('span', g.artist); p.append(finder); if (held) finder.focus({ preventScroll: true }); }
   else { add('b', show?.title ?? about(s)); const more = state === 'load' && !sound.lost ? t.load : device && state === 'live' ? t.castOn(device) : show && [show.host, t.till(clock(show.until))].filter(Boolean).join(', '); if (more) add('span', more); }
   if (state === 'off' && sound.blocked) { p.replaceChildren(); add('b', about(s)); add('span', t.touch); }
   if (sound.lost && state === 'load') { p.replaceChildren(); add('b', t.lost); }
@@ -495,25 +510,35 @@ async function loadShows() {
     if (!grip) { fill(); line(); }
   } catch {}
 }
-const fresh = watcher(), quiet = new Set();
+const fresh = watcher(), quiet = new Set(), asked = new Map();
+// The stations whose rows can be seen right now.
+function onScreen() {
+  if (document.hidden) return [];
+  const box = document.querySelector('main').getBoundingClientRect();
+  return [...document.querySelectorAll('main a[data-id]')].filter((a) => { const r = a.getBoundingClientRect(); return r.height && r.bottom > box.top && r.top < box.bottom; }).map((a) => byId.get(a.dataset.id));
+}
 async function loadSongs() {
   if (SNAP) songs = JSON.parse(SNAP).songs;
   else {
     if (document.hidden && !want) return;
     loadShows();
-    const jobs = [], direct = (s) => readIcy(s.streams[0]).then((raw) => ({ [s.id]: parseSong(raw, s.name) }));
-    const s = byId.get(cur), abroad = [...new Set([...(s && want ? [s] : []), ...visible()])].filter((x) => x.cc !== undefined && !x.hls).slice(0, 12);
+    const jobs = [], s = byId.get(cur), now = Date.now(), direct = (x) => readIcy(x.streams[0]).then((raw) => ({ [x.id]: parseSong(raw, x.name) }));
     if (land === 'LT' || s?.cc === undefined || kind === 'mine') for (const x of stations) if (x.song === 'direct') jobs.push(direct(x));
-    if (SONGS) {
-      // Only what is heard or on screen: the helper is free up to a daily number of questions.
-      const told = (x) => x?.song === 'icy' || x?.song === 'power', own = atHome() ? stations.filter(told) : told(s) && want ? [s] : [];
-      for (const part of [own, document.hidden ? abroad.filter((x) => x === s) : abroad]) if (part.length) jobs.push(fetch(`${SONGS}?ids=${part.map((x) => x.id)}`).then((r) => { if (!r.ok) throw r.status; return r.json(); }));
-    } else if (s?.cc !== undefined && want && !s.hls && !quiet.has(s.id)) jobs.push(direct(s).catch(() => { quiet.add(s.id); return {}; }));
+    // The helper is free up to a daily number of questions: the station heard is asked about often, those on screen once a minute.
+    const told = (x) => x && (x.cc === undefined ? x.song === 'icy' || x.song === 'power' : !x.hls);
+    const due = (x) => told(x) && now - (asked.get(x.id) ?? 0) > (x.id === cur && want ? 15000 : 55000);
+    const ask = [...new Set([...(want ? [s] : []), ...(atHome() ? stations : []), ...onScreen()])].filter(due);
+    for (const x of ask) asked.set(x.id, now);
+    const own = ask.filter((x) => x.cc === undefined), abroad = ask.filter((x) => x.cc !== undefined), parts = own.length ? [own] : [];
+    for (let n = 0; n < abroad.length && n < 36; n += 12) parts.push(abroad.slice(n, n + 12));
+    for (const part of parts) jobs.push(fetch(`${SONGS}?ids=${part.map((x) => x.id)}`).then((r) => { if (!r.ok) throw r.status; return r.json(); })
+      .catch(() => { if (!part.includes(s) || !want || quiet.has(s.id)) return {}; return direct(s).catch(() => { quiet.add(s.id); return {}; }); }));
     await Promise.all(jobs.map((j) => j.then((r) => { for (const id in r) songs[id] = fresh(id, r[id], byId.get(id)?.wary); if (!grip) { fill(); line(); } }, () => {})));
   }
   if (!grip) { fill(); line(); note(); }
 }
 setInterval(loadSongs, 20000);
+let still; document.querySelector('main').addEventListener('scroll', () => { clearTimeout(still); still = setTimeout(loadSongs, 400); }, { passive: true });
 document.addEventListener('visibilitychange', () => document.hidden || loadSongs());
 
 let log = keep.get('log', []);
@@ -527,7 +552,7 @@ function past() {
   $('heard').hidden = !log.length || $('me').hidden;
   $('log').replaceChildren(...log.map((g) => {
     const li = make('li');
-    li.append(make('a', `${g.artist}, ${g.title}`, { href: spotify(g), target: '_blank', rel: 'noopener' }), make('span', `${g.on} ${new Date(g.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}`));
+    li.append(make('button', `${g.artist}, ${g.title}`, { title: t.seekSong, onclick: (e) => hunt(g, e.currentTarget) }), make('span', `${g.on} ${new Date(g.at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}`));
     return li;
   }));
 }

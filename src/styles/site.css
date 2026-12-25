@@ -29,7 +29,7 @@ h1{flex:1;min-height:44px;margin:0;font-weight:850;line-height:.92;display:flex;
 h1 span{display:block}
 #line{margin:0;line-height:1.25;height:2.5em;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;column-gap:14px}
 #line>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-column:1}#line b{font-weight:750}
-#line a{grid-area:1/2/3/3;color:inherit;align-self:center;padding:10px 0;text-underline-offset:4px}
+#line .seek{grid-area:1/2/3/3;align-self:center;height:40px;padding:0 12px;border:2.5px solid var(--ink);font-size:.86em;font-weight:750}.seek::after{content:"";display:inline-block;width:12px;height:6px;margin-inline-start:8px;vertical-align:.12em;background:conic-gradient(from -45deg at 50% 100%,currentColor 90deg,transparent 0)}
 .keys{display:flex;align-items:center;gap:4px;margin-top:6px}
 .keys button{height:48px;min-width:46px;flex:none}
 #tuner{cursor:pointer}#name{user-select:none;-webkit-user-select:none}.top,.keys,#scale{cursor:default}@media(hover:hover){#tuner:has(#name:hover,.weave:hover) #play{outline:3px solid var(--ink);outline-offset:3px}}
@@ -70,7 +70,7 @@ footer a{color:inherit}
 #more{display:block;width:100%;height:60px;border-bottom:1px solid var(--hair);font-weight:750;text-decoration:underline;text-underline-offset:4px}
 .plain .run>i,.plain .run>span{display:none}.plain #stops i{height:12px;opacity:.7}
 #heard{padding:34px 18px 0}h2{margin:0 0 8px;font-size:22px;font-weight:850;font-stretch:115%}
-#log li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--hair)}#log a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--soft)}#log span{flex:none;color:var(--soft)}
+#log li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--hair)}#log button{color:inherit;text-align:start;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--soft)}#log span{flex:none;color:var(--soft)}
 footer{padding:22px 18px 26px;color:var(--soft);font-size:14px;max-width:60ch}footer p{margin:0 0 6px}
 
 /* Phone, and tablet held upright: list above, station in thumb reach */
@@ -168,7 +168,7 @@ dialog{width:min(420px,calc(100vw/var(--big,1) - 32px));max-height:calc(100vh/va
 .history{padding-top:14px}#local{margin:0 0 10px;font-size:14px}#wipe{width:100%;min-height:50px;padding:4px 10px;border:2px solid;font-weight:750}
 /* Car mode. Sizes follow Google's car guidelines: targets of 76px or more with space between, text of 24 to 32px. */
 #night{display:none}#car,#app-in:not([hidden]){display:flex;align-items:center;gap:14px;width:100%;min-height:64px;margin:6px 0 14px;padding:8px 14px;border:2px solid;text-align:start}:is(#car,#app-in) svg{width:32px;height:32px;margin:0}:is(#car,#app-in) :is(b,small){display:block}:is(#car,#app-in) b{font-size:18px;font-weight:750}:is(#car,#app-in) small{font-size:14px}
-.car canvas,.car #play svg{animation:none}.car :is(#sleep,#skip,.vol,#scale,#line a,#fav .long){display:none!important}
+.car canvas,.car #play svg{animation:none}.car :is(#sleep,#skip,.vol,#scale,#line .seek,#fav .long){display:none!important}
 #app.car{grid-template:minmax(0,1fr) minmax(320px,46%)/minmax(0,1fr)}#drive{order:1;display:flex;flex-direction:column;font-stretch:88%;background:var(--page)}.car #tuner{order:2;--sash:51px}
 .car .body{padding:12px 20px 18px}.car .top{gap:16px}.car #freq{font-size:26px;margin-right:auto}.car :is(#night,#fav){display:flex;align-items:center;justify-content:center;width:76px;height:76px;margin:0;flex:none}.car :is(#night,#fav) svg{width:36px;height:36px;margin:0}
 .car #line{height:auto;min-height:72px;font-size:24px;margin:0 0 12px}.car #line b{font-size:30px;line-height:1.2}
@@ -191,7 +191,7 @@ body:not(.ready) main{visibility:hidden}@container(min-width:560px){#freq .long{
 .unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 nav button{min-width:32px}
 /* On a TV the remote moves a frame, which has to be seen from the sofa */
-.tv :is(:focus,.aim){outline:4px solid currentColor;outline-offset:3px}.tv .heart{width:64px}.tv :is(#prev,#next){min-width:76px}.tv main li>a[data-id]{padding-right:76px!important}.tv :is(#list,#far,#ranks,#log) a:focus,.tv nav button:focus,.tv .heart:focus{outline-offset:-5px}.tv *{cursor:default}.tv .vol{display:none}.tv .fader:has(:focus) .cloth{outline:4px solid;outline-offset:7px}.fader.held .cloth{outline-style:double!important;outline-width:9px!important}
+.tv :is(:focus,.aim){outline:4px solid currentColor;outline-offset:3px}.tv .heart{width:64px}.tv :is(#prev,#next){min-width:76px}.tv main li>a[data-id]{padding-right:76px!important}.tv :is(#list,#far,#ranks,#log) :is(a,button):focus,.tv nav button:focus,.tv .heart:focus{outline-offset:-5px}.tv *{cursor:default}.tv .vol{display:none}.tv .fader:has(:focus) .cloth{outline:4px solid;outline-offset:7px}.fader.held .cloth{outline-style:double!important;outline-width:9px!important}
 @media(min-width:1600px) and (max-width:2199px){.tv #app{--big:1.35;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tv :is(main,.top,#line,.keys){zoom:var(--big)}}
 @media(forced-colors:active){[aria-pressed=true],[aria-current],[aria-checked=true]{outline:2px solid Highlight;outline-offset:-2px}#needle{background:Highlight;forced-color-adjust:none}}
 /* Chromecast */
@@ -203,3 +203,11 @@ nav button{min-width:32px}
 @container(max-width:660px){.far .vol{flex:1;min-width:0;margin-left:8px}.far .vol span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 @media(max-width:340px) and (orientation:portrait),(min-width:561px) and (max-width:600px) and (orientation:landscape){.keys{gap:0}#play{width:60px}#skip{padding:0 6px;font-size:15px;font-stretch:78%}#skip small{font-size:12px}}
 @media(max-width:300px){.keys button{min-width:32px}#play{width:52px}}
+/* Finding a song elsewhere */
+#seek{position:fixed;width:min(290px,calc(100vw/var(--big,1) - 16px));padding:0;overflow:auto}#seek::backdrop{background:#0003}
+#seek h2{margin:0;padding:14px 18px 12px;font-size:19px;line-height:1.25;border-bottom:5px solid}#seek h2>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seek h2 span{font-size:16px;font-weight:500}
+#seek :is(a,button){display:flex;align-items:center;width:100%;min-height:48px;box-sizing:border-box;padding:0 18px;font-size:18px;font-weight:700;color:inherit;text-decoration:none;text-align:start}#seek [hidden]{display:none}
+#seek a+a,#copy{border-top:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent)}#copy{font-weight:500!important}
+@media(hover:hover){#seek :is(a,button):hover{background:var(--ink);color:var(--bg)}}#seek :is(a,button):is(:active,:focus-visible){background:var(--ink);color:var(--bg);outline-offset:-6px}
+@media(max-height:480px){#seek{width:min(420px,calc(100vw - 16px))}#seek div{display:grid;grid-template-columns:1fr 1fr}#seek h2{padding-block:8px}#seek :is(a,button){min-height:44px}}
+.tv #seek{width:min(420px,calc(100vw/var(--big,1) - 32px));margin:auto}
