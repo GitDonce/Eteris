@@ -7,7 +7,8 @@ const HOSTS = ['de1', 'fi1'];
 const GONE = new Set('DD FX SU TP YU ZR CS BU AN NT UK EU UN EZ ZZ QO XA XB'.split(' ')); // old or special codes
 const namesIn = (l) => new Intl.DisplayNames(l, { type: 'region' });
 const named = namesIn(lang);
-export const landName = (c) => { try { return named.of(c); } catch { return c; } };
+export const OTHER = 'XX'; // stations nobody knows the country of
+export const landName = (c) => { if (c === OTHER) return t.other; try { return named.of(c); } catch { return c; } };
 export const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const codes = [];
 for (const l of ['lt', 'en']) { const n = namesIn(l);
@@ -69,6 +70,12 @@ export async function countries() {
 }
 // `kind` is a music type from kinds.json. One page of a country (or of the whole world when cc is empty), most listened first.
 export async function browse(cc, kind, page = 0) {
+  if (cc === OTHER) {
+    // Those without a country, and those whose country was only a wrong guess.
+    const done = await Promise.allSettled(['', 'AF', ...EMPTY].map((c) => get(`stations/search?countrycode=${c}&${best(500)}`)));
+    if (done.every((d) => d.status === 'rejected')) throw new Error('offline');
+    return { list: clean(done.flatMap((d) => d.value ?? []).filter((r) => !r.countrycode && (!kind || plays(r, kind.id))).sort((a, b) => b.clickcount - a.clickcount)), more: false };
+  }
   const land = cc ? `countrycode=${cc}&` : '', size = kind ? WIDE : PAGE;
   const lists = await Promise.all((kind?.tags ?? ['']).map((g) => get(`stations/search?${land}${g ? `tag=${encodeURIComponent(g)}&` : ''}${best(size, page * size)}`)));
   const all = lists.length > 1 ? lists.flat().sort((a, b) => b.clickcount - a.clickcount) : lists[0];

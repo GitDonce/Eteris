@@ -34,7 +34,7 @@ const cityOf = (s) => Object.keys(CITIES).find((c) => s.fm[c]); // our stations 
 const freq = (s) => (s.cc === undefined ? s.fm[cityOf(s)] : s.mhz) || 0, landOf = (s) => s.cc ?? 'LT';
 const about = (s) => (lang === 'en' && s.en) || s.about;
 const where = (s) => globe.landName(landOf(s)) || t.world;
-const side = (s) => (landOf(s) !== land ? where(s) : freq(s) ? mhz(freq(s)) : '');
+const side = (s) => ((landOf(s) || globe.OTHER) !== land ? where(s) : freq(s) ? mhz(freq(s)) : '');
 
 /* Words */
 function speak() {
@@ -167,9 +167,9 @@ function setPlace(v, auto) {
 }
 $('place').onchange = () => { $('q').value = ''; if (kind === 'mine') kind = 'all'; setPlace($('place').value); };
 function places(codes = []) {
-  const now = $('place').value, all = [...new Set(['LT', here, now === 'world' ? '' : now, ...codes])].filter(Boolean);
+  const now = $('place').value, all = [...new Set(['LT', here, now === 'world' ? '' : now, ...codes])].filter((c) => c && c !== globe.OTHER);
   all.sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
-  $('place').replaceChildren(make('option', t.whole, { value: 'world' }), ...all.map((c) => make('option', globe.landName(c), { value: c })));
+  $('place').replaceChildren(make('option', t.whole, { value: 'world' }), ...all.map((c) => make('option', globe.landName(c), { value: c })), make('option', t.other, { value: globe.OTHER }));
   if (now) $('place').value = now;
 }
 
@@ -189,7 +189,7 @@ const remember = () => keep.set('abroad', [...new Set([...favs, cur, ...stats.ra
 function paint() {
   const s = byId.get(cur); if (!s) return; const f = freq(s);
   const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink);
-  const city = s.cc === undefined && land === 'LT' ? CITIES[cityOf(s)] : '', w = landOf(s) === land ? '' : where(s);
+  const city = s.cc === undefined && land === 'LT' ? CITIES[cityOf(s)] : '', w = (landOf(s) || globe.OTHER) === land ? '' : where(s);
   $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
   if (city) $('freq').append(make('span', ', ' + city, { className: 'long' }));
   liked(); fit();
