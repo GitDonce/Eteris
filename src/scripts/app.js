@@ -484,15 +484,19 @@ if (trial && !tv && !SNAP) {
   const wake = alive.watch({ look: inView, saved: keep.get('alive'), save: (x) => keep.set('alive', x) });
   new MutationObserver(wake).observe($('list'), { childList: true }); new MutationObserver(wake).observe($('far'), { childList: true });
 }
-// In the trial the keys are joined as on an old radio, with woven arrows. Pressed, the threads run after the arrow.
+// In the trial play stands in the middle and one tunes away from it, left or right, with woven arrows. Pressed, the threads run after the arrow.
 if (trial) {
-  $('app').classList.add('keyed');
+  $('app').classList.add('keyed'); $('prev').after($('play'));
   // The arrow, then its threads: a chevron from a to b, one square of cloth at a time.
   const chevron = (a, b) => Array.from({ length: 15 }, (_, y) => `M${a - Math.abs(y - 7)} ${y}h${b - a}v1h${a - b}z`).join('');
+  // The threads thin out towards play. As many are drawn as there is room for.
+  const wide = 44, threads = [[38, 44], [34, 36], [31, 32], [28, 29]]; for (let a = 25, step = 3; a > 7; a -= Math.round(step += 0.5)) threads.push([a, a + 1]);
   for (const [id, way] of [['prev', -1], ['next', 1]]) {
-    const svg = $(id).firstElementChild; svg.setAttribute('viewBox', '0 0 23 15');
-    svg.innerHTML = `<g${way < 0 ? ' transform="matrix(-1 0 0 1 23 0)"' : ''}>${[[17, 23], [13, 15], [10, 11], [7, 8]].map(([a, b]) => `<path d="${chevron(a, b)}"/>`).join('')}</g>`;
-    $(id).addEventListener('click', () => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches) [...svg.querySelectorAll('path')].forEach((p, i) => p.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], { duration: 220, delay: (3 - i) * 55, fill: 'backwards', easing: 'steps(2)' })); });
+    const svg = $(id).firstElementChild; svg.setAttribute('viewBox', `0 0 ${wide} 15`); svg.setAttribute('preserveAspectRatio', way < 0 ? 'xMinYMid slice' : 'xMaxYMid slice');
+    svg.innerHTML = `<g${way < 0 ? ` transform="matrix(-1 0 0 1 ${wide} 0)"` : ''}>${threads.map(([a, b]) => `<path d="${chevron(a, b)}"/>`).join('')}</g>`;
+    const all = [...svg.querySelectorAll('path')];
+    new ResizeObserver(() => { const r = svg.getBoundingClientRect(); if (r.height) all.forEach((p, i) => { p.style.display = i > 3 && threads[i][0] - 7 < wide - 15 * r.width / r.height ? 'none' : ''; }); }).observe(svg);
+    $(id).addEventListener('click', () => { const seen = all.filter((p) => !p.style.display); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) seen.forEach((p, i) => p.animate([{ opacity: 0.3 }, { opacity: 0.3, offset: 0.5 }, { opacity: 1 }], { duration: 220, delay: (seen.length - 1 - i) * Math.min(55, 220 / seen.length), fill: 'backwards', easing: 'steps(2)' })); });
   }
 }
 $('fav').onclick = () => like(cur);
