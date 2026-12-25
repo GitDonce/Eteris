@@ -1,0 +1,9 @@
+/* Only in the computer app: there is no system title bar, the site itself fills the window up to its top edge.
+   The empty strip along the top moves the window. The site starts below it, the poster's colour and pattern do not. */
+:root { --bar: 34px; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: var(--bar); z-index: 9; -webkit-app-region: drag; }
+main, #drive { margin-top: var(--bar) !important; }
+@media (min-width: 900px), (orientation: landscape) { .body { padding-top: calc(var(--bar) + 6px) !important; } }
+:root:has(:fullscreen) { --bar: 0px; }
+:root:has(:fullscreen) body::before { content: none; }
+#app-in { display: none !important; }

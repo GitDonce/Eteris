@@ -1,6 +1,6 @@
 // Eteris for the computer. Shows the live site in its own window. Closing the window only hides it:
 // the radio plays on, and the icon next to the clock brings it back.
-const { app, BrowserWindow, Menu, Notification, Tray, nativeImage, screen, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Notification, Tray, nativeImage, screen, session, shell } = require('electron');
 const fs = require('node:fs'), path = require('node:path');
 
 const HOME = process.env.ETERIS_URL || 'https://rolledbytwo.github.io/Eteris/';
@@ -20,6 +20,7 @@ const WORDS = {
   lt: { open: 'Atidaryti Eterį', play: 'Klausyti', stop: 'Sustabdyti', next: 'Kita stotis', prev: 'Ankstesnė stotis', random: 'Atsitiktinė stotis', start: 'Įjungti kartu su kompiuteriu', quit: 'Uždaryti visai', here: 'Eteris liko čia', here2: 'Radijas groja toliau. Ženkliukas yra prie laikrodžio.' },
 };
 
+const LOOK = fs.readFileSync(path.join(__dirname, 'window.css'), 'utf8');
 const page = (code) => win?.webContents.executeJavaScript(code, true).catch(() => null);
 const press = (id) => page(`document.getElementById(${JSON.stringify(id)})?.click()`);
 function show() { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
@@ -51,8 +52,9 @@ function open() {
   const at = kept.box, seen = at && screen.getAllDisplays().some(({ workArea: d }) => at.x < d.x + d.width - 80 && at.x + at.width > d.x + 80 && at.y >= d.y - 10 && at.y < d.y + d.height - 80);
   win = new BrowserWindow({
     width: 1180, height: 760, ...(seen ? at : {}), minWidth: 360, minHeight: 480, show: false, title: 'Eteris', autoHideMenuBar: true, backgroundColor: '#171816',
+    titleBarStyle: mac ? 'hiddenInset' : 'hidden', ...(mac ? {} : { titleBarOverlay: { color: '#171816', symbolColor: '#e9e8e2', height: 34 } }),
     icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false },
   });
   if (kept.full) win.maximize(); // also shows it, so a quiet start hides it again below
   if (hidden) win.hide(); else win.once('ready-to-show', () => win.show());
@@ -61,6 +63,7 @@ function open() {
     if (!leaving) { e.preventDefault(); if (win.isFullScreen()) { win.once('leave-full-screen', hide); win.setFullScreen(false); } else hide(); }
   });
   if (mac) win.on('show', () => app.dock.show());
+  win.webContents.on('dom-ready', () => { if (ours(win.webContents.getURL())) win.webContents.insertCSS(LOOK); });
   // Everything that is not Eteris opens in the usual browser.
   const away = (url) => { if (/^https:\/\//.test(url)) shell.openExternal(url); };
   win.webContents.setWindowOpenHandler(({ url }) => { away(url); return { action: 'deny' }; });
@@ -82,6 +85,7 @@ else {
     session.defaultSession.setPermissionRequestHandler((w, what, yes) => yes(['fullscreen', 'clipboard-sanitized-write'].includes(what) && ours(w.getURL())));
     // The usual shortcuts for copying and closing, without a menu bar in sight.
     Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
+    ipcMain.on('corner', (e, c) => { if (!mac && ours(e.senderFrame?.url ?? '')) try { win.setTitleBarOverlay({ color: String(c.color), symbolColor: String(c.symbolColor), height: 34 }); } catch {} });
     open();
     const icon = nativeImage.createFromPath(path.join(__dirname, 'build', mac ? 'trayTemplate.png' : 'tray.png')); if (mac) icon.setTemplateImage(true);
     tray = new Tray(icon); tray.setToolTip('Eteris');

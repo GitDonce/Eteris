@@ -12,7 +12,7 @@
   "build": {
     "appId": "io.github.rolledbytwo.eteris",
     "artifactName": "Eteris-${os}-${arch}.${ext}",
-    "files": ["main.js", "offline.html", "build/*.png"],
+    "files": ["main.js", "preload.js", "window.css", "offline.html", "build/*.png"],
     "electronLanguages": ["en-US", "lt"],
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }] },
     "nsis": { "oneClick": true, "perMachine": false, "deleteAppDataOnUninstall": true },
