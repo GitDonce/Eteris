@@ -27,6 +27,8 @@ let saved; try { saved = JSON.parse(localStorage.getItem('eteris.lang')); } catc
 // The country the device is in, told by its time zone. If that says nothing, by its language.
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const here = Object.keys(zones).find((c) => zones[c].split(' ').includes(zone)) ?? (() => { try { return new Intl.Locale(navigator.language).region ?? ''; } catch { return ''; } })();
-// English everywhere, Lithuanian in Lithuania, and whatever is picked in settings above both.
+// English everywhere, Lithuanian in Lithuania, and whatever is picked in the menu above both.
+// The language menu is made from this. A new language is one more entry: its own name, and its texts.
+export const tongues = { en: ['English', EN], lt: ['Lietuvių', LT] };
 export const lang = saved ?? (here === 'LT' ? 'lt' : 'en');
-export const t = lang === 'lt' ? LT : EN;
+export const t = tongues[lang][1];

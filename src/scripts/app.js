@@ -5,7 +5,7 @@ import kinds from '../data/kinds.json';
 import { parseSong, readIcy, watcher } from '../data/icy.js';
 import * as sound from './sound.js';
 import * as globe from './world.js';
-import { here, lang, t } from './words.js';
+import { here, lang, t, tongues } from './words.js';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
 
@@ -357,9 +357,13 @@ faders.forEach((f, i) => {
 });
 for (const b of document.querySelectorAll('[data-preset]')) { b.textContent = t.presets[b.dataset.preset]; b.onclick = () => tuneTo({ gains: [...PRESETS[b.dataset.preset]] }); }
 for (const k of ['even', 'hiss']) { $(k).children[0].textContent = t[k]; $(k).children[1].textContent = t[k + '2']; $(k).onclick = () => tuneTo({ [k]: !fx[k] }); }
-for (const b of document.querySelectorAll('[data-lang]')) { b.setAttribute('aria-pressed', b.dataset.lang === lang); b.onclick = () => { if (b.dataset.lang !== lang) { keep.set('lang', b.dataset.lang); location.reload(); } }; }
+for (const box of document.querySelectorAll('[data-tongue]')) { // shows the short code, lists the full names
+  box.setAttribute('aria-label', t.tongue); box.title = t.tongue; box.nextSibling.textContent = lang.toUpperCase();
+  box.append(...Object.entries(tongues).map(([k, [name]]) => make('option', name, { value: k, lang: k, selected: k === lang })));
+  box.onchange = () => { keep.set('lang', box.value); location.reload(); };
+}
 for (const b of document.querySelectorAll('[data-set]')) { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; b.onclick = () => { $('wipe').parentElement.hidden = !st.since && !log.length; unsure(); $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
-$('set-h').textContent = t.set; $('eq-h').textContent = t.eq; $('tongue').textContent = t.tongue; $('set-x').setAttribute('aria-label', t.close); $('set-x').onclick = () => $('set').close();
+$('set-h').textContent = t.set; $('eq-h').textContent = t.eq; $('set-x').setAttribute('aria-label', t.close); $('set-x').onclick = () => $('set').close();
 
 let nap = 0, napTimer;
 const clock = (at) => new Date(at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
