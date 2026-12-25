@@ -361,7 +361,9 @@ for (const d of document.querySelectorAll('dialog')) d.onpointerdown = (e) => { 
 /* Car mode: few things, all of them large. Next and previous go through the stations on screen. */
 let car = false, road = [], way = 'mine', night = false, awake;
 const pale = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11; };
-const look = (s) => (car && night && pale(s.bg) > pale(s.ink) ? [s.ink, s.bg] : [s.bg, s.ink]);
+const dim = (c, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+// At night the darker colour is behind, and both are turned down so the screen does not dazzle on a dark road.
+const look = (s) => { if (!car || !night) return [s.bg, s.ink]; const [low, high] = pale(s.bg) > pale(s.ink) ? [s.ink, s.bg] : [s.bg, s.ink]; return [dim(low, 0.42), dim(high, 0.86)]; };
 function roads() {
   if (!car) return;
   const mine = [...new Set([...favs, ...stats.rank(st).slice(0, 8).map(([id]) => id)])].map((id) => byId.get(id)).filter(Boolean);
@@ -387,7 +389,7 @@ function drive(yes, auto) {
   if (yes) { const h = new Date().getHours(); night = h >= 20 || h < 7 || matchMedia('(prefers-color-scheme:dark)').matches; way = 'mine'; $('q').value = ''; if (kind !== 'all') { kind = 'all'; view(); } }
   shade(); roads(); stayAwake();
 }
-function shade() { document.documentElement.classList.toggle('night', car && night); $('night').setAttribute('aria-pressed', night); if (cur) paint(); }
+function shade() { document.documentElement.classList.toggle('night', car && night); document.documentElement.classList.toggle('day', car && !night); $('night').setAttribute('aria-pressed', night); if (cur) paint(); }
 $('night').onclick = () => { night = !night; shade(); }; $('night').setAttribute('aria-label', t.night);
 $('leave').onclick = () => { drive(false); view(); if (cur) reveal(); }; $('leave').setAttribute('aria-label', t.leave);
 $('car').onclick = () => { $('set').close(); drive(true); };
