@@ -156,8 +156,8 @@ export function play(s, wait = 0, patient = false) {
 export function stop(hold) {
   if (away) { on = false; calm('wait'); away.stop(); say('off'); return; }
   run++; on = lost = false; stopped = Date.now(); calm('wait', 'guard', 'stall', 'again', 'hush'); noise(0);
-  if (hold) { plain.pause(); tuned.pause(); hls?.stopLoad(); later('held', () => drop(), 30 * 60000); } else drop();
-  say('off');
+  if (hold) { plain.pause(); tuned.pause(); hls?.stopLoad(); later('held', () => drop(), 30 * 60000); }
+  say('off'); if (!hold) drop(); // told first, while the time played can still be read
 }
 export function detune(x) { if (!on || away) return; noise(x * 0.7); audio.volume = volume * (1 - x); }
 export function setVolume(v) { if (away) { away.volume(v); return; } volume = v; audio.volume = v; }

@@ -15,17 +15,42 @@ export function ways(s) {
   });
 }
 
+// How long the device has played. What is gathered is never set back, so nothing is lost when it pauses or changes station.
+// How far it was counted is shared by all open tabs: the device plays on when a tab is closed, and two tabs must not count it twice.
+const LONG = 5 * 60000;
+export function clock(shelf, now = Date.now) {
+  let spent = 0, known = 0, doubt = 0, held = 0, name = '';
+  const mark = (on) => shelf.set({ name, at: known, on }), last = () => { const w = shelf.get(); return w?.name === name ? w : null; };
+  function tick() {
+    if (!known) return;
+    const n = now(), gap = Math.max(0, n - Math.max(known, last()?.at ?? 0)); known = n;
+    // After a computer's sleep the device may have been off for hours. Count that only if it still plays a minute later.
+    if (gap > LONG) { doubt += gap; held = n; } else spent += gap;
+    if (doubt && n - held > 60000) { spent += doubt; doubt = 0; }
+    mark(true);
+  }
+  return {
+    start(id) { if (known && id === name) return; if (known) this.halt(); name = id; known = now(); mark(true); },
+    // The same thing is still playing after a refresh, or after the page was closed: seconds missed meanwhile.
+    missed(id) { name = id; const w = last(); return w?.on ? Math.max(0, now() - w.at) / 1000 : 0; },
+    halt() { if (!known) return; tick(); mark(false); known = doubt = 0; },
+    total() { tick(); return spent / 1000; },
+  };
+}
+const shelf = { get() { try { return JSON.parse(localStorage.getItem('eteris.casting')); } catch { return null; } }, set(w) { try { localStorage.setItem('eteris.casting', JSON.stringify(w)); } catch {} } };
+
 // on: seen(is there a device), join(name, station it already plays), leave(), tell(state), level(volume), info(station)
 export function find(on) {
-  let run = 0, guard, since = 0, ctx, asked = 0;
+  let run = 0, guard, ctx, asked = 0; const time = clock(shelf);
   const session = () => ctx?.getCurrentSession();
-  const tell = (s) => { since = s === 'live' ? since || Date.now() : 0; on.tell(s); };
+  const what = (m) => `${session()?.getSessionId?.() ?? ''}/${m?.mediaSessionId ?? ''}`; // this very playing, on this very device
+  const tell = (s, m) => { if (s === 'live') time.start(what(m)); else time.halt(); on.tell(s); };
   function watch(media, s, i, mine) {
     let lived = false, over = false;
     const look = () => {
       if (mine !== run || over) return;
       const p = media.playerState;
-      if (p === 'PLAYING') { clearTimeout(guard); lived = true; tell('live'); }
+      if (p === 'PLAYING') { clearTimeout(guard); lived = true; tell('live', media); }
       else if (p === 'BUFFERING' || p === 'LOADING') tell('load');
       else if (p === 'PAUSED') tell('off'); // by the TV's own remote
       else if (p === 'IDLE' && media.idleReason) {
@@ -50,13 +75,13 @@ export function find(on) {
     now.loadMedia(req).then(() => { const m = now.getMediaSession(); if (m && !gone && mine === run) watch(m, s, i, mine); }, next);
   }
   const player = {
-    play(s) { since = 0; attempt(s, 0, ++run); },
-    stop() { run++; since = 0; clearTimeout(guard); const m = session()?.getMediaSession(); if (m) m.stop(new window.chrome.cast.media.StopRequest(), () => {}, () => {}); },
+    play(s) { time.halt(); attempt(s, 0, ++run); },
+    stop() { run++; time.halt(); clearTimeout(guard); const m = session()?.getMediaSession(); if (m) m.stop(new window.chrome.cast.media.StopRequest(), () => {}, () => {}); },
     // A slider sends many values; the device needs only the last of each moment.
     volume(v) { clearTimeout(asked); asked = setTimeout(() => session()?.setVolume(v)?.catch?.(() => {}), 80); },
-    position: () => (since ? (Date.now() - since) / 1000 : 0),
-    // After a refresh the device is still playing: pick it up where it is.
-    adopt(s) { const m = session()?.getMediaSession(); if (m) watch(m, s, 0, ++run); },
+    position: () => time.total(),
+    // After a refresh the device is still playing: pick it up where it is, and tell how many seconds went by without this page.
+    adopt(s) { const m = session()?.getMediaSession(); if (!m) return 0; const gone = m.playerState === 'PLAYING' ? time.missed(what(m)) : 0; watch(m, s, 0, ++run); return gone; },
     choose() { ctx?.requestSession().catch(() => {}); }, // the browser shows its own list of devices, and how to leave
   };
   function setup() {
@@ -64,7 +89,7 @@ export function find(on) {
     ctx.addEventListener(F.CastContextEventType.CAST_STATE_CHANGED, () => on.seen(ctx.getCastState() !== F.CastState.NO_DEVICES_AVAILABLE));
     ctx.addEventListener(F.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
       const S = F.SessionState, now = session();
-      if (e.sessionState === S.SESSION_ENDED) { run++; since = 0; clearTimeout(guard); on.leave(); return; }
+      if (e.sessionState === S.SESSION_ENDED) { run++; time.halt(); clearTimeout(guard); on.leave(); return; }
       if ((e.sessionState !== S.SESSION_STARTED && e.sessionState !== S.SESSION_RESUMED) || !now) return;
       now.addEventListener(F.SessionEventType.VOLUME_CHANGED, () => on.level(now.getVolume()));
       const m = now.getMediaSession(), busy = m && m.playerState !== 'IDLE' ? m.media?.customData?.id : null;

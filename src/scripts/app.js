@@ -295,13 +295,13 @@ function seekCast() {
     tell: (s) => sound.told(s),
     join(name, playing) {
       clearTimeout(castWait); castWait = 0; keep.set('cast', true); const fresh = !$('cast').dataset.back; delete $('cast').dataset.back;
-      tally(); sound.lend(player); casting(name); $('cast').hidden = false;
-      if (playing === cur) player.adopt(byId.get(cur));
+      tally(); sound.lend(player); mark.id = null; casting(name); $('cast').hidden = false;
+      if (playing === cur) { const gone = player.adopt(byId.get(cur)); if (mark.id) mark.pos -= gone; }
       else if (want || fresh || !keep.get('quiet')) { want = true; keep.set('quiet', false); sound.play(byId.get(cur)); loadSongs(); }
       say(t.castOn(name));
     },
     // The sound stopped there. It does not jump back here by itself, which could be loud and unexpected.
-    leave() { if (!device) return; keep.set('cast', false); tally(); sound.lend(null); casting(''); $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value); changed('off'); },
+    leave() { if (!device) return; keep.set('cast', false); tally(); sound.lend(null); mark.id = null; casting(''); $('vol').value = keep.get('vol', 0.8); sound.setVolume(+$('vol').value); changed('off'); },
   });
   $('cast').onclick = () => player.choose();
 }
@@ -612,7 +612,7 @@ function past() {
 let period = keep.get('period', 'week');
 function profile() {
   if ($('me').hidden) return;
-  tally();
+  tally(); shown = minutes();
   const all = stats.rank(st), total = Object.values(st.all).reduce((a, b) => a + b, 0), kindest = stats.taste(all, kinds);
   $('who').value = keep.get('who', ''); $('favs-none').hidden = favs.size > 0;
   const since = st.since && new Date(st.since).toLocaleDateString(lang, { day: 'numeric', month: 'long' });
@@ -653,11 +653,15 @@ addEventListener('storage', ({ key }) => {
 });
 function tally() {
   const now = Date.now(), pos = sound.position();
-  if (mark.id && pos > mark.pos && !SNAP) { const sec = Math.min(pos - mark.pos, (now - mark.at) / 1000); reread(); stats.add(st, mark.id, sec, now); keep.set('stats', st); if (sec > 0) played(mark.id, sec, keep, stats.day(now), SONGS.replace(/songs$/, 'play')); }
+  if (mark.id && pos > mark.pos && !SNAP) { const sec = device ? pos - mark.pos : Math.min(pos - mark.pos, (now - mark.at) / 1000); reread(); stats.add(st, mark.id, sec, now); keep.set('stats', st); if (sec > 0) played(mark.id, sec, keep, stats.day(now), SONGS.replace(/songs$/, 'play')); }
   mark.pos = pos; mark.at = now;
 }
-setInterval(tally, 5000);
-setInterval(() => { if (state === 'live' && document.activeElement !== $('who')) profile(); }, 60000);
+// The times on screen follow along: they change as soon as a minute is full.
+let shown = '';
+const minutes = () => stats.rank(st, period).slice(0, 10).map(([id, sec]) => id + Math.floor(sec / 60)).join() + Math.floor(Object.values(st.all).reduce((a, b) => a + b, 0) / 60);
+function follow() { tally(); if (!$('me').hidden && document.activeElement !== $('who') && minutes() !== shown) profile(); }
+setInterval(follow, 5000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) tally(); else follow(); });
 addEventListener('pagehide', tally);
 visit();
 
