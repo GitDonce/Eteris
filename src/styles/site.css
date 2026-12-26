@@ -302,7 +302,7 @@ nav button{min-width:32px}
 @media(min-width:900px){#newer:not([hidden]){padding-inline:28px}}
 /* Where the row is narrow the sign stands for the name, in the colours of the station, and the room goes to the country and the search */
 header{container:head/inline-size}.mark svg{display:none}
-@container head (max-width:520px){.mark{flex:none}.mark span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mark svg{display:block;width:46px;height:46px;fill:#171816}.find #q{min-width:0}.land.thin{font-stretch:76%}.find .land{max-width:min(230px,calc(100cqw - 190px))}}
+@container head (max-width:520px){.mark{flex:none}.mark span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mark svg{display:block;width:46px;height:46px}.find #q{min-width:0}.land.thin{font-stretch:76%}.find .land{max-width:min(230px,calc(100cqw - 190px))}}
 @container head (max-width:400px){.find #q{padding-inline:9px}}
 @container head (min-width:521px){.find .land{max-width:230px}}
 /* The search and the country are boxes of one height with one border, and the ring of the chosen one lies on that border */
@@ -315,5 +315,6 @@ nav.snug{font-size:14.5px;font-stretch:56%;padding-inline:24px}nav.snug button{p
 @media(min-width:900px) and (max-width:1180px){#moments #going b{font-stretch:78%;font-size:18px}#moments #going [data-moment]{padding-inline:8px}}
 @media(max-width:430px){:lang(ja) #moments #going b{font-size:14px;letter-spacing:-.06em}:lang(ja) #moments #going [data-moment]{padding-inline:4px}}
 @media(min-width:900px) and (max-width:1180px){:lang(ja) #moments #going b{font-size:16px;letter-spacing:-.05em}}
-/* The logo is black on the light page and white on the dark one. Only what is cut out of it, the E and the knob, wears the colour of the station. */
-.mark .front{fill:var(--on-black,#d9655c);transition:fill .35s}.mark svg g{transform:scale(1.08696);transform-origin:12.5px 12.5px}@media(prefers-color-scheme:dark){.mark svg{fill:#f1f1ed}.mark .front{fill:var(--on-white,#a63a33)}}
+/* The logo: a pale shade of the station's colour, with the E and the knob in the full one (scripts/seen.js makes sure both are seen) */
+.mark svg{fill:var(--radio-day,#ddc1bc);color:var(--cut-day,#a63a33);transition:fill .35s,color .35s}.mark .aerial{stroke:var(--radio-day,#ddc1bc);stroke-width:1.7;stroke-linecap:round;transition:stroke .35s}.mark .cut{fill:currentColor}
+@media(prefers-color-scheme:dark){.mark svg{fill:var(--radio-night,#47312e);color:var(--cut-night,#d9726b)}.mark .aerial{stroke:var(--radio-night,#47312e)}}
