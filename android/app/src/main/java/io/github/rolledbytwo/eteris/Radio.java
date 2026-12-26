@@ -71,7 +71,7 @@ public class Radio extends Service {
 
   @Override public int onStartCommand(Intent i, int flags, int id) {
     Page p = Page.now(); String b = i == null ? null : i.getStringExtra(PRESS);
-    if (p == null) { front(new Notification.Builder(this, "radio").setSmallIcon(R.drawable.icon_plain).build()); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
+    if (p == null) { front(new Notification.Builder(this, "radio").setSmallIcon(R.drawable.icon_note).build()); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
     show(p); if (b != null) { if (b.equals("away")) away(p); else p.press(b); }
     return START_NOT_STICKY;
   }
@@ -94,7 +94,7 @@ public class Radio extends Service {
     session.setMetadata(m.build());
     session.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
       .setState(p.playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, p.playing ? 1 : 0).build());
-    Notification n = new Notification.Builder(this, "radio").setSmallIcon(R.drawable.icon_plain).setLargeIcon(art).setContentTitle(p.title).setContentText(p.artist).setContentIntent(home()).setDeleteIntent(button("away", 9))
+    Notification n = new Notification.Builder(this, "radio").setSmallIcon(R.drawable.icon_note).setLargeIcon(art).setContentTitle(p.title).setContentText(p.artist).setContentIntent(home()).setDeleteIntent(button("away", 9))
       .setVisibility(Notification.VISIBILITY_PUBLIC).setShowWhen(false).setOngoing(p.playing).setCategory(Notification.CATEGORY_TRANSPORT)
       .addAction(action(R.drawable.key_prev, R.string.prev, "previoustrack", 1)).addAction(p.playing ? action(R.drawable.key_pause, R.string.pause, "pause", 2) : action(R.drawable.key_play, R.string.play, "play", 3)).addAction(action(R.drawable.key_next, R.string.next, "nexttrack", 4))
       .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2)).build();
