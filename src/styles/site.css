@@ -315,3 +315,5 @@ nav.snug{font-size:14.5px;font-stretch:56%;padding-inline:24px}nav.snug button{p
 @media(min-width:900px) and (max-width:1180px){#moments #going b{font-stretch:78%;font-size:18px}#moments #going [data-moment]{padding-inline:8px}}
 @media(max-width:430px){:lang(ja) #moments #going b{font-size:14px;letter-spacing:-.06em}:lang(ja) #moments #going [data-moment]{padding-inline:4px}}
 @media(min-width:900px) and (max-width:1180px){:lang(ja) #moments #going b{font-size:16px;letter-spacing:-.05em}}
+/* On a dark page the radio stands on its own, without the square: its body in the lighter of the station's two colours, or it would sink into the black */
+.mark .front{fill:none}@media(prefers-color-scheme:dark){.mark svg{background:none;fill:var(--light,#fbeadd)}.mark .front{fill:var(--dark,#a63a33)}.mark svg g{transform:scale(1.08696);transform-origin:12.5px 12.5px}}

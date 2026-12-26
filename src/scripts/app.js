@@ -341,7 +341,7 @@ function pick(id, tap) {
 const remember = () => keep.set('abroad', [...new Set([...favs, cur, ...stats.rank(st).slice(0, 40).map(([id]) => id)])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
 function paint() {
   const s = byId.get(cur); if (!s) return; const f = freq(s);
-  const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink);
+  const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink); const up = pale(bg) > pale(ink); document.body.style.setProperty('--light', up ? bg : ink); document.body.style.setProperty('--dark', up ? ink : bg);
   const city = s.cc === undefined && land === 'LT' ? CITIES[cityOf(s)] : '', w = (landOf(s) || globe.OTHER) === land ? '' : where(s);
   $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
   if (city) $('freq').append(make('span', ', ' + city, { className: 'long' }));
