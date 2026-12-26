@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Eteris</title><meta name="viewport" content="width=device-width"><script type="module" src="./popup.js"></script></head>
+<body>
+<div id="app" class="keyed">
+<section id="tuner">
+  <div class="weave" aria-hidden="true"><canvas id="weave"></canvas></div>
+  <div class="body">
+    <div class="top">
+      <button id="site"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="aerial" d="M9.5 4.5l3.7-3.7"/><path fill-rule="evenodd" d="M2 4h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM2 5v10h7v-2h-4v-2h3v-2h-3v-2h4v-2zM10 9v1h1v1h1v1h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1v1h-1v1zM12 9h1v1h-1z"/></svg><span>Eteris</span></button>
+      <button id="fav" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12V6l3-3h3l3 3 3-3h3l3 3v6z"/></svg></button>
+    </div>
+    <h1 id="name"></h1>
+    <p id="line"></p>
+    <div class="keys">
+      <button id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 3v18l14-9z"/><path class="stop" d="M4 3h6v18H4zm10 0h6v18h-6z"/></svg></button>
+      <button id="prev"><svg aria-hidden="true"></svg></button>
+      <button id="next"><svg aria-hidden="true"></svg></button>
+      <label class="vol"><input id="vol" type="range" min="0" max="1" step="0.01"></label>
+    </div>
+  </div>
+</section>
+<main>
+  <header><input id="hunt" type="search" autocomplete="off" spellcheck="false"></header>
+  <h2 id="mine-h" hidden></h2><ul id="mine"></ul>
+  <ul id="list"></ul><p id="note" role="status"></p>
+  <section id="moments"><h2 id="do-h"></h2><ul id="doing"></ul><ul id="digging"></ul><h2 id="go-h"></h2><ul id="going"></ul></section>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,17 @@
+// Puts the small player together: everything it runs is inside, as the Chrome store asks.
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
+const at = (p) => fileURLToPath(new URL(p, import.meta.url)), out = at('dist');
+await build({ root: at('.'), base: './', configFile: false, logLevel: 'warn', publicDir: false,
+  build: { outDir: out, emptyOutDir: true, target: 'chrome116', assetsInlineLimit: 0, modulePreload: false, chunkSizeWarningLimit: 900,
+    rollupOptions: { input: { popup: at('popup.html'), player: at('player.html'), back: at('back.js') }, output: { entryFileNames: (c) => (c.name === 'back' ? 'back.js' : 'x/[name]-[hash].js'), chunkFileNames: 'x/[name]-[hash].js', assetFileNames: 'x/[name]-[hash][extname]' } } } });
+cpSync(at('manifest.json'), `${out}/manifest.json`); for (const n of [16, 32, 48, 128]) cpSync(at(`icons/icon-${n}.png`), `${out}/icon-${n}.png`);
+const CODES = { pt: ['pt_BR', 'pt_PT'], zh: ['zh_CN'] };
+for (const f of readdirSync(at('../src/lang'))) {
+  const l = f.slice(0, -3), { ui } = await import(`../src/lang/${f}`); const words = { about: ui.addon, toggle: ui.addonKey, next: ui.next };
+  for (const code of CODES[l] ?? [l]) { mkdirSync(`${out}/_locales/${code}`, { recursive: true }); writeFileSync(`${out}/_locales/${code}/messages.json`, JSON.stringify(Object.fromEntries(Object.entries(words).map(([k, message]) => [k, { message }])))); }
+}
+rmSync(at('eteris-chrome.zip'), { force: true }); execFileSync('zip', ['-qrX', '../eteris-chrome.zip', '.'], { cwd: out });
+console.log(readdirSync(out).join(' '), Math.round(readFileSync(at('eteris-chrome.zip')).length / 1024), 'KB');
