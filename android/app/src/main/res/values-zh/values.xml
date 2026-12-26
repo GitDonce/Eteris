@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="car">车载模式</string>
+  <string name="radio">电台</string>
+  <string name="play">播放</string>
+  <string name="pause">停止</string>
+  <string name="next">下一个电台</string>
+  <string name="prev">上一个电台</string>
+  <string name="offline">没有网络，正在重试…</string>
+  <string name="old">此手机的 Android System WebView 版本太旧，无法运行 Eteris。</string>
+  <string name="renew">更新</string>
+  <string name="load">正在寻找信号</string>
+  <string name="small">主屏幕上的小播放器</string>
+</resources>

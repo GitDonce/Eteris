@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="car">Modalità auto</string>
+  <string name="radio">Radio</string>
+  <string name="play">Ascolta</string>
+  <string name="pause">Ferma</string>
+  <string name="next">Stazione successiva</string>
+  <string name="prev">Stazione precedente</string>
+  <string name="offline">Nessuna connessione. Nuovo tentativo…</string>
+  <string name="old">Una parte di questo telefono, Android System WebView, è troppo vecchia per Eteris.</string>
+  <string name="renew">Aggiorna</string>
+  <string name="load">Cerco il segnale</string>
+  <string name="small">Un piccolo lettore per la schermata Home</string>
+</resources>

@@ -9,4 +9,6 @@
   <string name="offline">Nėra interneto. Bandoma vėl…</string>
   <string name="old">Telefono dalis „Android System WebView“ per sena Eteriui.</string>
   <string name="renew">Atnaujinti</string>
+  <string name="load">Ieškau bangos</string>
+  <string name="small">Mažas grotuvas pradžios ekrane</string>
 </resources>

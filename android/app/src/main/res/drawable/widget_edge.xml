@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the outline the widget is cut to: square, and as round as the other widgets of the phone from Android 12 on -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#00000000" /><corners android:radius="@dimen/edge" /></shape>

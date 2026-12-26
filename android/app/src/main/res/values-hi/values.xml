@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="car">कार मोड</string>
+  <string name="radio">रेडियो</string>
+  <string name="play">चलाएँ</string>
+  <string name="pause">रोकें</string>
+  <string name="next">अगला स्टेशन</string>
+  <string name="prev">पिछला स्टेशन</string>
+  <string name="offline">इंटरनेट नहीं है। फिर कोशिश हो रही है…</string>
+  <string name="old">इस फ़ोन का Android System WebView, Eteris के लिए बहुत पुराना है।</string>
+  <string name="renew">अपडेट करें</string>
+  <string name="load">सिग्नल खोज रहे हैं</string>
+  <string name="small">होम स्क्रीन के लिए छोटा प्लेयर</string>
+</resources>

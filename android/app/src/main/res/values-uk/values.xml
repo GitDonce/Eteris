@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="car">Режим авто</string>
+  <string name="radio">Радіо</string>
+  <string name="play">Слухати</string>
+  <string name="pause">Зупинити</string>
+  <string name="next">Наступна станція</string>
+  <string name="prev">Попередня станція</string>
+  <string name="offline">Немає інтернету. Пробую ще раз…</string>
+  <string name="old">Частина цього телефону, Android System WebView, застаріла для Eteris.</string>
+  <string name="renew">Оновити</string>
+  <string name="load">Шукаємо сигнал</string>
+  <string name="small">Маленький програвач для головного екрана</string>
+</resources>

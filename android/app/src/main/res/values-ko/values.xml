@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="car">차량 모드</string>
+  <string name="radio">라디오</string>
+  <string name="play">재생</string>
+  <string name="pause">정지</string>
+  <string name="next">다음 방송국</string>
+  <string name="prev">이전 방송국</string>
+  <string name="offline">인터넷 연결이 없습니다. 다시 시도 중…</string>
+  <string name="old">이 휴대전화의 Android System WebView가 너무 오래되어 Eteris를 열 수 없습니다.</string>
+  <string name="renew">업데이트</string>
+  <string name="load">신호를 찾는 중</string>
+  <string name="small">홈 화면용 작은 플레이어</string>
+</resources>

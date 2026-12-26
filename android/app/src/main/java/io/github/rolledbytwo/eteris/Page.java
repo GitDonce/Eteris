@@ -13,6 +13,7 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.RenderProcessGoneDetail;
@@ -34,6 +35,7 @@ import org.json.JSONObject;
 class Page {
   private static final String HOST = "rolledbytwo.github.io", SITE = "https://" + HOST + "/Eteris/";
   private static final int OLDEST = 104; // the browser part of Android this site can run on
+  static final long TRY = 40_000L; // a start from the widget that has not played by then is given up
   private static final long STALE = 6 * 3600_000L; // a page left silent this long is loaded anew when opened
   @SuppressLint("StaticFieldLeak") private static Page one; // holds the window only while that is there
 
@@ -43,7 +45,7 @@ class Page {
   final Context app;
   final Handler later = new Handler(Looper.getMainLooper());
   final MutableContextWrapper around;
-  boolean ready, fresh = true, playing; // fresh: nothing was asked to load yet
+  boolean ready, fresh = true, playing, trying; // fresh: nothing was asked to load yet, trying: started from the widget and not heard yet
   String name = "", title = "", artist = "", art = "";
   private WebView web;
   private JavaScriptReplyProxy reply;
@@ -51,14 +53,16 @@ class Page {
   private Runnable away;
   private WebChromeClient.CustomViewCallback filmed;
   private long asked;
-  private boolean broken;
+  private boolean broken, talks; // talks: the page itself has started
+  private String wanted; // a key pressed before that
+  private final Runnable give = this::giveUp;
   private String address = SITE;
   private int up, down;
 
   private Page(Context c) { app = c; around = new MutableContextWrapper(c); up = down = c.getColor(R.color.start); make(); }
 
   @SuppressLint({"SetJavaScriptEnabled", "RequiresFeature"}) private void make() {
-    web = new WebView(around); reply = null; ready = false;
+    web = new WebView(around); reply = null; ready = talks = false;
     web.setBackgroundColor(app.getColor(R.color.start));
     web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     WebSettings s = web.getSettings();
@@ -70,7 +74,7 @@ class Page {
       WebViewCompat.addWebMessageListener(web, "EterisApp", Collections.singleton("https://" + HOST), (v, m, from, main, r) -> { if (main) { reply = r; hear(m.getData()); } });
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) { if (!q.isForMainFrame() || ours(q.getUrl())) return false; outside(q.getUrl()); return true; }
-      @Override public void onReceivedError(WebView v, WebResourceRequest q, WebResourceError e) { if (q.isForMainFrame()) { broken = true; offline(); } }
+      @Override public void onReceivedError(WebView v, WebResourceRequest q, WebResourceError e) { if (q.isForMainFrame()) { broken = true; offline(); if (trying) Widget.draw(app); } }
       @Override public void onPageFinished(WebView v, String url) { if (!broken) later.postDelayed(Page.this::uncover, 1500); } // in case the page itself says nothing
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { again(); return true; }
     });
@@ -94,7 +98,14 @@ class Page {
   }
   boolean seen() { return home != null; }
   /** Nothing plays and nobody looks: let go of it all. */
-  void end() { if (home != null) return; later.removeCallbacksAndMessages(null); web.destroy(); one = null; app.stopService(new Intent(app, Radio.class)); }
+  void end() { if (home != null) return; later.removeCallbacksAndMessages(null); web.destroy(); one = null; app.stopService(new Intent(app, Radio.class)); Widget.draw(app); }
+  /** From the widget, with no window: the page gets the size of the screen, as if it was there. */
+  void start(String button) {
+    DisplayMetrics d = app.getResources().getDisplayMetrics(); web.measure(View.MeasureSpec.makeMeasureSpec(d.widthPixels, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(d.heightPixels, View.MeasureSpec.EXACTLY)); web.layout(0, 0, d.widthPixels, d.heightPixels);
+    trying = true; wanted = button; Widget.draw(app); later.postDelayed(give, TRY); load(SITE);
+  }
+  private void giveUp() { trying = false; wanted = null; if (playing) return; if (home == null) end(); else Widget.draw(app); }
+  boolean lost() { return broken; }
   void unfilm() { if (filmed != null) filmed.onCustomViewHidden(); }
   private void uncover() { ready = true; if (home != null) home.uncover(); }
 
@@ -113,7 +124,7 @@ class Page {
     PackageInfo p = WebViewCompat.getCurrentWebViewPackage(app); if (p == null || p.versionName == null) return null;
     try { return Integer.parseInt(p.versionName.split("\\.")[0]) < OLDEST ? p.packageName : null; } catch (NumberFormatException e) { return null; }
   }
-  private void go(String url) { fresh = broken = false; address = url; asked = SystemClock.elapsedRealtime(); web.loadUrl(url); }
+  private void go(String url) { fresh = broken = talks = false; address = url; asked = SystemClock.elapsedRealtime(); web.loadUrl(url); }
   private static boolean ours(Uri u) { return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && ("/Eteris/".equals(u.getPath()) || "/Eteris".equals(u.getPath())); }
   private void outside(Uri u) {
     if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return;
@@ -139,13 +150,17 @@ class Page {
 
   private void say(String key, Object value) { if (reply != null) try { reply.postMessage(new JSONObject().put(key, value).toString()); } catch (JSONException e) { throw new IllegalStateException(e); } }
   /** play, pause, nexttrack, previoustrack */
-  void press(String button) { say("press", button); }
+  void press(String button) { if (talks) say("press", button); else wanted = button; }
   void back(Runnable nothing) { later.removeCallbacks(away == null ? nothing : away); away = nothing; if (reply == null || broken) nothing.run(); else { say("back", true); later.postDelayed(away, 700); } }
 
   private void hear(String text) {
     try {
       JSONObject m = new JSONObject(text);
-      if (m.has("ready")) uncover();
+      if (m.has("ready")) {
+        uncover(); talks = true; if (Widget.offered(app)) say("can", "pin");
+        if (wanted != null) { String b = wanted; wanted = null; say("press", "pause".equals(b) ? b : "play"); if (b.endsWith("track")) later.postDelayed(() -> say("press", b), 400); }
+      }
+      if (m.has("pin")) Widget.offer(app);
       if (m.has("back")) { later.removeCallbacks(away); if (!m.getBoolean("back") && away != null) away.run(); }
       if (m.has("up")) { up = Color.parseColor(m.getString("up")); down = Color.parseColor(m.getString("down")); web.setBackgroundColor(up); if (home != null) home.paint(up, down); }
       if (m.has("awake") && home != null) home.awake(m.getBoolean("awake"));
@@ -153,7 +168,8 @@ class Page {
       if (m.has("name")) { name = m.getString("name"); title = m.getString("title"); artist = m.getString("artist"); }
       if (m.has("art")) art = m.getString("art");
       if (m.has("playing")) playing = m.getBoolean("playing");
-      if (m.has("name") || m.has("playing")) Radio.tell(this);
+      if (playing) { trying = false; later.removeCallbacks(give); }
+      if (m.has("name") || m.has("playing")) { Radio.tell(this); Widget.draw(app); }
     } catch (JSONException | IllegalArgumentException e) { /* a word this version does not know */ }
   }
 }

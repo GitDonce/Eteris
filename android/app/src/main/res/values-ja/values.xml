@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="car">車モード</string>
+  <string name="radio">ラジオ</string>
+  <string name="play">再生</string>
+  <string name="pause">停止</string>
+  <string name="next">次の局</string>
+  <string name="prev">前の局</string>
+  <string name="offline">インターネットに接続できません。再試行中…</string>
+  <string name="old">このスマホの Android System WebView が古いため、Eteris を開けません。</string>
+  <string name="renew">更新する</string>
+  <string name="load">電波を探しています</string>
+  <string name="small">ホーム画面用の小さなプレーヤー</string>
+</resources>

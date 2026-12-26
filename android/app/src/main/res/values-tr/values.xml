@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="car">Araç modu</string>
+  <string name="radio">Radyo</string>
+  <string name="play">Çal</string>
+  <string name="pause">Durdur</string>
+  <string name="next">Sonraki istasyon</string>
+  <string name="prev">Önceki istasyon</string>
+  <string name="offline">İnternet yok. Yeniden deneniyor…</string>
+  <string name="old">Bu telefondaki Android System WebView, Eteris için çok eski.</string>
+  <string name="renew">Güncelle</string>
+  <string name="load">Sinyal aranıyor</string>
+  <string name="small">Ana ekran için küçük oynatıcı</string>
+</resources>

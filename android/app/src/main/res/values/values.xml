@@ -10,8 +10,11 @@
   <string name="offline">No internet. Trying again…</string>
   <string name="old">A part of this phone called Android System WebView is too old for Eteris.</string>
   <string name="renew">Update it</string>
+  <string name="load">Finding the signal</string>
+  <string name="small">A small player for the home screen</string>
   <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://rolledbytwo.github.io\"}}]</string>
   <color name="start">#a63a33</color>
   <color name="icon_back">#a63a33</color>
   <style name="Start" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/start</item></style>
+  <dimen name="edge">0dp</dimen>
 </resources>

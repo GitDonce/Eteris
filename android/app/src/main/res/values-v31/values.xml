@@ -5,4 +5,5 @@
     <item name="android:windowSplashScreenBackground">@color/start</item>
     <item name="android:windowSplashScreenAnimatedIcon">@drawable/icon_front</item>
   </style>
+  <dimen name="edge">@android:dimen/system_app_widget_background_radius</dimen>
 </resources>
