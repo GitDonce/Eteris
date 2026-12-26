@@ -2,6 +2,9 @@
 name: Android check
 on:
   workflow_dispatch:
+    inputs:
+      api: { description: 'Android API levels, as a list', default: '["29", "33", "36", "37.2"]' }
+      times: { description: 'Runs of each', default: '[1]' }
   push:
     paths: ['public/Eteris.apk', '.github/workflows/android-check.yml', '.github/android-check.*']
 permissions:
@@ -10,7 +13,9 @@ jobs:
   start:
     strategy:
       fail-fast: false
-      matrix: { api: ['29', '33', '36', '37.2'] }
+      matrix:
+        api: ${{ fromJSON(inputs.api || '["29", "33", "36", "37.2"]') }}
+        run: ${{ fromJSON(inputs.times || '[1]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -32,7 +37,7 @@ jobs:
           script: bash .github/android-check.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'android-${{ matrix.api }}', path: seen }
+        with: { name: 'android-${{ matrix.api }}-${{ matrix.run }}', path: seen }
       - if: always()
         run: |
           pip install -q pillow; python3 - <<'P'

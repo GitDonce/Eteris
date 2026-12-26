@@ -54,5 +54,6 @@ const swipe = async () => { const id = /Task\{[^}]*#(\d+)[^}]*rolledbytwo/.exec(
 ok('swiped away while it plays: plays on', await swipe() && media().state === 3 && sounds());
 await key('pause'); sh(`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${APP}/.Home`); await W(5000); ok('opens again', top().startsWith(APP) && !!await hash()); await key('pause'); await W(500); await swipe(); await W(1500); ok('swiped away while silent: ends', media().state !== 3 && !sounds());
 writeFileSync('seen/log.txt', adb('logcat', '-d')); const crash = adb('logcat', '-d', '-b', 'crash'); ok('no crash', !crash.includes(APP), crash.split('\n').filter((l) => /Exception|at io\.github|FATAL/.test(l)).slice(0, 8).join('\n'));
+if (bad) console.log(adb('logcat', '-d', '-b', 'all').split('\n').filter((l) => /am_kill|am_proc_died|am_anr|am_crash|lowmemorykiller|killinfo|ActivityManager: (Killing|Process .* has died|ANR|Force stopping)|Fatal signal|installPackage|chromium.*(FATAL|CHECK|crash)/i.test(l) && !/monkey|shell/.test(l)).slice(-40).join('\n'));
 if (bad) console.log(adb('logcat', '-d').split('\n').filter((l) => /AndroidRuntime|rolledbytwo.*(E |denied|not allowed)|chromium.*(Uncaught|ERROR)|ForegroundService/i.test(l)).slice(-25).join('\n'));
 console.log(bad ? `${bad} bad` : 'all good'); process.exit(bad ? 1 : 0);
