@@ -20,6 +20,7 @@ import * as stats from './stats.js';
 import { played, visit } from './count.js';
 import { shell } from './version.js';
 import apps from '../data/apps.json';
+import { seen } from './seen.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -341,7 +342,7 @@ function pick(id, tap) {
 const remember = () => keep.set('abroad', [...new Set([...favs, cur, ...stats.rank(st).slice(0, 40).map(([id]) => id)])].map((id) => byId.get(id)).filter((s) => s && s.cc !== undefined));
 function paint() {
   const s = byId.get(cur); if (!s) return; const f = freq(s);
-  const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink); const up = pale(bg) > pale(ink); document.body.style.setProperty('--light', up ? bg : ink); document.body.style.setProperty('--dark', up ? ink : bg);
+  const [bg, ink] = look(s); document.body.style.setProperty('--bg', bg); document.body.style.setProperty('--ink', ink); for (const [on, page] of [['--on-white', '#f1f1ed'], ['--on-black', '#171816']]) document.body.style.setProperty(on, seen(bg, ink, page));
   const city = s.cc === undefined && land === 'LT' ? CITIES[cityOf(s)] : '', w = (landOf(s) || globe.OTHER) === land ? '' : where(s);
   $('freq').textContent = [f && mhz(f) + ' MHz', w].filter(Boolean).join(', ') || t.web;
   if (city) $('freq').append(make('span', ', ' + city, { className: 'long' }));
