@@ -12,3 +12,12 @@ class_name = "Plays"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Plays"]
+
+# Favourites shared between devices, one small object for each list.
+[[durable_objects.bindings]]
+name = "LISTS"
+class_name = "Lists"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Lists"]

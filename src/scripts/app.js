@@ -22,6 +22,8 @@ import { shell } from './version.js';
 import apps from '../data/apps.json';
 import { logo } from './seen.js';
 import { arrows, stretch } from './face.js';
+import { keyIn, sharing } from './share.js';
+import { linking } from './link.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -497,10 +499,26 @@ function liked() { const on = favs.has(cur); $('fav').setAttribute('aria-pressed
 // In the favourites list an unliked station stays until you leave, so a slip is undone by tapping again.
 function like(id) {
   const add = !favs.has(id); add ? favs.add(id) : favs.delete(id);
-  keep.set('favs', [...favs]); remember(); liked();
+  keep.set('favs', [...favs]); remember(); liked(); share.mark(id, add);
   if (add && kind === 'mine' && !query() && !list.some((s) => s.id === id)) view(); else fill();
   $('favs-none').hidden = favs.size > 0 || list.length > 0;
 }
+// Favourites that come from another device. Stations not met yet are looked up first; those that cannot be found now are asked for again next time.
+async function know(ids) {
+  const need = ids.filter((id) => !byId.has(id) && id.startsWith('w-')), found = [];
+  for (let i = 0; i < need.length; i += 60) found.push(...await globe.some(need.slice(i, i + 60)));
+  for (const id of need.filter((x) => !found.some((s) => s.id === x)).slice(0, 8)) { const s = await globe.one(id).catch(() => null); if (s) found.push(s); }
+  learn(found.filter((s) => !blockedKept(s))); return ids.filter((id) => byId.has(id)).map((id) => byId.get(id).name);
+}
+async function takeFavs(on, off) {
+  await know(on).catch(() => {}); for (const id of on) if (byId.has(id)) favs.add(id); for (const id of off) favs.delete(id);
+  keep.set('favs', [...favs]); remember(); liked(); $('favs-none').hidden = favs.size > 0; if (kind === 'mine' && !query()) view(); else fill();
+}
+const share = sharing(keep, () => [...favs], takeFavs);
+const link = linking({ t, share, tv, know, add: async (ids) => { const fresh = ids.filter((id) => !favs.has(id)); await takeFavs(fresh, []); fresh.forEach((id) => share.mark(id, favs.has(id))); } });
+for (const b of document.querySelectorAll('[data-share]')) { if (b.id) { const [x, y] = b.lastElementChild.children; x.textContent = t.share; y.textContent = t.share2; } else b.textContent = t.share; b.onclick = () => { $('set').close(); link.give(); }; }
+document.addEventListener('visibilitychange', () => document.hidden || share.look()); setInterval(() => document.hidden || share.look(280e3), 300e3);
+function linked(hash) { const key = keyIn(hash); if (!key) return false; history.replaceState(null, '', location.pathname + location.search); link.got(key); return true; }
 function knob(v) { $('vol').value = v; $('vol').style.setProperty('--v', $('vol').value); }
 knob(keep.get('vol', 0.8)); sound.setVolume(+$('vol').value);
 $('vol').oninput = () => { knob($('vol').value); sound.setVolume(+$('vol').value); if (!device) keep.set('vol', +$('vol').value); };
@@ -871,9 +889,9 @@ async function open(id) {
 moment = Object.values(moments).flat().find((m) => m.id === keep.get('moment')) ?? null; drawMoments(); drawFamilies();
 for (const x of Object.keys(moments)) pool(x).catch(() => {});
 new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header'));
-addEventListener('hashchange', () => open(location.hash.slice(1)));
+addEventListener('hashchange', () => linked(location.hash) || open(location.hash.slice(1)));
 handset.onCan((what) => { if (what !== 'pin') return; const [b, small] = $('pin').lastElementChild.children; b.textContent = t.pin; small.textContent = t.pin2; $('pin').hidden = false; $('pin').onclick = () => { $('set').close(); handset.pin(); }; });
-handset.onOpen((u) => { if (u.hash.length > 1) { want = true; open(u.hash.slice(1)); } if (u.searchParams.has('car')) drive(true); });
+handset.onOpen((u) => { if (linked(u.hash)) return; if (u.hash.length > 1) { want = true; open(u.hash.slice(1)); } if (u.searchParams.has('car')) drive(true); });
 // The phone's back button closes what is open, one thing at a time. With nothing left the app steps aside.
 handset.onBack(() => {
   const d = [...document.querySelectorAll('dialog[open]')].at(-1); if (d) { d.close(); return true; }
@@ -891,7 +909,7 @@ $('app-in').hidden = tv || !!around.app || matchMedia('(display-mode: standalone
 $('newer').hidden = !around.old; $('newer').children[1].textContent = t.newer; $('newer').children[2].textContent = t.newer2;
 if (location.search) history.replaceState(null, '', location.pathname + (extra.has('tv') ? '?tv' : '') + location.hash);
 function begin() {
-  const asked = location.hash.slice(1), h = byId.has(asked) || /^w-[0-9a-f-]{36}$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
+  const shared = location.hash, asked = location.hash.slice(1), h = byId.has(asked) || /^w-[0-9a-f-]{36}$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
   home = keep.get('homeland') ?? here; speak(); setPlace(keep.get('land') ?? (here || 'world'), true); places(); setNap(0); tuneTo({}, true); past();
   newcomer = land !== 'LT' && !h && !last;
   if (!newcomer) pick(known ?? 'm1');
@@ -901,7 +919,7 @@ function begin() {
   if (wanted) wanted.finally(greet); else greet();
   // Stations remembered as Afghan before wrong labels were caught are looked up again.
   for (const s of byId.values()) if (s.cc === 'AF') globe.one(s.id).then((x) => { if (x && x.cc !== s.cc) { Object.assign(s, x); remember(); fill(); if (s.id === cur) paint(); } }, () => {});
-  document.body.classList.add('ready'); handset.ready(); loadSongs(); if (tv && !car) $('play').focus();
+  document.body.classList.add('ready'); handset.ready(); loadSongs(); if (!linked(shared)) share.look(0); if (tv && !car) $('play').focus();
   globe.countries().then(places, () => {});
   new ResizeObserver(() => { sheet.lay(); stops(); paint(); }).observe($('tuner'));
   const vv = window.visualViewport; // keep the page above an on-screen keyboard

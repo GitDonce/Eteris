@@ -3,7 +3,9 @@
 // Only known stations can be asked for, so it is not an open proxy.
 import { parseSong, readIcy } from '../src/data/icy.js';
 import stations from '../src/data/stations.json' with { type: 'json' };
+import { list as lists } from './lists.mjs';
 export { Plays } from './plays.mjs';
+export { Lists } from './lists.mjs';
 
 const byId = new Map(stations.map((s) => [s.id, s]));
 const TTL = 12; // seconds one reading is reused for every listener
@@ -67,6 +69,7 @@ export default {
     const head = { 'access-control-allow-origin': '*', 'cache-control': `public, max-age=${TTL}` };
     const url = new URL(request.url);
     if (url.pathname === '/play') return play(request, env, url);
+    if (url.pathname === '/code' || url.pathname.startsWith('/list/')) return lists(request, env, url);
     // The counter's own number, to find it in Cloudflare. It opens nothing without the owner's account.
     if (url.pathname === '/box' && env?.PLAYS) { const id = env.PLAYS.idFromName('all'), r = await env.PLAYS.get(id).fetch('https://plays/state'); return new Response(`${id} ${r.status} ${await r.text()}`, { headers: { ...head, 'cache-control': 'no-store' } }); }
     if (url.pathname !== '/songs') return new Response('Not found', { status: 404, headers: head });

@@ -14,4 +14,8 @@ for (const f of readdirSync(at('../src/lang'))) {
   for (const code of CODES[l] ?? [l]) { mkdirSync(`${out}/_locales/${code}`, { recursive: true }); writeFileSync(`${out}/_locales/${code}/messages.json`, JSON.stringify(Object.fromEntries(Object.entries(words).map(([k, message]) => [k, { message }])))); }
 }
 rmSync(at('eteris-chrome.zip'), { force: true }); execFileSync('zip', ['-qrX', '../eteris-chrome.zip', '.'], { cwd: out });
+// One more without languages in the manifest, simpler to unpack by hand for a try.
+const easy = at('dist-try'), { ui } = await import('../src/lang/en.js'); rmSync(easy, { recursive: true, force: true }); cpSync(out, easy, { recursive: true }); rmSync(`${easy}/_locales`, { recursive: true });
+const plain = readFileSync(at('manifest.json'), 'utf8').replace(', "default_locale": "en"', '').replace('__MSG_about__', ui.addon).replace('__MSG_toggle__', ui.addonKey).replace('__MSG_next__', ui.next); writeFileSync(`${easy}/manifest.json`, plain);
+rmSync(at('eteris-try.zip'), { force: true }); execFileSync('zip', ['-qrX', '../eteris-try.zip', '.'], { cwd: easy });
 console.log(readdirSync(out).join(' '), Math.round(readFileSync(at('eteris-chrome.zip')).length / 1024), 'KB');

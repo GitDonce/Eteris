@@ -8,6 +8,7 @@ import moments from '../src/data/moments.json';
 import { blockedKept } from '../src/data/blocked.js';
 import * as keep from './keep.js';
 import { wish } from './ask.js';
+import { LINK, sharing } from '../src/scripts/share.js';
 
 const SITE = 'https://rolledbytwo.github.io/Eteris/';
 const $ = (id) => document.getElementById(id), make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '' }, more);
@@ -43,12 +44,12 @@ const hop = (by) => { if (keep.get('queue', []).length) ask({ do: by }); };
 $('play').onclick = $('name').onclick = toggle; $('prev').onclick = () => hop('prev'); $('next').onclick = () => hop('next'); arrows($('prev'), $('next'));
 $('vol').value = keep.get('vol', 0.8); const knob = () => $('vol').style.setProperty('--v', $('vol').value); knob();
 $('vol').oninput = () => { knob(); keep.set('vol', +$('vol').value); if (on()) wish({ do: 'vol', v: +$('vol').value }, false); };
-$('fav').onclick = () => { const s = now.s; favs = favs.some((x) => x.id === s.id) ? favs.filter((x) => x.id !== s.id) : [...favs, s]; keep.set('favs', favs); drawMine(); paint(); };
+$('fav').onclick = () => { const s = now.s; const had = favs.some((x) => x.id === s.id); favs = had ? favs.filter((x) => x.id !== s.id) : [...favs, s]; keep.set('favs', favs); share.mark(s.id, !had); drawMine(); paint(); };
 $('site').onclick = () => { if (on()) wish({ do: 'stop' }, false); chrome.tabs.create({ url: SITE + (now.s ? `#${now.s.id}` : '') }); window.close(); }; // it goes on there, so not here too
 
 /* Lists */
 const row = (queue) => (s) => { const b = make('button', '', { onclick: () => pick(s, queue) }); b.dataset.id = s.id; b.append(make('b', s.name), make('span', s.cc === undefined || s.cc === here ? about(s) : `${globe.landName(s.cc || globe.OTHER)}, ${about(s)}`)); const li = make('li'); li.append(b); return li; };
-function drawMine() { $('mine').replaceChildren(...favs.map(row(favs))); $('mine-h').hidden = !favs.length || !!query(); $('mine').hidden = !!query(); }
+function drawMine() { $('mine').replaceChildren(...favs.map(row(favs))); $('mine-h').hidden = !favs.length; $('mine-t').hidden = !!query(); $('mine').hidden = !!query(); }
 const query = () => $('hunt').value.trim();
 let ticket = 0, timer;
 $('hunt').oninput = () => {
@@ -61,6 +62,19 @@ $('hunt').oninput = () => {
   }, 350);
 };
 $('hunt').onkeydown = (e) => { if (e.key === 'Enter') $('list').querySelector('button')?.click(); if (e.key === 'Escape' && query()) { e.preventDefault(); $('hunt').value = ''; $('hunt').oninput(); } };
+
+/* The same favourites as on the phone or the site: the site has the square to scan and the question, so it opens there */
+const share = sharing(keep, () => favs.map((s) => s.id), async (on, off) => {
+  const far = on.filter((id) => id.startsWith('w-')), found = [...stations]; for (let i = 0; i < far.length; i += 60) found.push(...await globe.some(far.slice(i, i + 60)).catch(() => []));
+  const fresh = on.map((id) => found.find((s) => s.id === id)).filter((s) => s && !blockedKept(s) && !favs.some((x) => x.id === s.id));
+  favs = [...favs.filter((s) => !off.includes(s.id)), ...fresh]; keep.set('favs', favs); drawMine(); paint();
+});
+$('same').textContent = t.share; $('same').onclick = async () => { $('same').disabled = true; try { const key = await share.open(); chrome.tabs.create({ url: LINK + key }); window.close(); } catch { $('note').textContent = t.shareOff; $('same').disabled = false; } };
+
+/* What a click on the button does */
+{ const [b, small] = $('one').children; b.textContent = t.oneClick; small.textContent = t.oneClick2; }
+$('one').setAttribute('aria-checked', (await chrome.storage.local.get('oneClick')).oneClick === true);
+$('one').onclick = () => { const on = $('one').getAttribute('aria-checked') !== 'true'; $('one').setAttribute('aria-checked', on); chrome.storage.local.set({ oneClick: on }); };
 
 /* Moments, picked by hand in data/moments.json */
 const pools = {}, pool = (box) => (pools[box] ??= globe.some([...new Set(moments[box].flatMap((m) => m.stations.map((x) => x.id)))].filter((id) => id.startsWith('w-'))).catch((e) => { delete pools[box]; throw e; }));
@@ -90,3 +104,4 @@ now = { s: keep.get('last', null), state: 'off' }; if (now.s && blockedKept(now.
 await Promise.race([document.fonts.load('850 40px "Anybody Variable"', 'Eteris'), new Promise((r) => setTimeout(r, 400))]);
 paint(); document.body.classList.add('ready'); document.fonts.ready.then(() => { shown = ''; paint(); });
 const playing = await wish({ do: 'hello' }, false); if (playing) take(playing); else chrome.runtime.sendMessage({ to: 'all', state: 'off', s: null }).catch(() => {}); // the button takes its own colours back
+share.look(0);
