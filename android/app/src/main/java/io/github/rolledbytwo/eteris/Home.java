@@ -50,7 +50,7 @@ public class Home extends Activity {
 
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); page.open(i.getData(), false); }
   @Override protected void onDestroy() { page.leave(this, isFinishing()); super.onDestroy(); }
-  @SuppressWarnings("deprecation") @Override public void onBackPressed() { back(); }
+  @android.annotation.SuppressLint("GestureBackNavigation") @SuppressWarnings("deprecation") @Override public void onBackPressed() { back(); }
 
   /** First whatever is open on the page closes. With nothing open the app steps aside and plays on. */
   private void back() { if (film != null) page.unfilm(); else page.back(() -> moveTaskToBack(true)); }

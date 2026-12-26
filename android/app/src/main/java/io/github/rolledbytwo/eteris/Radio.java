@@ -86,7 +86,8 @@ public class Radio extends Service {
     getSystemService(NotificationManager.class).cancel(ID); super.onDestroy();
   }
 
-  @android.annotation.SuppressLint("WakelockTimeout") private void show(Page p) {
+  // The card of something that plays needs no permission to show notifications.
+  @android.annotation.SuppressLint({"WakelockTimeout", "NotificationPermission"}) private void show(Page p) {
     if (!p.art.equals(drawn)) { drawn = p.art; try { byte[] b = Base64.decode(drawn.substring(drawn.indexOf(',') + 1), Base64.DEFAULT); art = BitmapFactory.decodeByteArray(b, 0, b.length); } catch (IllegalArgumentException e) { art = null; } }
     MediaMetadata.Builder m = new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, p.title).putString(MediaMetadata.METADATA_KEY_ARTIST, p.artist).putString(MediaMetadata.METADATA_KEY_ALBUM, p.name).putLong(MediaMetadata.METADATA_KEY_DURATION, -1);
     if (art != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
