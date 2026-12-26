@@ -2,13 +2,13 @@
 import zones from '../data/zones.json';
 import * as en from '../lang/en.js';
 // The menu. A new language is one more file in lang/ and a line here.
-export const tongues = { en: 'English', lt: 'Lietuvių', es: 'Español', de: 'Deutsch', fr: 'Français', pt: 'Português', ja: '日本語' };
+export const tongues = { en: 'English', lt: 'Lietuvių', es: 'Español', de: 'Deutsch', fr: 'Français', pt: 'Português', it: 'Italiano', pl: 'Polski', tr: 'Türkçe', uk: 'Українська', ru: 'Русский', ja: '日本語', ko: '한국어', zh: '中文', hi: 'हिन्दी', id: 'Bahasa Indonesia' };
 let saved; try { saved = JSON.parse(localStorage.getItem('eteris.lang')); } catch {}
 // The country the device is in, told by its time zone. If that says nothing, by its language.
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 export const here = Object.keys(zones).find((c) => zones[c].split(' ').includes(zone)) ?? (() => { try { return new Intl.Locale(navigator.language).region ?? ''; } catch { return ''; } })();
 // What is picked in the menu, else Lithuanian in Lithuania, else the language of the device if it is here, else English.
-const own = (navigator.language ?? '').slice(0, 2).toLowerCase();
+const own = (navigator.language ?? '').split('-')[0].toLowerCase();
 export const lang = tongues[saved] ? saved : here === 'LT' ? 'lt' : tongues[own] ? own : 'en';
 export const book = {};
 const files = import.meta.glob(['../lang/*.js', '!../lang/en.js']);

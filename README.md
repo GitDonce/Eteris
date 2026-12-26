@@ -28,8 +28,8 @@ Music types are in `src/data/kinds.json`. Streams must be https.
 
 Stations abroad come live from the free [Radio Browser](https://www.radio-browser.info/) list (`src/scripts/world.js`); nothing
 about them is stored here. The place picker chooses a Lithuanian city, a country or the whole world, and search looks
-everywhere, Lithuanian stations first. Visitors from abroad start in their own country, in English
-(`src/scripts/words.js` holds both languages).
+everywhere, Lithuanian stations first. Visitors from abroad start in their own country, in the language
+of their device. Each language is one file in `src/lang/` and a line in `src/scripts/tongue.js`; only the one in use is loaded.
 
 ## On a phone
 

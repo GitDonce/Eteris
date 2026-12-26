@@ -12,7 +12,8 @@ addEventListener('activate', (e) => e.waitUntil((async () => { for (const k of a
 addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(registration.scope) || u.pathname.endsWith('.apk')) return;
-  const save = async (res) => { if (res.ok) (await caches.open(BOX)).put(e.request, res.clone()); return res; };
+  // A page address that leads on to another (…/app to …/app/) has to be passed on as such, or the browser shows an error.
+  const save = async (res) => { if (res.redirected) return Response.redirect(res.url); if (res.ok) (await caches.open(BOX)).put(e.request, res.clone()); return res; };
   e.respondWith(u.pathname.includes('/_astro/')
     ? caches.match(e.request).then((hit) => hit ?? fetch(e.request).then(save))
     : fetch(e.request.url, { cache: 'no-cache' }).then(save).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) ?? Response.error()));

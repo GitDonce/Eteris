@@ -4,7 +4,7 @@
 :root.night{color-scheme:dark;--page:#0e0f0d;--text:#e9e8e2;--soft:#a3a49b;--hair:#2d2e2a;--field:#1b1c19}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--page);color:var(--text);font:500 16px/1.35 "Anybody Variable","Arial Narrow",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{background:var(--page);color:var(--text);font:500 16px/1.35 "Anybody Variable","Roboto Flex Variable","Arial Narrow",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 /* Browser extensions add their own elements to the body. The app has its own box, so they cannot shift it. */
 #app{position:fixed;inset:0;display:grid}
 main,#tuner{font-stretch:88%}
@@ -310,7 +310,7 @@ header{container:head/inline-size}.mark svg{display:none}
 .find :is(#q,#place):focus-visible{outline:2.5px solid var(--text);outline-offset:-1.5px}.find #place:focus-visible{outline-offset:-1px}
 @container head (max-width:520px){.find{gap:8px}.find .land{padding:0 25px 0 10px;max-width:min(230px,calc(100cqw - 186px))}.find #place{background-position:right 9px center}}
 /* Japanese has no spaces: break between phrases, not inside a word */
-:lang(ja){word-break:auto-phrase;line-break:strict}
+:lang(ja){word-break:auto-phrase;line-break:strict}:lang(ko){word-break:keep-all;overflow-wrap:anywhere}:lang(tr){font-feature-settings:"locl" 0}
 nav.snug{font-size:14.5px;font-stretch:56%;padding-inline:24px}nav.snug button{padding-inline:4px}
 @media(min-width:900px) and (max-width:1180px){#moments #going b{font-stretch:78%;font-size:18px}#moments #going [data-moment]{padding-inline:8px}}
 @media(max-width:430px){:lang(ja) #moments #going b{font-size:14px;letter-spacing:-.06em}:lang(ja) #moments #going [data-moment]{padding-inline:4px}}
