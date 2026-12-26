@@ -2,8 +2,10 @@
 // The app has no media buttons, clipboard or screen lock of the browser kind, so they are given here in the same shape and the rest of the site needs to know nothing.
 const app = window.EterisApp, buttons = {};
 export const inside = !!app;
-let goBack = () => false, goTo = () => {};
+let goBack = () => false, goTo = () => {}, can = () => {};
 export const onBack = (f) => { goBack = f; }; // true when something was closed
+export const onCan = (f) => { can = f; };     // something this phone can do: 'pin', a small player on the home screen
+export const pin = () => send({ pin: true });
 export const onOpen = (f) => { goTo = f; };   // an address, while the page is already open
 const send = (o) => app?.postMessage(JSON.stringify(o));
 export const ready = () => send({ ready: true });
@@ -37,6 +39,7 @@ if (app) {
   app.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.press) buttons[m.press]?.();
+    if (m.can) can(m.can);
     if (m.back) send({ back: !!goBack() });
     if (m.open) goTo(new URL(m.open));
   };

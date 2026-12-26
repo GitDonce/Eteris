@@ -906,6 +906,7 @@ moment = Object.values(moments).flat().find((m) => m.id === keep.get('moment')) 
 for (const x of Object.keys(moments)) pool(x).catch(() => {});
 new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header'));
 addEventListener('hashchange', () => open(location.hash.slice(1)));
+handset.onCan((what) => { if (what !== 'pin') return; const [b, small] = $('pin').lastElementChild.children; b.textContent = t.pin; small.textContent = t.pin2; $('pin').hidden = false; $('pin').onclick = () => { $('set').close(); handset.pin(); }; });
 handset.onOpen((u) => { if (u.hash.length > 1) { want = true; open(u.hash.slice(1)); } if (u.searchParams.has('car')) drive(true); });
 // The phone's back button closes what is open, one thing at a time. With nothing left the app steps aside.
 handset.onBack(() => {

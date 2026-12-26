@@ -30,7 +30,12 @@ const x = (f: number) => `--x:${+((f - 87) / 21).toFixed(5)}`;
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f1f1ed">
 <link rel="manifest" href={`${base}manifest.webmanifest`}>
-<link rel="apple-touch-icon" href={`${base}icon-192.png`}>
+{/* TVs and some browsers cannot read the drawn icon, and show a grey letter without a picture */}
+<link rel="apple-touch-icon" sizes="180x180" href={`${base}apple-touch-icon.png`}>
+<link rel="icon" href={`${base}favicon.ico`} sizes="16x16 32x32 48x48">
+<link rel="icon" href={`${base}icon-32.png`} type="image/png" sizes="32x32">
+<link rel="icon" href={`${base}icon-96.png`} type="image/png" sizes="96x96">
+<link rel="icon" href={`${base}icon-192.png`} type="image/png" sizes="192x192">
 <link rel="icon" href={`${base}icon.svg`} type="image/svg+xml">
 </head>
 <body>
@@ -105,6 +110,7 @@ const x = (f: number) => `--x:${+((f - 87) / 21).toFixed(5)}`;
   <div class="bar"><h2 id="set-h"></h2><button id="set-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/></svg></button></div>
   <div class="sets"><div class="s-a">
   <a id="app-in" class="wide" href={`${base}app/`} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v8h4l-6 6-6-6h4zM4 19h16v3H4z"/></svg><span><b></b><small></small></span></a>
+  <button id="pin" class="wide" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 3h18v18H3zm3 3v5h12V6zm0 8v4h5v-4zm8 0v1.5h4V14zm0 2.5V18h4v-1.5z"/></svg><span><b></b><small></small></span></button>
   <button id="full" data-full><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v3H6v4H3zm11 0h7v7h-3V6h-4zM3 14h3v4h4v3H3zm15 0h3v7h-7v-3h4z"/></svg><span><b></b><small></small></span></button>
   <button id="car"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l3 8v8h-4v-3H6v3H2v-8zm2 3-2 5h14l-2-5zM5 13v2h3v-2zm11 0v2h3v-2z"/></svg><span><b></b><small></small></span></button>
   </div><div class="s-b">
