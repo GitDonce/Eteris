@@ -50,8 +50,11 @@ function build() {
   wet.gain.value = 0; chain = { pre, bands, dry, wet }; shape();
 }
 
+// In the Android app a phone lies in a pocket for hours. What makes the static and the equalizer keeps the sound output busy even when silent, so there it rests when neither is needed.
+const pocket = !!window.EterisApp, idle = () => pocket && (!on || audio === plain);
 function noise(level) {
   if (!ctx) return;
+  if (pocket) { if (level) { calm('idle'); ctx.resume(); } else later('idle', () => { if (idle()) ctx.suspend(); }, 1500); }
   hiss.gain.setTargetAtTime(fx.hiss ? level * volume * 0.09 : 0, ctx.currentTime, 0.07);
 }
 function wake() {
@@ -64,8 +67,8 @@ function wake() {
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.5;
     hiss = ctx.createGain(); hiss.gain.value = 0;
     src.connect(f).connect(hiss).connect(ctx.destination); src.start();
-    addEventListener('pointerdown', () => { if (on && ctx.state !== 'running') ctx.resume(); });
-    document.addEventListener('visibilitychange', () => { if (on && !document.hidden) ctx.resume(); });
+    addEventListener('pointerdown', () => { if (on && ctx.state !== 'running' && !idle()) ctx.resume(); });
+    document.addEventListener('visibilitychange', () => { if (on && !document.hidden && !idle()) ctx.resume(); });
   }
   ctx.resume();
 }
