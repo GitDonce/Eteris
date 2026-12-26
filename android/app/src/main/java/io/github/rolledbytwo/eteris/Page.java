@@ -1,0 +1,145 @@
+package io.github.rolledbytwo.eteris;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.MutableContextWrapper;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import androidx.webkit.JavaScriptReplyProxy;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+import java.util.Collections;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** The live site and the talk with it (src/scripts/phone.js there). There is one, and it outlives the window. */
+class Page {
+  private static final String HOST = "rolledbytwo.github.io", SITE = "https://" + HOST + "/Eteris/";
+  private static final long STALE = 6 * 3600_000L; // a page left silent this long is loaded anew when opened
+  @SuppressLint("StaticFieldLeak") private static Page one; // holds the window only while that is there
+
+  static Page of(Context c) { if (one == null) one = new Page(c.getApplicationContext()); return one; }
+  static Page now() { return one; }
+
+  final Context app;
+  final Handler later = new Handler(Looper.getMainLooper());
+  final MutableContextWrapper around;
+  boolean ready, fresh = true, playing; // fresh: nothing was asked to load yet
+  String name = "", title = "", artist = "", art = "";
+  private WebView web;
+  private JavaScriptReplyProxy reply;
+  private Home home;
+  private Runnable away;
+  private WebChromeClient.CustomViewCallback filmed;
+  private long asked;
+  private boolean broken;
+  private String address = SITE;
+  private int up, down;
+
+  private Page(Context c) { app = c; around = new MutableContextWrapper(c); up = down = c.getColor(R.color.start); make(); }
+
+  @SuppressLint({"SetJavaScriptEnabled", "RequiresFeature"}) private void make() {
+    web = new WebView(around); reply = null; ready = false;
+    web.setBackgroundColor(app.getColor(R.color.start));
+    web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
+    s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100);
+    s.setUserAgentString(s.getUserAgentString() + " EterisAndroid/" + BuildConfig.VERSION_CODE);
+    web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false); // the sound is made there, also when nothing is seen
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER))
+      WebViewCompat.addWebMessageListener(web, "EterisApp", Collections.singleton("https://" + HOST), (v, m, from, main, r) -> { if (main) { reply = r; hear(m.getData()); } });
+    web.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest q) { if (!q.isForMainFrame() || ours(q.getUrl())) return false; outside(q.getUrl()); return true; }
+      @Override public void onReceivedError(WebView v, WebResourceRequest q, WebResourceError e) { if (q.isForMainFrame()) { broken = true; offline(); } }
+      @Override public void onPageFinished(WebView v, String url) { if (!broken) later.postDelayed(Page.this::uncover, 1500); } // in case the page itself says nothing
+      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { again(); return true; }
+    });
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override public void onShowCustomView(View v, CustomViewCallback c) { filmed = c; if (home != null) home.film(v); else c.onCustomViewHidden(); }
+      @Override public void onHideCustomView() { filmed = null; if (home != null) home.film(null); }
+    });
+  }
+
+  /* The window comes and goes */
+
+  void show(Home h, FrameLayout in) {
+    home = h; around.setBaseContext(h);
+    if (web.getParent() != null) ((ViewGroup) web.getParent()).removeView(web);
+    in.addView(web, new FrameLayout.LayoutParams(-1, -1)); h.paint(up, down);
+  }
+  void leave(Home h, boolean done) {
+    if (home != h) return; // a newer window has it already
+    unfilm(); home = null; around.setBaseContext(app); ((ViewGroup) web.getParent()).removeView(web);
+    if (done && !playing) end();
+  }
+  boolean seen() { return home != null; }
+  /** Nothing plays and nobody looks: let go of it all. */
+  void end() { if (home != null) return; later.removeCallbacksAndMessages(null); web.destroy(); one = null; app.stopService(new Intent(app, Radio.class)); }
+  void unfilm() { if (filmed != null) filmed.onCustomViewHidden(); }
+  private void uncover() { ready = true; if (home != null) home.uncover(); }
+
+  /** Opened by its icon, by a shared station or by the car shortcut. */
+  void open(Uri to, boolean first) {
+    boolean link = to != null && ours(to);
+    if (first || broken || (!playing && SystemClock.elapsedRealtime() - asked > STALE)) load(link ? to.toString() : SITE);
+    else if (link) say("open", to.toString());
+  }
+  private void load(String url) { fresh = broken = false; address = url; asked = SystemClock.elapsedRealtime(); web.loadUrl(url); }
+  private static boolean ours(Uri u) { return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && ("/Eteris/".equals(u.getPath()) || "/Eteris".equals(u.getPath())); }
+  private void outside(Uri u) {
+    if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return;
+    try { app.startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException e) { /* nothing on this phone opens it */ }
+  }
+  /** No internet at the very first start. Later the page opens from what it kept by itself. */
+  private void offline() {
+    web.loadDataWithBaseURL(null, "<!doctype html><meta name=viewport content='width=device-width'><style>body{margin:0;height:100vh;display:grid;place-content:center;background:#a63a33;color:#fbeadd;font:700 20px sans-serif;text-align:center;padding:0 24px}</style>" + app.getString(R.string.offline), "text/html", "utf-8", null);
+    uncover(); later.postDelayed(() -> { if (broken) load(address); }, 5000);
+  }
+  /** Android took the page's memory back. */
+  private void again() {
+    ViewGroup in = (ViewGroup) web.getParent(); boolean was = playing; if (in != null) in.removeView(web);
+    web.destroy(); playing = false; Radio.tell(this); make();
+    if (in != null) in.addView(web, new FrameLayout.LayoutParams(-1, -1));
+    if (home != null || was) load(SITE); else end();
+  }
+
+  /* The talk */
+
+  private void say(String key, Object value) { if (reply != null) try { reply.postMessage(new JSONObject().put(key, value).toString()); } catch (JSONException e) { throw new IllegalStateException(e); } }
+  /** play, pause, nexttrack, previoustrack */
+  void press(String button) { say("press", button); }
+  void back(Runnable nothing) { later.removeCallbacks(away == null ? nothing : away); away = nothing; if (reply == null || broken) nothing.run(); else { say("back", true); later.postDelayed(away, 700); } }
+
+  private void hear(String text) {
+    try {
+      JSONObject m = new JSONObject(text);
+      if (m.has("ready")) uncover();
+      if (m.has("back")) { later.removeCallbacks(away); if (!m.getBoolean("back") && away != null) away.run(); }
+      if (m.has("up")) { up = Color.parseColor(m.getString("up")); down = Color.parseColor(m.getString("down")); web.setBackgroundColor(up); if (home != null) home.paint(up, down); }
+      if (m.has("awake") && home != null) home.awake(m.getBoolean("awake"));
+      if (m.has("copy")) app.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Eteris", m.getString("copy")));
+      if (m.has("name")) { name = m.getString("name"); title = m.getString("title"); artist = m.getString("artist"); }
+      if (m.has("art")) art = m.getString("art");
+      if (m.has("playing")) playing = m.getBoolean("playing");
+      if (m.has("name") || m.has("playing")) Radio.tell(this);
+    } catch (JSONException | IllegalArgumentException e) { /* a word this version does not know */ }
+  }
+}

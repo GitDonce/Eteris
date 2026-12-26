@@ -1,0 +1,52 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+const APP = 'io.github.rolledbytwo.eteris', W = (t) => new Promise((r) => setTimeout(r, t));
+const adb = (...a) => { try { return execFileSync('adb', a, { maxBuffer: 1 << 28, timeout: 40000 }).toString(); } catch (e) { return `${e.stdout ?? ''}${e.stderr ?? ''}`; } }, sh = (c) => adb('shell', c).trim();
+let bad = 0; const ok = (what, yes, more = '') => { if (!yes) bad++; console.log(`${yes ? 'ok  ' : 'FAIL'} ${what} ${more}`); return yes; };
+const until = async (f, t = 15000) => { for (const end = Date.now() + t; ;) { const x = await f(); if (x || Date.now() > end) return x; await W(700); } };
+mkdirSync('seen', { recursive: true });
+const see = (name) => { try { writeFileSync(`seen/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })); } catch {} };
+// What Android itself knows of us
+const media = () => { const all = adb('shell', 'dumpsys media_session'), at = all.indexOf(`package=${APP}`); if (at < 0) return { state: 0 }; const mine = all.slice(at, at + 1500); return { state: +(/state=PlaybackState \{state=(?:[A-Z_]+\()?(\d+)/.exec(mine)?.[1] ?? 0), what: /description=(.*)/.exec(mine)?.[1] ?? '' }; };
+const sounds = () => new RegExp(`state:started`).test(adb('shell', 'dumpsys audio').split('\n').filter((l) => /AudioPlaybackConfiguration/.test(l)).join('\n'));
+const top = () => /(?:topResumedActivity|mResumedActivity|ResumedActivity)[=:].*?u0 ([^ }]+)/.exec(adb('shell', 'dumpsys activity activities'))?.[1] ?? '';
+// The page inside, through the door Android opens on test systems only
+async function page(code) {
+  try {
+    const pid = sh(`pidof ${APP}`); if (!pid) return null; adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid.split(' ')[0]}`);
+    const list = await (await fetch('http://127.0.0.1:9333/json', { signal: AbortSignal.timeout(4000) })).json(), one = list.find((x) => x.type === 'page'); if (!one) return null;
+    return await new Promise((yes) => { const s = new WebSocket(one.webSocketDebuggerUrl), end = (v) => { yes(v); s.close(); }; setTimeout(() => end(null), 5000); s.onerror = () => yes(null);
+      s.onopen = () => s.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: code, returnByValue: true, awaitPromise: true } })); s.onmessage = (m) => end(JSON.parse(m.data).result?.result?.value ?? null); });
+  } catch { return null; }
+}
+const key = async (k) => { sh(`cmd media_session dispatch ${k}`); await W(2500); };
+
+console.log(`Android ${sh('getprop ro.build.version.release')}, ${sh('dumpsys package com.google.android.webview | grep -m1 versionName')}`);
+sh('logcat -c; logcat -b crash -c'); sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard');
+sh(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`);
+const on = await until(async () => { const m = media(); return m.state === 3 && m; }, 45000); see('1-start');
+ok('opens in its own window, not in Chrome', top().startsWith(APP), top());
+ok('plays by itself and Android knows', on, on?.what);
+const at = JSON.parse(await page('JSON.stringify({ua:navigator.userAgent.split(" ").at(-1),url:location.href,sound:document.body.dataset.sound,w:innerWidth,h:innerHeight,offer:document.querySelector("#app-in").hidden})') ?? '{}');
+ok('the site is in it', /EterisAndroid/.test(at.ua) && at.offer, JSON.stringify(at)); ok('real sound', await until(async () => sounds() && await page('document.body.dataset.sound') === 'live', 25000));
+const hash = () => page('location.hash'), h0 = await hash();
+await key('next'); const h1 = await hash(); ok('next on headphones', h1 && h1 !== h0, `${h0} ${h1}`); await key('previous'); ok('previous', await hash() === h0);
+await key('pause'); ok('pause', media().state === 2 && !await until(() => !sounds(), 4000) === false); await key('play'); ok('play', await until(() => media().state === 3));
+sh('input keyevent KEYCODE_HOME'); await W(1500); sh('am force-stop com.android.chrome'); await W(9000);
+ok('at the home screen, Chrome killed: plays on', !top().startsWith(APP) && media().state === 3 && sounds() && await page('document.body.dataset.sound') === 'live', top());
+sh('cmd statusbar expand-notifications'); await W(2500); see('2-card'); sh('cmd statusbar collapse'); await W(800);
+sh('input keyevent KEYCODE_SLEEP'); await W(12000); ok('screen off: plays on', media().state === 3 && sounds()); await key('next'); ok('next with the screen off', await until(async () => media().state === 3 && await hash() !== h0));
+sh('input keyevent KEYCODE_WAKEUP'); await W(1500); see('3-lock'); sh('wm dismiss-keyguard'); await W(1500);
+sh(`am start -W -n ${APP}/.Home -a android.intent.action.VIEW -d 'https://rolledbytwo.github.io/Eteris/#lietus'`); await W(2500); ok('a shared station opens in it', await hash() === '#lietus' && top().startsWith(APP), await hash());
+await page('document.querySelector(".gear:not([hidden])").click()'); await page('[...document.querySelectorAll(".gear")].find(e=>e.offsetWidth)?.click()'); await W(700); const dlg = await page('!!document.querySelector("dialog[open]")'); sh('input keyevent KEYCODE_BACK'); await W(1200);
+ok('back closes the settings', dlg && await page('!document.querySelector("dialog[open]")') && top().startsWith(APP), `${dlg}`);
+await page('document.querySelector("#mini>div").click()'); await W(1200); see('4-poster');
+sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await W(3500); see('5-side'); ok('turned on its side: same page, plays on', await hash() === '#lietus' && media().state === 3); sh('settings put system user_rotation 0'); await W(2500);
+sh('cmd uimode night yes'); await W(3500); see('6-night'); ok('night: the page goes dark and plays on', await page('matchMedia("(prefers-color-scheme:dark)").matches') === true && await hash() === '#lietus' && media().state === 3); sh('cmd uimode night no'); await W(2000);
+for (let i = 0; i < 4 && top().startsWith(APP); i++) { sh('input keyevent KEYCODE_BACK'); await W(1300); } ok('back at the end steps aside, plays on', !top().startsWith(APP) && media().state === 3, top());
+const swipe = async () => { const id = /Task\{[^}]*#(\d+)[^}]*rolledbytwo/.exec(adb('shell', 'dumpsys activity recents'))?.[1] ?? /taskId=(\d+): io\.github\.rolledbytwo/.exec(adb('shell', 'am stack list'))?.[1]; sh(`am stack remove ${id}`); await W(4000); return id; };
+ok('swiped away while it plays: plays on', await swipe() && media().state === 3 && sounds());
+await key('pause'); sh(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`); await W(5000); ok('opens again', top().startsWith(APP) && !!await hash()); await key('pause'); await W(500); await swipe(); await W(1500); ok('swiped away while silent: ends', media().state !== 3 && !sounds());
+writeFileSync('seen/log.txt', adb('logcat', '-d')); const crash = adb('logcat', '-d', '-b', 'crash'); ok('no crash', !crash.includes(APP), crash.split('\n').filter((l) => /Exception|at io\.github|FATAL/.test(l)).slice(0, 8).join('\n'));
+if (bad) console.log(adb('logcat', '-d').split('\n').filter((l) => /AndroidRuntime|rolledbytwo.*(E |denied|not allowed)|chromium.*(Uncaught|ERROR)|ForegroundService/i.test(l)).slice(-25).join('\n'));
+console.log(bad ? `${bad} bad` : 'all good'); process.exit(bad ? 1 : 0);

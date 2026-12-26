@@ -1,9 +1,9 @@
-# Installs the Android file from the site on real Android systems and starts it. Red when it does not stay open.
+# Installs the Android file from the site on real Android systems and uses it. The pictures are printed small at the end, base64.
 name: Android check
 on:
   workflow_dispatch:
   push:
-    paths: ['public/Eteris.apk', '.github/workflows/android-check.yml', '.github/android-check.sh']
+    paths: ['public/Eteris.apk', '.github/workflows/android-check.yml', '.github/android-check.*']
 permissions:
   contents: read
 jobs:
@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -26,8 +28,17 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot
           script: bash .github/android-check.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'android-${{ matrix.api }}', path: seen }
+      - if: always()
+        run: |
+          pip install -q pillow; python3 - <<'P'
+          import base64, glob, io
+          from PIL import Image
+          for f in sorted(glob.glob('seen/*.png')):
+              i = Image.open(f).convert('RGB'); i.thumbnail((560, 560)); o = io.BytesIO(); i.save(o, 'JPEG', quality=62)
+              print('PIC', f, base64.b64encode(o.getvalue()).decode())
+          P

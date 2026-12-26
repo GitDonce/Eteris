@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shows the live site as an app (a Trusted Web Activity). The site is the app: a change there needs no new version here. -->
+<!-- Eteris in its own window (Home), with the live site in it (Page) and a player Android knows of (Radio). A change on the site needs no new version here. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <application
     android:allowBackup="true"
     android:icon="@mipmap/ic_launcher"
@@ -8,40 +13,26 @@
     android:supportsRtl="true"
     android:theme="@style/Start">
     <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+    <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
     <activity
-      android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+      android:name=".Home"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|touchscreen"
       android:exported="true"
-      android:label="@string/name">
-      <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://rolledbytwo.github.io/Eteris/" />
-      <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/page" />
-      <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK" android:resource="@color/page_dark" />
-      <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/page" />
-      <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK" android:resource="@color/page_dark" />
-      <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash" />
-      <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/start" />
-      <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="200" />
-      <meta-data android:name="android.support.customtabs.trusted.FILE_PROVIDER_AUTHORITY" android:value="${applicationId}.files" />
-      <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
+      android:launchMode="singleTask"
+      android:windowSoftInputMode="adjustResize">
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
-      <!-- A shared station opens here -->
+      <!-- A shared station opens here. The download page does not: that one belongs in a browser. -->
       <intent-filter android:autoVerify="true">
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="https" android:host="rolledbytwo.github.io" android:pathPrefix="/Eteris" />
+        <data android:scheme="https" android:host="rolledbytwo.github.io" android:path="/Eteris/" />
       </intent-filter>
     </activity>
-    <!-- The library turns this screen on at every start: without it here the app closes at once -->
-    <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
-      <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://rolledbytwo.github.io/Eteris/" />
-    </activity>
-    <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
-    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
-      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
-    </provider>
+    <service android:name=".Radio" android:exported="false" android:foregroundServiceType="mediaPlayback" />
   </application>
 </manifest>

@@ -6,12 +6,13 @@ def key = System.getenv('ETERIS_KEY')
 android {
   namespace 'io.github.rolledbytwo.eteris'
   compileSdk 36
+  buildFeatures { buildConfig true }
   defaultConfig {
     applicationId 'io.github.rolledbytwo.eteris' // can never change once it is on Google Play
-    minSdk 24
+    minSdk 26
     targetSdk 36
-    versionCode 3 // one more for every upload to Google Play
-    versionName '1.0.2'
+    versionCode 4 // one more for every version, and the same in now.android in src/data/apps.json
+    versionName '1.1.0'
   }
   if (key) signingConfigs {
     upload { storeFile file(key); storePassword System.getenv('ETERIS_KEY_PASSWORD'); keyAlias 'eteris'; keyPassword System.getenv('ETERIS_KEY_PASSWORD') }
@@ -22,4 +23,7 @@ android {
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
-dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }
+dependencies {
+  implementation 'androidx.webkit:webkit:1.14.0'
+  implementation 'androidx.core:core:1.16.0'
+}

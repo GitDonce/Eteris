@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
   <shortcut android:shortcutId="car" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/car">
-    <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.rolledbytwo.eteris" android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="https://rolledbytwo.github.io/Eteris/?car" />
+    <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.rolledbytwo.eteris" android:targetClass="io.github.rolledbytwo.eteris.Home" android:data="https://rolledbytwo.github.io/Eteris/?car" />
   </shortcut>
 </shortcuts>

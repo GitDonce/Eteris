@@ -1,2 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="car">Automobilio režimas</string></resources>
+<resources>
+  <string name="car">Automobilio režimas</string>
+  <string name="radio">Radijas</string>
+  <string name="play">Klausyti</string>
+  <string name="pause">Sustabdyti</string>
+  <string name="next">Kita stotis</string>
+  <string name="prev">Ankstesnė stotis</string>
+  <string name="offline">Nėra interneto. Bandoma vėl…</string>
+</resources>
