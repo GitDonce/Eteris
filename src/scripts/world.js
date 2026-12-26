@@ -3,7 +3,7 @@ import local from '../data/stations.json';
 import { EMPTY, describe, kindOf, mend, plays, suits, talks, wants } from '../data/genres.js';
 import { blocked } from '../data/blocked.js';
 import off from '../data/shaky.json';
-import { lang, t } from './words.js';
+import { english, lang, t } from './words.js';
 
 const HOSTS = ['de1', 'fi1'];
 const GONE = new Set('DD FX SU TP YU ZR CS BU AN NT UK EU UN EZ ZZ QO XA XB'.split(' ')); // old or special codes
@@ -13,7 +13,7 @@ export const OTHER = 'XX'; // stations nobody knows the country of
 export const landName = (c) => { if (c === OTHER) return t.other; try { return named.of(c); } catch { return c; } };
 export const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 const codes = [];
-for (const l of ['lt', 'en']) { const n = namesIn(l);
+for (const l of new Set(['lt', 'en', lang])) { const n = namesIn(l);
   for (let a = 65; a < 91; a++) for (let b = 65; b < 91; b++) { const c = String.fromCharCode(a, b), x = n.of(c); if (x && x !== c && !GONE.has(c)) codes.push([plain(x), c]); } }
 const ALSO = { anglija: 'GB', britanija: 'GB', england: 'GB', scotland: 'GB', skotija: 'GB', uk: 'GB', jk: 'GB', olandija: 'NL', holland: 'NL', koreja: 'KR', korea: 'KR', amerika: 'US', america: 'US', usa: 'US', jav: 'US', cekija: 'CZ', czechia: 'CZ', turkey: 'TR', turkija: 'TR', emyratai: 'AE' };
 for (const [n, c] of Object.entries(ALSO)) codes.push([n, c]);
@@ -112,8 +112,8 @@ export async function deal(cc, kind) {
 }
 export async function search(q) {
   if (baked) { const land = landOf(q); return clean(Object.entries(baked).filter(([k]) => k.startsWith('stations')).flatMap(([, v]) => v)).filter((s) => s.cc === land || plain(s.name + s.about).includes(plain(q))); }
-  const land = landOf(q), e = encodeURIComponent(q), kind = kindOf(q);
-  const jobs = [get(`stations/search?name=${e}&${best(60)}`), land ? get(`stations/search?countrycode=${land}&${best(60)}`).then((l) => l.filter((r) => r.countrycode === land)) : get(`stations/search?tag=${e}&${best(60)}`).then((l) => (kind ? l.filter((r) => plays(r, kind)) : l))];
+  const land = landOf(q), e = encodeURIComponent(q), tag = english(q), kind = kindOf(tag);
+  const jobs = [get(`stations/search?name=${e}&${best(60)}`), land ? get(`stations/search?countrycode=${land}&${best(60)}`).then((l) => l.filter((r) => r.countrycode === land)) : get(`stations/search?tag=${encodeURIComponent(tag)}&${best(60)}`).then((l) => (kind ? l.filter((r) => plays(r, kind)) : l))];
   const done = await Promise.allSettled(land ? jobs.reverse() : jobs);
   if (done.every((d) => d.status === 'rejected')) throw new Error('offline');
   return clean(done.flatMap((d) => d.value ?? []));

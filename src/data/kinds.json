@@ -1,10 +1,10 @@
 [
- {"id": "hitai", "name": "Hitai", "ids": ["m1", "rc", "power", "ehr", "laluna", "top", "vilnius", "geras"], "en": "Hits", "tags": ["pop", "hits", "top 40"]},
- {"id": "sokiai", "name": "Šokiai", "ids": ["zip", "dance", "power", "kasete"], "en": "Dance", "tags": ["dance", "electronic", "house"]},
- {"id": "rokas", "name": "Rokas", "ids": ["rock", "radio3"], "en": "Rock", "tags": ["rock", "metal"]},
- {"id": "rami", "name": "Rami", "ids": ["relax", "easy", "neringa", "palanga", "senti"], "en": "Calm", "tags": ["chillout", "lounge", "easy listening"]},
- {"id": "retro", "name": "Retro", "ids": ["gold", "plius", "pgold", "kasete", "senti"], "en": "Retro", "tags": ["oldies", "80s", "90s"]},
- {"id": "dziazas", "name": "Džiazas, klasika", "ids": ["jazz", "klasika"], "en": "Jazz, classical", "tags": ["jazz", "classical"]},
- {"id": "kitokia", "name": "Alternatyva", "ids": ["start", "opus"], "en": "Alternative", "tags": ["alternative", "indie"]},
- {"id": "naujienos", "name": "Naujienos", "ids": ["lrt", "ziniu"], "en": "News", "tags": ["news", "talk"]}
+ {"id": "hitai", "lt": "Hitai", "ids": ["m1", "rc", "power", "ehr", "laluna", "top", "vilnius", "geras"], "en": "Hits", "tags": ["pop", "hits", "top 40"]},
+ {"id": "sokiai", "lt": "Šokiai", "ids": ["zip", "dance", "power", "kasete"], "en": "Dance", "tags": ["dance", "electronic", "house"]},
+ {"id": "rokas", "lt": "Rokas", "ids": ["rock", "radio3"], "en": "Rock", "tags": ["rock", "metal"]},
+ {"id": "rami", "lt": "Rami", "ids": ["relax", "easy", "neringa", "palanga", "senti"], "en": "Calm", "tags": ["chillout", "lounge", "easy listening"]},
+ {"id": "retro", "lt": "Retro", "ids": ["gold", "plius", "pgold", "kasete", "senti"], "en": "Retro", "tags": ["oldies", "80s", "90s"]},
+ {"id": "dziazas", "lt": "Džiazas, klasika", "ids": ["jazz", "klasika"], "en": "Jazz, classical", "tags": ["jazz", "classical"]},
+ {"id": "kitokia", "lt": "Alternatyva", "ids": ["start", "opus"], "en": "Alternative", "tags": ["alternative", "indie"]},
+ {"id": "naujienos", "lt": "Naujienos", "ids": ["lrt", "ziniu"], "en": "News", "tags": ["news", "talk"]}
 ]

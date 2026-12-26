@@ -27,6 +27,6 @@ const rows = [
   <div class="cloth" aria-hidden="true"><canvas></canvas></div>
 </section>
 <ul id="apps">{rows.map((r) => <li data-id={r.id} data-ready={r.ready ? '' : undefined}><div><h2>{r.name}</h2><p></p></div>{r.id !== 'iphone' && <a href={r.ready ? r.href : undefined} data-mb={r.mb}></a>}</li>)}</ul>
-<script>import '../scripts/get.js';</script>
+<script>import '../scripts/start-get.js';</script>
 </body>
 </html>

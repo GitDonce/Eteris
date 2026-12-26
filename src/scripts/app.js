@@ -10,7 +10,7 @@ import { onNow } from '../data/shows.js';
 import * as moving from './show.js';
 import * as sheet from './sheet.js';
 import * as globe from './world.js';
-import { here, lang, t, tongues } from './words.js';
+import { called, decimal, here, lang, phrase, short, t, tongues } from './words.js';
 import { blockedKept } from '../data/blocked.js';
 import moments from '../data/moments.json';
 import families from '../data/styles.json';
@@ -20,7 +20,6 @@ import * as stats from './stats.js';
 import { played, visit } from './count.js';
 import { shell } from './version.js';
 import apps from '../data/apps.json';
-import { short } from '../data/short.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -32,7 +31,7 @@ const keep = {
 };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const { plain } = globe;
-const mhz = (f) => (lang === 'lt' ? f.toFixed(1).replace('.', ',') : f.toFixed(1));
+const mhz = decimal;
 const SHOPS = { Spotify: 'https://open.spotify.com/search/', YouTube: 'https://www.youtube.com/results?search_query=', 'YouTube Music': 'https://music.youtube.com/search?q=', 'Apple Music': 'https://music.apple.com/search?term=', Deezer: 'https://www.deezer.com/search/', SoundCloud: 'https://soundcloud.com/search?q=' };
 const CITIES = { vilnius: 'Vilnius', kaunas: 'Kaunas', klaipeda: 'Klaipėda' };
 
@@ -49,21 +48,24 @@ const shows = {}, showOf = (id) => (shows[id]?.until > Date.now() ? shows[id] : 
 let list = [], far = [], ranks = [], queue = [], hasty = false, seeking = false, page = 0, ticket = 0, farTicket = 0, timer;
 const cityOf = (s) => Object.keys(CITIES).find((c) => s.fm[c]); // our stations have a frequency per city: the largest city with one speaks for them
 const freq = (s) => (s.cc === undefined ? s.fm[cityOf(s)] : s.mhz) || 0, landOf = (s) => s.cc ?? 'LT';
-const about = (s) => (lang === 'en' && s.en) || s.about;
+const about = (s) => (lang !== 'lt' && s.en ? phrase(s.en) : s.about);
 const where = (s) => globe.landName(landOf(s)) || t.world;
 const side = (s) => ((landOf(s) || globe.OTHER) !== land ? where(s) : freq(s) ? mhz(freq(s)) : '');
 
 /* Words */
 function speak() {
-  document.documentElement.lang = lang; document.title = t.title;
+  document.title = t.title; $('tuner').setAttribute('aria-label', t.tuned); $('kinds').setAttribute('aria-label', t.kinds);
   const put = (id, text) => { $(id).textContent = text; }, say = (id, text) => $(id).setAttribute('aria-label', text);
   $('q').placeholder = t.search; say('q', t.search); say('place', t.place); say('prev', t.prev); say('next', t.next); say('fav', t.fav); say('scale', t.scale); say('play', t.play);
   put('skip-b', t.skip1); put('skip-s', t.skip2); put('vol-l', t.volume); put('more', t.more); put('world-h', t.abroad); put('heard-h', t.heard);
   $('who').placeholder = t.name; say('who', t.name); put('favs-h', t.favs); put('favs-none', t.noFavs); put('top-h', t.top); put('local', t.local); put('wipe', t.wipe);
   for (const b of document.querySelectorAll('[data-period]')) b.textContent = b.dataset.period === 'week' ? t.week : t.ever;
-  const names = { do: t.tab, all: t.all, mine: t.mine, styles: t.genres, ...Object.fromEntries(kinds.map((k) => [k.id, lang === 'en' ? k.en : k.name])) };
+  const names = { do: t.tab, all: t.all, mine: t.mine, styles: t.genres, ...Object.fromEntries(kinds.map((k) => [k.id, called(k)])) };
   for (const b of document.querySelectorAll('[data-kind]')) b.textContent = names[b.dataset.kind];
+  snug(); addEventListener('resize', snug); document.fonts?.ready.then(snug);
 }
+// On computers all the tabs show at once. In languages with long words they get narrower letters, so that they stay on one line.
+function snug() { const n = $('kinds'); n.classList.remove('snug'); n.classList.toggle('snug', innerWidth >= 900 && n.offsetHeight > 60); }
 
 /* Rows */
 function row(s) {
@@ -114,7 +116,7 @@ const spun = (l, n) => [...l.slice(n % l.length), ...l.slice(0, n % l.length)];
 async function stationsOf(m) {
   const own = (x) => !x.id.startsWith('w-'), known = new Map(m.stations.map((x) => [x.id, x])); // Lithuanian ones first only in Lithuania
   const ids = (gems(m) ? spun(m.stations, Math.max(0, m.stations.findIndex((x) => x.id === keep.get('lastIn', {})[m.id]))) : [...m.stations].sort((a, b) => favs.has(b.id) - favs.has(a.id) || (home === 'LT' ? own(b) - own(a) : own(a) - own(b)))).map((x) => x.id);
-  const got = learn((await pool(boxOf(m))).filter((s) => known.has(s.id)).map((s) => { const x = known.get(s.id); return { ...s, name: x.name, about: x[lang] ?? x.en ?? s.about, bare: false, ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }; })); // no bright poster in a dark bedroom
+  const got = learn((await pool(boxOf(m))).filter((s) => known.has(s.id)).map((s) => { const x = known.get(s.id); return { ...s, name: x.name, about: x.en ? called(x) : s.about, bare: false, ...(m.id === 'sleep' ? { bg: '#14213a', ink: '#d9cdb4' } : {}) }; })); // no bright poster in a dark bedroom
   const has = new Map([...stations, ...got].map((s) => [s.id, s]));
   return ids.map((id) => has.get(id)).filter(Boolean);
 }
@@ -123,7 +125,7 @@ function drawMoments() {
   for (const [box, all] of [['doing', moments.do], ['digging', moments.dig], ['going', moments.go]]) $(box).replaceChildren(...all.map((m) => {
     const b = make('button', '', { onclick: () => enter(m) }), cloth = document.createElement('canvas'), i = make('i');
     band(cloth, m.id + 'x', 'transparent', '#000', 144); i.style.setProperty('--cloth', `url(${cloth.toDataURL()})`);
-    b.dataset.moment = m.id; b.append(make('b', m[lang] ?? m.en), i, make('span')); const li = make('li'); li.append(b); return li;
+    b.dataset.moment = m.id; b.append(make('b', called(m)), i, make('span')); const li = make('li'); li.append(b); return li;
   }));
 }
 const inPack = (id) => kind === 'do' && !query() && pack.some((s) => s.id === id);
@@ -156,7 +158,7 @@ function showMoment() {
   for (const b of document.querySelectorAll('[data-moment]')) { const it = b.dataset.moment === live; b.setAttribute('aria-current', it); b.lastElementChild.textContent = it ? byId.get(cur).name : ''; }
   $('list').classList.toggle('gems', page && gems(moment));
   showStyles(); if (!page) return;
-  $('back').lastElementChild.textContent = moment[lang] ?? moment.en;
+  $('back').lastElementChild.textContent = called(moment);
   const act = { sleep: [t.nap1, () => { setNap(60); }], drive: [t.car, () => drive(true)] }[moment.id];
   $('act').hidden = !act; if (act) { $('act').textContent = act[0]; $('act').onclick = act[1]; }
 }
@@ -164,7 +166,7 @@ function showMoment() {
 /* Genres in depth: twelve families, each opening its stations at once with all its finer styles as buttons above them.
    Those of the chosen country come first, then the world. From data/styles.json. */
 let family = null, style = null, all = []; // `all` is everything found, shown a part at a time
-const STEP = 80, called = (x) => x[lang] ?? x.en;
+const STEP = 80;
 const inStyles = () => kind === 'styles' && !query();
 function drawFamilies() {
   $('families').replaceChildren(...families.map((f) => {
@@ -319,7 +321,7 @@ function places(codes = []) {
 }
 // Closed it says the name in short, open it lists the full ones.
 function slim() {
-  const v = $('place').value, box = $('place').parentElement, name = short[lang]?.[v] ?? $('place').selectedOptions[0]?.textContent ?? '';
+  const v = $('place').value, box = $('place').parentElement, name = short[v] ?? $('place').selectedOptions[0]?.textContent ?? '';
   box.firstElementChild.textContent = name; box.classList.toggle('thin', name.length > 12);
 }
 
@@ -624,7 +626,7 @@ for (const b of document.querySelectorAll('[data-preset]')) { b.textContent = t.
 for (const k of ['even', 'hiss']) { $(k).children[0].textContent = t[k]; $(k).children[1].textContent = t[k + '2']; $(k).onclick = () => tuneTo({ [k]: !fx[k] }); }
 for (const box of document.querySelectorAll('[data-tongue]')) { // shows the short code, lists the full names
   box.setAttribute('aria-label', t.tongue); box.title = t.tongue; box.nextSibling.textContent = lang.toUpperCase();
-  box.append(...Object.entries(tongues).map(([k, [name]]) => make('option', name, { value: k, lang: k, selected: k === lang })));
+  box.append(...Object.entries(tongues).map(([k, own]) => make('option', own, { value: k, lang: k, selected: k === lang })));
   box.onchange = () => { keep.set('lang', box.value); location.reload(); };
 }
 for (const b of document.querySelectorAll('[data-set]')) { b.setAttribute('aria-label', t.set); b.title = t.set; const w = b.querySelector('span'); if (w) w.textContent = t.set; b.onclick = () => { $('wipe').parentElement.hidden = !st.since && !log.length; unsure(); $('set').showModal(); $('set').scrollTop = 0; fit(); }; }
@@ -813,7 +815,7 @@ function profile() {
   const all = stats.rank(st), total = Object.values(st.all).reduce((a, b) => a + b, 0), kindest = stats.taste(all, kinds);
   $('who').value = keep.get('who', ''); $('favs-none').hidden = favs.size > 0;
   const since = st.since && new Date(st.since).toLocaleDateString(lang, { day: 'numeric', month: 'long' });
-  $('sum').textContent = total >= 60 ? [t.sum(stats.lasted(total, t.hour, t.min), since), kindest && `${t.taste}: ${lang === 'en' ? kindest.en : kindest.name}`].filter(Boolean).join('. ').replace(/\.\.+/g, '.') : '';
+  $('sum').textContent = total >= 60 ? [t.sum(stats.lasted(total, t.hour, t.min), since), kindest && `${t.taste}: ${called(kindest)}`].filter(Boolean).join('. ').replace(/\.\.+/g, '.') : '';
   sash();
   const top = stats.rank(st, period).filter(([id]) => byId.has(id)).slice(0, 10);
   ranks = top.map(([id]) => byId.get(id));
@@ -939,4 +941,6 @@ function check() {
 }
 for (const ms of [1500, 5000]) setTimeout(check, ms);
 document.fonts.load('800 40px "Anybody Variable"', 'Žį').then(begin, begin);
-if (!SNAP && import.meta.env.PROD) navigator.serviceWorker?.register(import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'sw.js').catch(() => {});
+if (!SNAP && import.meta.env.PROD) navigator.serviceWorker?.register(import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'sw.js').then(async () => { // the parts this visit used, the language among them, are kept for opening offline (the box is named in sw.js)
+  const box = await caches.open('eteris-3'); for (const { name } of performance.getEntriesByType('resource')) if (name.startsWith(location.origin) && name.includes('/_astro/') && !(await box.match(name))) await box.add(name);
+}).catch(() => {});

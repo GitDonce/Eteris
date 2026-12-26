@@ -1,0 +1,26 @@
+// The site
+export const ui = {
+  search: 'Ieškoti', all: 'Visos', mine: 'Mano', world: 'Pasaulis', other: 'Kita', place: 'Vieta',
+  play: 'Klausyti', stop: 'Sustabdyti', prev: 'Ankstesnė stotis', next: 'Kita stotis', fav: 'Įsiminti stotį', favs: 'Mėgstamos stotys', noFavs: 'Paspausk širdelę prie bet kurios stoties ir ji atsiras čia.', name: 'Tavo vardas', top: 'Daugiausia klausyta', week: 'Savaitė', ever: 'Visas laikas', noTop: 'Klausyk, ir čia matysi, kurios stotys groja dažniausiai.', noWeek: 'Šią savaitę dar neklausei.', sum: (time, date) => `Klausei ${time} nuo ${date}`, taste: 'Dažniausiai', hour: 'val.', local: 'Mėgstamos stotys ir klausymo istorija saugomos šioje naršyklėje.', wipe: 'Išvalyti klausymo istoriją', sure: 'Tikrai išvalyti? Paspausk dar kartą', skip1: 'Atsitiktinė', skip2: 'stotis', volume: 'Garsas',
+  dead: 'Stotis dabar neatsako', dead2: 'Pasirink kitą arba bandyk vėl', mute: 'Peržiūroje garso nėra', mute2: 'Tikroje svetainėje čia grotų radijas', load: 'Ieškau bangos', lost: 'Dingo ryšys, jungiuosi iš naujo', touch: 'Paliesk bet kur ir gros', title: 'Eteris radijas',
+  genres: 'Žanrai', every: 'Visi', moments: 'Ką veiki?', tab: 'Veiklos', fold: 'Grotuvo dydis', go: 'Arba keliauk', nap1: 'Išjungti po valandos',
+  app: 'Atsisiųsti programėlę', newer: 'Yra nauja programėlės versija', newer2: 'Atsisiųsti', app2: 'Telefonui ir kompiuteriui, groja ir pasislėpusi',
+  car: 'Automobilio režimas', car2: 'Dideli mygtukai, vairo mygtukai ir tavo stotys', leave: 'Išeiti', night: 'Naktiniai ekrano atspalviai',
+  busy: 'Ieškau', none: 'Nieko neradau. Pabandyk trumpesnį žodį.', blocked: 'Naršyklės plėtinys (pvz., reklamos blokatorius) paslėpė grotuvą. Išjunk jį šiai svetainei ir perkrauk.', gone: 'Tokios stoties sąraše nebėra.', empty: 'Čia tokių stočių neradau.', off: 'Pasaulio stočių sąrašas dabar nepasiekiamas.', again: 'Bandyti dar kartą', more: 'Rodyti daugiau',
+  abroad: 'Pasaulyje', heard: 'Ką girdėjai', web: 'Internetu', radio: 'Radijas', seek: 'Rasti', seekSong: 'Rasti šią dainą', full: 'Visas ekranas', full2: 'Judantis vaizdas, tausoja televizoriaus ekraną', copy: 'Kopijuoti pavadinimą', copied: 'Nukopijuota', napOff: 'Išjungti po…', set: 'Nustatymai', close: 'Uždaryti', eq: 'Ekvalaizeris', bands: ['Bosai', 'Žemi', 'Balsas', 'Aiškumas', 'Aukšti'],
+  presets: { flat: 'Įprastas', bass: 'Daugiau bosų', voice: 'Aiški kalba', bright: 'Skambiau', soft: 'Švelniau', hall: 'Koncertas' }, fixed: (n, a) => `${n} neleidžia svetainėms keisti savo garso. Tavo pasirinkimas išsaugotas ir veiks kitose stotyse, pvz., ${a}.`,
+  even: 'Vienodas garsumas', even2: 'Pagarsina tylias vietas, pritildo garsias', hiss: 'Šnypštimas ieškant bangos', hiss2: 'Kaip sename radijuje, kol stotis jungiasi', tongue: 'Kalba', till: (x) => `iki ${x}`, cast: 'Groti per televizorių ar garsiakalbį', castOn: (n) => `Groja per: ${n}`, castEq: 'Dabar groja kitas įrenginys, todėl ekvalaizeris neveikia.', ends: 'Išsijungs', napH: 'Kada išjungti radiją?', napP: 'Radijas nutils pats, tad gali ramiai užmigti.', never: 'Neišjungti', hour1: '1 valanda', hour2: '2 valandos', minutes: 'minučių', keepIt: 'Įsiminti', kept: 'Įsiminta', min: 'min.', scale: 'FM skalė', stations: 'stotys',
+  tuned: 'Pasirinkta stotis', kinds: 'Ko nori klausyti',
+};
+// The download page
+export const get = {
+  title: 'Eterio programėlė', app: 'app', lead: 'Tas pats radijas savo lange. Uždarai, o jis groja toliau.', phone: 'Tas pats radijas, vienu paspaudimu iš pradžios ekrano.', get: 'Atsisiųsti', for: 'Atsisiųsti:', soon: 'Netrukus', back: 'Atgal į radiją',
+  android: 'Atidaryk failą ir leisk įdiegti, kai telefonas paklaus. Nuo Android 8.',
+  windows: 'Pasislepia prie laikrodžio ir groja toliau. Jei Windows įspėja, spausk „More info“, tada „Run anyway“.',
+  mac: 'Gyvena meniu juostoje viršuje. Jei Mac neatidaro: System Settings, Privacy & Security, „Open Anyway“.',
+  linux: 'Vienas failas. Savybėse leisk jį paleisti ir atidaryk.',
+  iphone: 'Atidaryk Eterį Safari naršyklėje, spausk „Bendrinti“, tada „Pridėti prie pradžios ekrano“.',
+};
+// Short names of countries, for the closed button
+export const short = { US: 'JAV', GB: 'JK', AE: 'JAE', AG: 'Antigva', BA: 'Bosnija', BQ: 'Boneras', CD: 'Kongo DR', CF: 'Centr. Afrika', CG: 'Kongas', CI: 'Kot d’Ivuaras', DO: 'Dominikana', FK: 'Folklandai', GF: 'Gviana', GQ: 'Pus. Gvinėja', HK: 'Honkongas', KN: 'Sent Kitsas', KP: 'Š. Korėja', KR: 'P. Korėja', MK: 'Š. Makedonija', MM: 'Mianmaras', MO: 'Makao', MP: 'Marianos salos', NC: 'N. Kaledonija', NZ: 'N. Zelandija', PF: 'Taitis', PG: 'Papua', PM: 'Sen Pjeras', PS: 'Palestina', SB: 'Saliamono s.', SH: 'Šv. Elena', SJ: 'Svalbardas', ST: 'San Tomė', TC: 'Terksas', TT: 'Trinidadas', VA: 'Vatikanas', VC: 'Šv. Vincentas', VG: 'Britų Mergelės', VI: 'JAV Mergelės', WF: 'Volisas', ZA: 'PAR' };
+export const names = {}; // the data files hold these
