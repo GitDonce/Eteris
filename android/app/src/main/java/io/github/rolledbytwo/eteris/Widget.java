@@ -84,7 +84,8 @@ public class Widget extends AppWidgetProvider {
     v.setViewVisibility(R.id.belt, belt == 17 ? View.VISIBLE : View.GONE); v.setViewVisibility(R.id.line, line > 0 ? View.VISIBLE : View.GONE); if (tall) v.setViewVisibility(R.id.belt2, belt == 34 ? View.VISIBLE : View.GONE);
     if (belt > 0) { v.setImageViewBitmap(belt == 34 ? R.id.belt2 : R.id.belt, belt(s.getString("cloth", ""), w, belt, dp, ink)); v.setInt(R.id.line, "setColorFilter", ink); }
     int wide = tall ? w - 28 : w - 22 - 56 - (next ? 58 : 0) - (prev ? 58 : 0) - 10, high = tall ? h - belt - line - 12 - 10 - 52 - 14 : h - belt - line - 16;
-    v.setImageViewBitmap(R.id.words, words(c, name, song, Math.max(40, wide), Math.max(24, high), dp, ink, tall)); v.setContentDescription(R.id.words, song.isEmpty() ? name : name + ", " + song);
+    v.setImageViewBitmap(R.id.words, wide < 56 ? belt(s.getString("cloth", ""), Math.min(Math.max(17, wide), Math.max(17, Math.min(high, 34))), Math.max(17, Math.min(high, 34)), dp, ink) : words(c, name, song, wide, Math.max(24, high), dp, ink, tall)); // a piece of cloth where a name could not be read
+    v.setContentDescription(R.id.words, song.isEmpty() ? name : name + ", " + song);
     int arrow = tall ? (w - 28 - 84 - (prev ? 28 : 14)) / (prev ? 2 : 1) : 48;
     if (prev) { v.setImageViewBitmap(R.id.prev, arrow(arrow, dp, ink, true)); v.setOnClickPendingIntent(R.id.prev, key(c, "previoustrack", 21)); }
     if (next) { v.setImageViewBitmap(R.id.next, arrow(arrow, dp, ink, false)); v.setOnClickPendingIntent(R.id.next, key(c, "nexttrack", 22)); }
@@ -137,11 +138,12 @@ public class Widget extends AppWidgetProvider {
       if (s > size * 1.12f) { size = s; best = l; }
     }
     if (best == null) best = split(name, 40);
-    size = Math.max(size, Math.min(15 * dp, room / 0.95f)); if (best.size() == 1) { p.setTextSize(size); best.set(0, TextUtils.ellipsize(best.get(0), p, W, TextUtils.TruncateAt.END).toString()); }
-    p.setTextSize(size); int cap = ink(p, "H").height(); float whole = cap + (best.size() - 1) * 0.92f * size + (two ? gap + small : 0), y = Math.max(0, (H - whole) / 2) + cap; if (tall) y = cap;
+    size = Math.max(size * 0.98f, Math.min(12 * dp, room / 0.95f)); p.setTextSize(size); shape(p, 50, 850);
+    for (int i = 0; i < best.size(); i++) if (ink(p, best.get(i)).width() > W) best.set(i, TextUtils.ellipsize(best.get(i), p, W, TextUtils.TruncateAt.END).toString());
+    int cap = Math.max(ink(p, "H").height(), -ink(p, best.get(0)).top); float whole = cap + (best.size() - 1) * 0.92f * size + (two ? gap + small : 0), y = Math.max(0, (H - whole) / 2) + cap; if (tall) y = cap;
     for (String x : best) {
       shape(p, 50, 850); float a = ink(p, x).width(); shape(p, 150, 850); float z = ink(p, x).width();
-      shape(p, z <= W || z <= a ? 150 : Math.max(50, Math.min(150, 50 + 100 * (W - a) / (z - a) - 1)), 850);
+      shape(p, z < a * 1.3f ? 84 : z <= W ? 150 : Math.max(50, Math.min(150, 50 + 100 * (W - a) / (z - a) - 1)), 850); // letters of other alphabets keep their width
       Rect r = ink(p, x); if (r.width() > W) shape(p, 50, 850); g.drawText(x, -ink(p, x).left, y, p); y += 0.92f * size;
     }
     if (two) { shape(p, 84, 650); p.setTextSize(small); String line = TextUtils.ellipsize(song, p, W, TextUtils.TruncateAt.END).toString(); g.drawText(line, -ink(p, line).left, y - 0.92f * size + gap + small * 0.86f + (best.get(best.size() - 1).matches(".*[gjpqyQ,].*") ? size * 0.14f : 0), p); }

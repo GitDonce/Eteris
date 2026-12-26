@@ -54,7 +54,8 @@ const swipe = async () => { const id = /Task\{[^}]*#(\d+)[^}]*rolledbytwo/.exec(
 ok('swiped away while it plays: plays on', await swipe() && media().state === 3 && sounds());
 await key('pause'); sh(`am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n ${APP}/.Home`); await W(5000); ok('opens again', top().startsWith(APP) && !!await hash()); await key('pause'); await W(500); await swipe(); await W(1500); ok('swiped away while silent: ends', media().state !== 3 && !sounds());
 
-// The small player on the home screen: put there from the settings of the page, then used with the app gone
+// The small player on the home screen: put there from the settings of the page, then used with the app gone.
+// It may stand on the second screen, and Home pressed once more would lead back to the first.
 const nodes = () => { sh('uiautomator dump /sdcard/u.xml'); return [...sh('cat /sdcard/u.xml').matchAll(/<node [^>]*>/g)].map(([n]) => { const g = (k) => new RegExp(` ${k}="([^"]*)"`).exec(n)?.[1] ?? '', [x, y, r, d] = (g('bounds').match(/\d+/g) ?? []).map(Number); return { text: g('text'), desc: g('content-desc'), pack: g('package'), id: g('resource-id'), x: (x + r) / 2, y: (y + d) / 2, w: r - x, h: d - y }; }); };
 const tap = async (f, t = 9000) => { const n = await until(() => nodes().find(f), t); if (n) sh(`input tap ${Math.round(n.x)} ${Math.round(n.y)}`); return n; };
 const mine = (d) => (n) => n.id.startsWith(APP) && d.test(n.desc);
@@ -64,7 +65,7 @@ ok('the settings offer the home screen player', await page('document.getElementB
 await page('document.getElementById("pin").click()'); await W(2500); see('8-ask'); const yes = await tap((n) => /^add (automatically|to home screen)$/i.test(n.text)); ok('Android asks and adds it', yes, nodes().map((n) => n.text).filter(Boolean).join('|').slice(0, 300));
 await W(2000); await key('pause'); sh('input keyevent KEYCODE_HOME'); await W(3000); see('9-widget-silent');
 const seen = nodes().filter((n) => n.id.startsWith(APP)); ok('it is on the home screen', seen.some((n) => /^play$/i.test(n.desc)) && seen.some((n) => /next/i.test(n.desc)), JSON.stringify(seen.map((n) => [n.id.split('/')[1], n.desc, n.w, n.h])));
-await swipe(); await W(2500); sh('input keyevent KEYCODE_HOME'); await W(1500); ok('the app is gone', media().state !== 3 && !sounds());
+await swipe(); await W(2500); ok('the app is gone', media().state !== 3 && !sounds());
 await tap(mine(/^play$/i)); await W(1200); see('10-widget-start'); ok('play on it, with the app gone: plays', await until(() => media().state === 3 && sounds(), 40000), `${media().state} ${top()}`); await W(2500); see('11-widget-plays'); ok('no window opens', !top().startsWith(APP), top());
 const w0 = await hash(); await tap(mine(/next/i)); ok('next on it', await until(async () => { const h = await hash(); return h && h !== w0; }), w0); await W(3000); see('12-widget-next');
 await tap(mine(/^pause$/i)); ok('pause on it', await until(() => media().state === 2)); await W(1500); ok('and it shows play again', nodes().some(mine(/^play$/i)));
