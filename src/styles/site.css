@@ -41,11 +41,12 @@ h1 span{display:block}
 .vol{display:none;align-items:center;gap:10px;margin-left:18px}#vol{width:110px;height:44px;accent-color:var(--ink)}
 #scale{height:48px;margin-top:4px;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;flex:none}
 .run{position:relative;height:100%}
-.run i,.run span,#needle{position:absolute;transform:translateX(-50%)}
+/* Along the scale --x goes from 0 to 1. A mark leans as far as it stands, so the first and the last end flush with the keys above, however wide they are */
+.run i,.run span,#needle{position:absolute;left:calc(var(--x)*100%);transform:translateX(calc(var(--x)*-100%))}.run>span{transform:translateX(-50%)}.run>span:first-of-type{transform:none}.run>span:last-of-type{transform:translateX(-100%)}
 .run>i{bottom:20px;width:1px;height:6px;background:currentColor;opacity:.55}.run>i.one{height:10px}
 .run span{bottom:1px;font-size:13px;font-variant-numeric:tabular-nums;font-stretch:75%}
 #stops i{bottom:20px;width:3px;height:18px;background:currentColor}
-#needle{top:0;bottom:19px;width:7px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:left .35s cubic-bezier(.2,.9,.3,1.1)}
+#needle{top:0;bottom:19px;width:7px;background:var(--ink);box-shadow:0 0 0 2px var(--bg);transition:left .35s cubic-bezier(.2,.9,.3,1.1),transform .35s}
 .grip #needle,#tuner:has(.grip){transition:none}
 
 main{overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--hair) transparent}
@@ -68,7 +69,7 @@ ul,ol{list-style:none;margin:0;padding:0}
 #world h2{padding:24px 18px 0}#far-note,#note{margin:0;padding:12px 18px;color:var(--soft)}#far-note:empty,#note:empty{display:none}
 #note button,#far-note button{text-decoration:underline;text-underline-offset:4px;color:var(--text);min-height:44px}
 #more{display:block;width:100%;height:60px;border-bottom:1px solid var(--hair);font-weight:750;text-decoration:underline;text-underline-offset:4px}
-.plain #stops.bare i{width:1.5px}.plain .run>i,.plain .run>span{display:none}.plain #stops i{height:14px}.run>#stops{position:absolute;inset:0}.plain #stops span{transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plain #stops .on{font-weight:850}.plain #stops:not(.bare)::before{content:"";position:absolute;inset:auto 0 20px;height:6px;opacity:.55;background:linear-gradient(90deg,transparent calc(50% - .5px),currentColor 0 calc(50% + .5px),transparent 0) 0 0/var(--fine) 100% repeat-x}#scale:focus-visible{outline:none}#scale:focus-visible #needle{outline:2.5px solid var(--ink);outline-offset:3px}
+.plain #stops.bare i{width:1.5px}.plain .run>i,.plain .run>span{display:none}.plain #stops i{height:14px}.run>#stops{position:absolute;inset:0}.plain #stops span{transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plain #stops .on{font-weight:850}.plain #stops:not(.bare)::before{content:"";position:absolute;inset:auto 0 20px;height:6px;opacity:.55;background:linear-gradient(90deg,currentColor 1px,transparent 0) 0 0/var(--fine) 100% repeat-x}#scale:focus-visible{outline:none}#scale:focus-visible #needle{outline:2.5px solid var(--ink);outline-offset:3px}
 #heard{padding:34px 18px 0}h2{margin:0 0 8px;font-size:22px;font-weight:850;font-stretch:115%}
 #log li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--hair)}#log button{color:inherit;text-align:start;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--soft)}#log span{flex:none;color:var(--soft)}
 footer{padding:22px 18px 26px;color:var(--soft);font-size:14px;max-width:60ch}footer p{margin:0 0 6px}
@@ -116,12 +117,11 @@ main{order:1}#tuner{order:2;border-top:5px solid var(--ink);padding-bottom:env(s
 @media(min-width:2200px){.plain #stops:not(.bare)::before{bottom:calc(22px*var(--big));height:calc(6px*var(--big))}.plain #stops i{height:calc(15px*var(--big))}#scale{height:calc(66px*var(--big))}.run span{font-size:calc(14px*var(--big))}.run>i,#stops i{bottom:calc(22px*var(--big))}.run>i{width:calc(1px*var(--big))}#stops i{width:calc(3px*var(--big));height:calc(20px*var(--big))}#needle{width:calc(8px*var(--big));bottom:calc(21px*var(--big))}}
 #blocked{margin:0;padding:18px 28px;font-weight:750;background:var(--field)}
 /* Hearts */
-main li{position:relative}main li>a[data-id]{padding-right:58px!important}
-.heart{position:absolute;right:4px;top:0;bottom:0;width:50px;display:flex;align-items:center;justify-content:center;color:var(--soft)}
+main li{position:relative}main li>a[data-id]{padding-right:calc(var(--side) + 40px)!important}
+.heart{position:absolute;right:calc(var(--side) - 16px);top:0;bottom:0;width:50px;display:flex;align-items:center;justify-content:center;color:var(--soft)}
 .heart svg{width:21px;height:21px;margin:0;fill:none;stroke:currentColor;stroke-width:2.2}.heart[aria-pressed=true]{color:var(--text)}.heart[aria-pressed=true] svg{fill:currentColor}
 li:has(>a[aria-current]) .heart{color:var(--ink)}.heart:focus-visible{outline-offset:-5px}
 @media(hover:hover){.heart[aria-pressed=false]{opacity:.45}li:hover>.heart,.heart:focus-visible{opacity:1!important}}
-@media(min-width:900px){.heart{right:12px}main li>a[data-id]{padding-right:68px!important}}
 /* The listener's own page */
 #me{--pad:18px}#sash{display:block;width:100%;height:51px;image-rendering:pixelated}
 #who{width:100%;padding:16px 18px 0;border:0;background:none;color:var(--text);border-radius:0;appearance:none}input#who{font-size:34px;font-weight:850;line-height:1.15}#who::placeholder{color:var(--soft);opacity:1}#who:focus-visible{outline-offset:-3px}
@@ -141,7 +141,7 @@ dialog{width:min(420px,calc(100vw/var(--big,1) - 32px));max-height:calc(100vh/va
 #nap button{width:100%;min-height:62px;padding:8px;border:2.5px solid var(--ink);font-size:20px;font-weight:750}#nap button[aria-pressed=true],#nap button:active{background:var(--ink);color:var(--bg)}@media(hover:hover){#nap button:hover{background:var(--ink);color:var(--bg)}}
 @media(max-height:430px){#nap{padding:12px 18px}#nap p{display:none}#nap button{min-height:44px}#nap h2{font-size:22px}#nap div{grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}}
 /* Settings */
-.gear{flex:none;height:46px;display:flex;align-items:center;gap:8px;font-weight:750}.gear svg{width:22px;height:22px}.tabs{display:flex}.tabs nav{flex:1}.tabs .gear{display:none;height:44px;width:48px}
+.gear{flex:none;height:46px;display:flex;align-items:center;gap:8px;font-weight:750}.gear svg{width:22px;height:22px}.tabs{display:flex}.tabs nav{flex:1}.tabs .gear{display:none;height:44px;justify-content:flex-end;width:calc(31px + var(--side));padding-right:calc(var(--side) - 1px)}.tabs .gear svg{margin:0}
 /* The menu itself is see-through, so only the short code shows until it opens. */
 .lang{position:relative;flex:none;width:44px;height:46px;font-weight:750}.lang span{position:absolute;inset:0 18px 0 0;display:flex;align-items:center;justify-content:flex-end;pointer-events:none}.lang select{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;appearance:none;cursor:pointer;-webkit-text-fill-color:transparent;background:conic-gradient(from -45deg at 50% 100%,transparent,currentColor 2deg 88deg,transparent 90deg) right 0 center/12px 6px no-repeat}.lang option{-webkit-text-fill-color:currentColor;background:var(--field);color:var(--text);font-weight:500}.tabs .lang{display:none;height:44px;margin-left:6px}
 .find .gear span{display:none}@media(min-width:1700px){.find .gear span{display:inline}}
@@ -191,7 +191,7 @@ body:not(.ready) main{visibility:hidden}@container(min-width:560px){#freq .long{
 .unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 nav button{min-width:32px}
 /* On a TV the remote moves a frame, which has to be seen from the sofa */
-.tv :is(:focus,.aim){outline:4px solid currentColor;outline-offset:3px}.tv .heart{width:64px}.tv :is(#prev,#next){min-width:76px}.tv main li>a[data-id]{padding-right:76px!important}.tv :is(#list,#far,#ranks,#log) :is(a,button):focus,.tv nav button:focus,.tv .heart:focus{outline-offset:-5px}.tv *{cursor:default}.tv .vol{display:none}.tv .fader:has(:focus) .cloth{outline:4px solid;outline-offset:7px}.fader.held .cloth{outline-style:double!important;outline-width:9px!important}
+.tv :is(:focus,.aim){outline:4px solid currentColor;outline-offset:3px}.tv .heart{width:64px;right:calc(var(--side) - 23px)}.tv :is(#prev,#next){min-width:76px}.tv main li>a[data-id]{padding-right:76px!important}.tv :is(#list,#far,#ranks,#log) :is(a,button):focus,.tv nav button:focus,.tv .heart:focus{outline-offset:-5px}.tv *{cursor:default}.tv .vol{display:none}.tv .fader:has(:focus) .cloth{outline:4px solid;outline-offset:7px}.fader.held .cloth{outline-style:double!important;outline-width:9px!important}
 @media(min-width:1600px) and (max-width:2199px){.tv #app{--big:1.35;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tv :is(main,.top,#line,.keys){zoom:var(--big)}}
 @media(forced-colors:active){[aria-pressed=true],[aria-current],[aria-checked=true]{outline:2px solid Highlight;outline-offset:-2px}#needle{background:Highlight;forced-color-adjust:none}}
 /* Chromecast */
@@ -236,8 +236,10 @@ nav button{min-width:32px}
 .keyed #vol::-webkit-slider-runnable-track{height:100%;background:none}.keyed #vol::-webkit-slider-thumb{appearance:none;width:24px;height:100%;opacity:0}.keyed #vol::-moz-range-track{background:none}.keyed #vol::-moz-range-thumb{width:24px;height:36px;border:0;opacity:0}
 .keyed .vol:has(:focus-visible){outline:3px solid;outline-offset:3px;z-index:1}.keyed #vol:focus-visible{outline:none}
 /* Moments: big words instead of a list, the cloth beside each has its own weave. The one that is on takes the poster's colour and says what plays. */
-#moments h2{margin:0;padding:14px 18px 6px;font-size:17px;font-weight:700;color:var(--soft)}
-#moments [data-moment]{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 18px;text-align:start}
+/* What stands under the search box begins and ends where the box does. In the same steps as the paddings of .find above */
+main{--side:18px}@media(min-width:600px){main{--side:28px}}@media(max-width:899px) and (orientation:landscape) and (min-height:561px){main{--side:20px}}@media(max-width:560px) and (orientation:landscape){main{--side:14px}}
+#moments h2{margin:0;padding:14px var(--side) 6px;font-size:17px;font-weight:700;color:var(--soft)}
+#moments [data-moment]{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 var(--side);text-align:start}
 #moments [data-moment]>b{font-size:26px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap;flex:none}
 #moments [data-moment] i{flex:1;height:30px;background:currentColor;opacity:.16;-webkit-mask:var(--cloth) 0 0/auto 100%;mask:var(--cloth) 0 0/auto 100%;image-rendering:pixelated}
 #moments [data-moment] span{display:none;flex:1;text-align:end;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -245,23 +247,23 @@ nav button{min-width:32px}
 #moments [data-moment][aria-current=true]{background:var(--bg);color:var(--ink);border-color:var(--bg)}
 :is(#doing,#digging) [aria-current=true] i{display:none}:is(#doing,#digging) [aria-current=true] span{display:block}
 #moments [aria-current=true]::after{content:"";flex:none;width:11px;height:11px;border:solid;border-width:3px 3px 0 0;rotate:45deg;margin-inline:auto 3px}
-#going{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 18px 14px}
+#going{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 var(--side) 14px}
 #going [data-moment]{border:2px solid var(--hair);min-height:46px;padding:0 10px}#moments #going b{font-size:16px;font-stretch:76%}#going [data-moment]::after{width:8px!important;height:8px!important}#going i{display:none!important}
-#inside{position:sticky;top:var(--under,0);z-index:1;display:flex;align-items:center;gap:12px;background:var(--bg);color:var(--ink);padding-inline-end:18px}
-#back{display:flex;align-items:center;gap:8px;flex:1;min-height:52px;padding:0 12px;text-align:start}#back svg{margin:0;fill:none;stroke:currentColor;stroke-width:3.5}#back:focus-visible{outline-offset:-5px}:is(#doing,#digging) :focus-visible{outline-offset:-4px}#back b{font-size:24px;font-weight:850;font-stretch:112%;line-height:1.1}
+#inside{position:sticky;top:var(--under,0);z-index:1;display:flex;align-items:center;gap:12px;background:var(--bg);color:var(--ink);padding-inline-end:var(--side)}
+#back{display:flex;align-items:center;gap:8px;flex:1;min-height:52px;padding:0 12px 0 calc(var(--side) - 6px);text-align:start}#back svg{margin:0;fill:none;stroke:currentColor;stroke-width:3.5}#back:focus-visible{outline-offset:-5px}:is(#doing,#digging) :focus-visible{outline-offset:-4px}#back b{font-size:24px;font-weight:850;font-stretch:112%;line-height:1.1}
 #act{border:2px solid;padding:7px 12px;font-weight:700;flex:none}
-@media(min-width:900px){#moments h2{padding-inline:28px}:is(#doing,#digging) [data-moment]{padding-inline:28px;min-height:66px}:is(#doing,#digging) [data-moment]>b{font-size:34px!important}#going{padding-inline:28px}#moments #going b{font-size:19px;font-stretch:100%}#back{padding-inline:20px}#inside{padding-inline-end:28px}}
+@media(min-width:900px){:is(#doing,#digging) [data-moment]{min-height:66px}:is(#doing,#digging) [data-moment]>b{font-size:34px!important}#moments #going b{font-size:19px;font-stretch:100%}}
 /* A gem's line is the reason to try it, so it gets the whole width */
 #list.gems i{grid-area:1/2;align-self:start;line-height:24px}#list.gems span{grid-column:1/-1;white-space:normal}
 /* Genres in depth: the families as rows, then one family's styles as buttons above its stations */
-#families button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 14px;width:100%;padding:9px 18px 10px;text-align:start;border-bottom:1px solid var(--hair)}
+#families button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 14px;width:100%;padding:9px var(--side) 10px;text-align:start;border-bottom:1px solid var(--hair)}
 #families b{font-size:26px;font-weight:850;font-stretch:112%;line-height:1;white-space:nowrap}#families span{grid-column:1/-1;color:var(--soft);font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #families i{height:24px;background:currentColor;opacity:.16;-webkit-mask:var(--cloth) 0 0/auto 100%;mask:var(--cloth) 0 0/auto 100%;image-rendering:pixelated}#families button:hover i{opacity:.5}#families :focus-visible{outline-offset:-4px}
-#styles{display:flex;flex-wrap:wrap;gap:6px;padding:12px 18px 6px}#styles button{white-space:nowrap;min-height:40px;padding:0 11px;border:2px solid var(--hair);font-size:16px;font-stretch:80%;font-weight:650}#styles [aria-pressed=true]{background:var(--text);color:var(--page);border-color:var(--text)}
+#styles{display:flex;flex-wrap:wrap;gap:6px;padding:12px var(--side) 6px}#styles button{white-space:nowrap;min-height:40px;padding:0 11px;border:2px solid var(--hair);font-size:16px;font-stretch:80%;font-weight:650}#styles [aria-pressed=true]{background:var(--text);color:var(--page);border-color:var(--text)}
 @media(max-width:599px),(max-height:560px){#styles{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;grid-template-rows:repeat(3,auto);justify-content:start;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}#styles::-webkit-scrollbar{display:none}}@media(max-height:620px){#styles{grid-template-rows:repeat(2,auto)}}
 @media(max-width:379px){#families b{font-size:22px}}
-#near{margin:0;padding:14px 18px 4px;font-size:17px;font-weight:700;color:var(--soft)}:is(#families,#styles)[hidden]{display:none}
-@media(min-width:900px){#families button{padding:12px 28px 13px}#families b{font-size:34px}#families span{font-size:17px}#families i{height:30px}#styles,#near{padding-inline:28px}#styles button{font-size:17px;font-stretch:88%}}
+#near{margin:0;padding:14px var(--side) 4px;font-size:17px;font-weight:700;color:var(--soft)}:is(#families,#styles)[hidden]{display:none}
+@media(min-width:900px){#families button{padding-block:12px 13px}#families b{font-size:34px}#families span{font-size:17px}#families i{height:30px}#styles button{font-size:17px;font-stretch:88%}}
 #scale.none{visibility:hidden}
 /* No box around the keys: play first, then a pair of arrows running away from each other, the volume at the far end above the end of the scale */
 .keyed:not(.car) .keys{gap:16px}.keyed:not(.car) :is(#play,#prev,#next,#skip){position:relative;margin:0}.keyed .vol{position:relative;margin:0}
@@ -298,8 +300,7 @@ nav button{min-width:32px}
 @media(prefers-reduced-motion:reduce){.sheet .weave::after,.tap-play svg{animation:none!important}}
 @media(max-width:345px){#moments #going b{font-stretch:62%;font-size:15px}#moments #going [data-moment]{padding:0 7px}#going [aria-current=true]::after{display:none}#act{font-size:14px;font-stretch:74%;padding-inline:8px}#back b{font-size:21px;font-stretch:90%}#inside{padding-inline-end:10px;gap:4px}}
 /* One quiet line, only in an app whose shell is old */
-#newer:not([hidden]){display:flex;align-items:center;gap:10px;min-height:52px;box-sizing:border-box;padding:6px 18px;border-bottom:1px solid var(--hair);color:inherit;text-decoration:none;font-size:16px;line-height:1.2}#newer svg{width:20px;height:20px;flex:none;fill:currentColor}#newer span{flex:1;min-width:0}#newer b{font-weight:700;border-bottom:2px solid}
-@media(min-width:900px){#newer:not([hidden]){padding-inline:28px}}
+#newer:not([hidden]){display:flex;align-items:center;gap:10px;min-height:52px;box-sizing:border-box;padding:6px var(--side);border-bottom:1px solid var(--hair);color:inherit;text-decoration:none;font-size:16px;line-height:1.2}#newer svg{width:20px;height:20px;flex:none;fill:currentColor}#newer span{flex:1;min-width:0}#newer b{font-weight:700;border-bottom:2px solid}
 /* Where the row is narrow the sign stands for the name, in the colours of the station, and the room goes to the country and the search */
 header{container:head/inline-size}.mark svg{display:none}
 @container head (max-width:520px){.mark{flex:none}.mark span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mark svg{display:block;width:46px;height:46px}.find #q{min-width:0}.land.thin{font-stretch:76%}.find .land{max-width:min(230px,calc(100cqw - 190px))}}

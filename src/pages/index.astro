@@ -6,8 +6,8 @@ import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const preview = import.meta.env.PUBLIC_PREVIEW ?? '';
-const marks = Array.from({ length: 42 }, (_, i) => 87.5 + i / 2);
-const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
+const marks = Array.from({ length: 43 }, (_, i) => 87 + i / 2);
+const x = (f: number) => `--x:${+((f - 87) / 21).toFixed(5)}`;
 ---
 <!DOCTYPE html>
 <html lang="en">
@@ -57,8 +57,8 @@ const x = (f: number) => `${((f - 87) / 21.5) * 100}%`;
     </div>
     <div id="scale" role="slider" tabindex="0" aria-label="FM skalė" aria-valuemin="87.5" aria-valuemax="108" aria-valuenow="103.1">
       <div class="run">
-        {marks.map((f) => <i class={f % 1 ? '' : 'one'} style={`left:${x(f)}`}></i>)}
-        {[88, 92, 96, 100, 104, 108].map((f) => <span style={`left:${x(f)}`}>{f}</span>)}
+        {marks.map((f) => <i class={f % 1 ? '' : 'one'} style={x(f)}></i>)}
+        {[87, 90, 93, 96, 99, 102, 105, 108].map((f) => <span style={x(f)}>{f}</span>)}
         <div id="stops"></div><div id="needle"></div>
       </div>
     </div>

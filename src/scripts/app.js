@@ -357,6 +357,9 @@ function paint() {
   box.style.setProperty('--loop', -d.H * cell + 'px');
 }
 // The name is set like a poster: each line is stretched to fill the same width.
+// The blank beside a letter, in hundredths of its size at the widest, measured on the font (none at the narrowest). Left out, so big names begin and end where the keys do.
+const LEFT = { 0: 'Xj', 1: 'Y7ftv', 2: 'xy!', 3: 'CW4c', 4: 'GJOQV0156adegoqw', 5: 'AFSZ3.(', 7: 'BDHKLMNPRUbhiklmnpr', 11: 'I' }, RIGHT = { 1: 'XY', 2: 'K7!', 3: 'vx.', 4: 'W4ky', 5: 'ADOPQV1tw', 6: 'CFLR39bceops', 8: 'UZ)', 9: 'Baqu', 10: 'GHJMNdghimnr', 11: 'jl', 13: 'I' };
+const blank = (side, c) => (Object.keys(side).find((k) => side[k].includes(c.normalize('NFD')[0])) ?? 6) / 100;
 function setName(name) {
   const el = $('name'), W = el.clientWidth, H = el.clientHeight;
   const split = (max) => name.split(' ').reduce((o, w) => {
@@ -370,11 +373,12 @@ function setName(name) {
   const els = [...el.children], wide = (e, w) => { e.style.fontStretch = w + '%'; return e.getBoundingClientRect().width; };
   let px = Math.min(H / (out.length * 0.92 + 0.26), W * 0.5); el.style.fontSize = px + 'px';
   const tight = Math.max(...els.map((e) => wide(e, 66)));
-  if (tight > W) { px *= W / tight; el.style.fontSize = px - 0.5 + 'px'; }
+  if (tight > W) { px *= W / tight; el.style.fontSize = px - 0.2 + 'px'; }
   lines = els.map((e) => {
-    const a = wide(e, 50), b = wide(e, 100), c = wide(e, 150);
-    const w = clamp((W >= c ? 150 : W >= b ? 100 + (50 * (W - b)) / (c - b || 1) : 50 + (50 * (W - a)) / (b - a || 1)) - 0.6, 50, 150);
-    e.style.fontStretch = w + '%'; return { e, w };
+    const from = blank(LEFT, e.textContent[0]), both = (from + blank(RIGHT, e.textContent.at(-1))) * parseFloat(el.style.fontSize);
+    const a = wide(e, 50), b = wide(e, 100) - both / 2, c = wide(e, 150) - both;
+    const w = clamp((W >= c ? 150 : W >= b ? 100 + (50 * (W - b)) / (c - b || 1) : 50 + (50 * (W - a)) / (b - a || 1)) - 0.3, 50, 150);
+    e.style.fontStretch = w + '%'; e.style.marginLeft = (from * (50 - w)) / 100 + 'em'; return { e, w };
   });
 }
 // The poster as a square picture, for lock screens and car displays.
@@ -702,34 +706,36 @@ function dial() {
   const s = at(), all = [kind === 'do' && !query() ? pack : list, queue, pack, base].find((l) => l.includes(s)) ?? list, i = Math.max(0, all.indexOf(s)), from = i - (i % 60);
   return all.slice(from, from + 60);
 }
-const spot = (s) => { if (fm()) return s.cc === undefined && freq(s) ? (freq(s) - 87) / 21.5 : null; const l = dial(), i = l.indexOf(s); return i < 0 ? null : (i + 0.5) / l.length; };
+const spot = (s) => { if (fm()) return s.cc === undefined && freq(s) ? (freq(s) - 87) / 21 : null; const l = dial(), i = l.indexOf(s); return i < 0 ? null : l.length < 2 ? 0.5 : i / (l.length - 1); };
 function stops() {
   if (grip) return; const l = dial(); scale.classList.toggle('plain', !fm()); scale.classList.toggle('none', !fm() && l.length < 2); // one tick alone tells nothing
-  $('stops').replaceChildren(...l.map((s) => { const i = make('i', '', { title: s.name }); i.style.left = spot(s) * 100 + '%'; return i; }));
+  $('stops').replaceChildren(...l.map((s) => { const i = make('i', '', { title: s.name }); i.style.setProperty('--x', spot(s)); return i; }));
   letter(l);
   if (cur) needle(spot(byId.get(cur)));
 }
 // As on old radios: the names stand under their ticks, as many as fit, with fine marks between. The one playing always has its name.
 function letter(l) {
-  const box = $('stops'), W = track.clientWidth, cell = W / l.length; box.style.setProperty('--fine', cell / 5 > 5 ? cell / 5 + 'px' : cell / 2 > 5 ? cell / 2 + 'px' : 0);
+  const box = $('stops'), W = track.clientWidth, cell = (W - 1) / Math.max(1, l.length - 1); box.style.setProperty('--fine', cell / 5 > 5 ? cell / 5 + 'px' : cell / 2 > 5 ? cell / 2 + 'px' : 0);
   box.classList.toggle('bare', cell / 2 <= 5); if (fm() || l.length < 2 || !W) return;
-  const most = cell > 88 ? cell - 12 : Math.min(110, W / 3 - 12), all = l.map((s) => { const e = make('span', s.name); e.style.maxWidth = most + 'px'; if (s.id === cur) e.className = 'on'; return e; }); box.append(...all);
+  const most = Math.max(Math.min(110, W / 3 - 12), cell / 1.5 - 10), all = l.map((s) => { const e = make('span', s.name); e.style.maxWidth = most + 'px'; if (s.id === cur) e.className = 'on'; return e; }); box.append(...all);
   const wide = all.map((e) => e.offsetWidth), i = l.findIndex((s) => s.id === cur), taken = [];
-  for (const n of [...(i < 0 ? [] : [i]), ...l.keys()]) {
-    const w = wide[n], left = clamp((n + 0.5) * cell - w / 2, 0, W - w), clash = taken.some(([a, b, m]) => m === n || (left < b + 10 && left + w > a - 10));
-    if (clash) { if (n !== i) all[n].remove(); } else { taken.push([left, left + w, n]); all[n].style.left = left + 'px'; }
+  for (const n of [...(i < 0 ? [] : [i]), 0, l.length - 1, ...l.keys()]) { // then the two ends
+    const room = n === i || !taken.length ? W : n === 0 ? taken[0][0] - 10 : n === l.length - 1 ? W - Math.max(...taken.map((t) => t[1])) - 10 : W;
+    if (room > 55 && room < wide[n]) { all[n].style.maxWidth = room + 'px'; wide[n] = room; } // an end is cut short sooner than left out
+    const w = wide[n], mark = n === i ? $('needle').offsetWidth : 3, left = clamp((n / (l.length - 1)) * (W - mark) + mark / 2 - w / 2, 0, W - w), clash = taken.some(([a, b, m]) => m === n || (left < b + 10 && left + w > a - 10));
+    if (clash) { if (!taken.some((t) => t[2] === n)) all[n].remove(); } else { taken.push([left, left + w, n]); all[n].style.left = left + 'px'; }
   }
 }
-function needle(x) { $('needle').hidden = x === null; if (x !== null) { $('needle').style.left = x * 100 + '%'; scale.setAttribute('aria-valuenow', Math.round(x * 1000) / 10); } }
+function needle(x) { $('needle').hidden = x === null; if (x !== null) { $('needle').style.setProperty('--x', x); scale.setAttribute('aria-valuenow', Math.round(x * 1000) / 10); } }
 function along(by) { const l = dial(), i = l.findIndex((s) => s.id === cur); if (l.length) pick(l[i < 0 ? 0 : clamp(i + by, 0, l.length - 1)].id); }
 let near = null;
 function slide(e) {
   const l = dial(); if (!l.length) return;
-  const r = track.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0.02, 0.98);
+  const r = track.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0, 1);
   near = l.reduce((a, b) => (Math.abs(spot(b) - x) < Math.abs(spot(a) - x) ? b : a));
   const off = clamp(Math.abs(spot(near) - x) / 0.024, 0, 1);
   if (near.id !== cur) { cur = near.id; paint(); fill(); }
-  needle(x); if (fm()) $('freq').textContent = mhz(87 + x * 21.5) + ' MHz';
+  needle(x); if (fm()) $('freq').textContent = mhz(87 + x * 21) + ' MHz';
   for (const n of lines) n.e.style.fontStretch = n.w + (50 - n.w) * off + '%';
   sound.detune(Math.max(0.35, off));
 }
