@@ -20,6 +20,7 @@ import * as stats from './stats.js';
 import { played, visit } from './count.js';
 import { shell } from './version.js';
 import apps from '../data/apps.json';
+import { short } from '../data/short.js';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -293,7 +294,7 @@ function setPlace(v, auto) {
   const was = land; land = v === 'world' ? '' : v; if (land) home = v;
   if (!auto) { keep.set('land', v === here ? null : v); if (land) keep.set('homeland', v === here ? null : v); }
   if (![...$('place').options].some((o) => o.value === v)) $('place').append(make('option', globe.landName(v), { value: v }));
-  $('place').value = v;
+  $('place').value = v; slim();
   if (was !== land || kind !== 'mine') { stops(); view(); }
   if (cur) paint();
   settle(auto);
@@ -314,7 +315,12 @@ function places(codes = []) {
   const now = $('place').value, all = [...new Set(['LT', here, now === 'world' ? '' : now, ...codes])].filter((c) => c && c !== globe.OTHER);
   all.sort((a, b) => globe.landName(a).localeCompare(globe.landName(b), lang));
   $('place').replaceChildren(make('option', t.world, { value: 'world' }), ...all.map((c) => make('option', globe.landName(c), { value: c })), make('option', t.other, { value: globe.OTHER }));
-  if (now) $('place').value = now;
+  if (now) $('place').value = now; slim();
+}
+// Closed it says the name in short, open it lists the full ones.
+function slim() {
+  const v = $('place').value, box = $('place').parentElement, name = short[lang]?.[v] ?? $('place').selectedOptions[0]?.textContent ?? '';
+  box.firstElementChild.textContent = name; box.classList.toggle('thin', name.length > 13);
 }
 
 /* The poster */

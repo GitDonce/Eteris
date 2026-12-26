@@ -23,7 +23,7 @@ canvas{display:block;image-rendering:pixelated;animation:go 40s steps(144) infin
 .body{height:100%;margin-right:calc(var(--sash) + 5px);display:flex;flex-direction:column;padding:8px 18px 4px}
 .top{display:flex;align-items:center;gap:4px}
 #freq{font-variant-numeric:tabular-nums;font-weight:750}
-#sleep{margin-left:auto}#place{field-sizing:content;height:46px;max-width:150px;text-overflow:ellipsis;border:0;background:none;padding:0 18px 0 0;font-weight:750;appearance:none;cursor:pointer;flex:none;background:conic-gradient(from -45deg at 50% 100%,transparent,currentColor 2deg 88deg,transparent 90deg) right 0 center/12px 6px no-repeat}option{color:#1d1e1b;background:#fff}
+#sleep{margin-left:auto}.land{position:relative;flex:none;height:46px;max-width:150px;box-sizing:border-box;padding-right:18px;font-weight:750}.land span{display:block;line-height:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}#place{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;appearance:none;cursor:pointer;-webkit-text-fill-color:transparent;color:inherit;background:conic-gradient(from -45deg at 50% 100%,transparent,currentColor 2deg 88deg,transparent 90deg) right 0 center/12px 6px no-repeat}option{color:#1d1e1b;background:#fff}
 #sleep,#fav{height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:5px}#sleep svg,#fav svg{margin:0}
 #sleep svg,#fav svg{fill:none;stroke:currentColor;stroke-width:2.2}#fav{margin-right:-10px}#fav[aria-pressed=true] svg{fill:currentColor}
 h1{flex:1;min-height:44px;margin:0;font-weight:850;line-height:.92;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;white-space:nowrap}
@@ -81,7 +81,7 @@ main{order:1}#tuner{order:2;border-top:5px solid var(--ink);padding-bottom:env(s
 /* Wide screens: station poster on the left, list on the right */
 @media(min-width:900px),(orientation:landscape){
  #app{grid-template:minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}main{order:2}#tuner{order:1;border-top:0}}
-@media(max-width:599px){#place{max-width:112px}#world h2{font-size:19px;padding-top:16px}}
+@media(max-width:599px){.land{max-width:112px}#world h2{font-size:19px;padding-top:16px}}
 @media(max-width:379px){#tuner{--sash:51px}.body{padding-inline:14px}.keys button{min-width:40px}#skip{padding:0 10px}}
 @media(min-width:900px){nav{flex-wrap:wrap;mask:none}nav::after{content:none}#tuner{--sash:clamp(136px,14vw,238px)}.body{padding:22px 36px 14px}.top{font-size:22px}#line{font-size:24px;margin-bottom:12px}#play{width:92px}.keys button{height:60px}#scale{height:62px;margin-top:20px}}
 @media(orientation:landscape) and (max-height:560px){#tuner{--sash:51px}.body{padding:2px 16px 0 max(16px,env(safe-area-inset-left,0px))}.vol{display:none}#line{font-size:16px}.keys{margin-top:2px}.keys button{height:44px;min-width:40px}#skip{margin-left:auto;padding:0 10px}}
@@ -93,17 +93,17 @@ main{order:1}#tuner{order:2;border-top:5px solid var(--ink);padding-bottom:env(s
  #app:has(#q:focus) :is(.top,#line,#scale,#prev,#next,#skip,.vol,.weave){display:none}
  #app:has(#q:focus) .body{flex-direction:row;gap:22px;align-items:center;margin:0;padding-block:0}#app:has(#q:focus) h1{height:100%}#app:has(#q:focus) .keys{margin:0}#app:has(#q:focus) #play{margin:0}}
 @media(prefers-reduced-motion:reduce){canvas,#play svg{animation:none!important}#needle,#tuner{transition:none}}
-@media(orientation:landscape) and (max-height:560px){#place{max-width:112px}}
+@media(orientation:landscape) and (max-height:560px){.land{max-width:112px}}
 /* A small or zoomed computer window keeps the side by side look */
-@media(max-width:899px) and (orientation:landscape) and (min-height:561px){#tuner{--sash:68px}.body{padding:16px 22px 12px}.vol{display:none}#skip{margin-left:auto}#place{max-width:112px}:is(#list,#far,#ranks) a,.find,#heard,footer{padding-inline:20px}nav{padding-inline:10px}#world h2,#note,#far-note{padding-inline:20px!important}}
+@media(max-width:899px) and (orientation:landscape) and (min-height:561px){#tuner{--sash:68px}.body{padding:16px 22px 12px}.vol{display:none}#skip{margin-left:auto}.land{max-width:112px}:is(#list,#far,#ranks) a,.find,#heard,footer{padding-inline:20px}nav{padding-inline:10px}#world h2,#note,#far-note{padding-inline:20px!important}}
 .vol span{flex:none}.vol{gap:12px}.vol input{min-width:0;flex:1 1 90px}
 @media(min-width:561px) and (max-width:739px) and (orientation:landscape){#tuner{--sash:51px}.body{padding-inline:14px}.keys button{min-width:36px}#play{width:60px}#skip{padding:0 8px}}
 /* Heavy zoom: drop what does not fit, keep search, list and play */
 .top{white-space:nowrap}
 @media(max-width:699px) and (orientation:landscape){.mark{display:none}}
 @media(max-width:560px) and (orientation:landscape){.weave,#skip{display:none}#tuner{--sash:0px}.body{padding-inline:14px}.keys button{min-width:36px}#play{width:60px}:is(#list,#far,#ranks) a,.find,#heard,footer{padding-inline:14px}nav{padding-inline:4px}}
-@media(max-width:420px) and (orientation:landscape){#sleep{display:none}.find{gap:4px}#place{max-width:76px;font-size:14px}#q{padding-inline:8px}}
-@media(max-width:330px) and (orientation:landscape){#place,#prev,#next,#fav,.run>span{display:none}}
+@media(max-width:420px) and (orientation:landscape){#sleep{display:none}.find{gap:4px}.land{max-width:76px;font-size:14px}#q{padding-inline:8px}}
+@media(max-width:330px) and (orientation:landscape){.land,#prev,#next,#fav,.run>span{display:none}}
 /* Big screens: everything grows, and the list stays narrow enough to read across */
 @media(min-width:2200px){
  #app{--big:1.2;--list:1100px;grid-template-columns:minmax(0,1fr) var(--list)}
@@ -186,8 +186,8 @@ dialog{width:min(420px,calc(100vw/var(--big,1) - 32px));max-height:calc(100vh/va
 body:not(.ready) main{visibility:hidden}@container(min-width:560px){#freq .long{display:inline}}
 @container(min-width:560px) and (max-width:799px){.top{gap:14px}#freq{font-size:20px}#sleep span,#fav span{font-size:16px}}
 @media(max-height:240px) and (orientation:landscape){#app:not(.car) #line{height:1.25em}#app:not(.car) #line :not(b){display:none}}
-@media(max-width:420px) and (orientation:landscape){#place{max-width:56px;padding-right:14px}}
-#place option{background:var(--field);color:var(--text);font-weight:500}
+@media(max-width:420px) and (orientation:landscape){.land{max-width:56px;padding-right:14px}}
+#place option{-webkit-text-fill-color:currentColor;background:var(--field);color:var(--text);font-weight:500}
 .unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 nav button{min-width:32px}
 /* On a TV the remote moves a frame, which has to be seen from the sofa */
@@ -300,3 +300,8 @@ nav button{min-width:32px}
 /* One quiet line, only in an app whose shell is old */
 #newer:not([hidden]){display:flex;align-items:center;gap:10px;min-height:52px;box-sizing:border-box;padding:6px 18px;border-bottom:1px solid var(--hair);color:inherit;text-decoration:none;font-size:16px;line-height:1.2}#newer svg{width:20px;height:20px;flex:none;fill:currentColor}#newer span{flex:1;min-width:0}#newer b{font-weight:700;border-bottom:2px solid}
 @media(min-width:900px){#newer:not([hidden]){padding-inline:28px}}
+/* Where the row is narrow the sign stands for the name, in the colours of the station, and the room goes to the country and the search */
+header{container:head/inline-size}.mark svg{display:none}
+@container head (max-width:520px){.mark{flex:none}.mark span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mark svg{display:block;width:34px;height:34px;background:var(--bg,#a63a33);fill:var(--ink,#fbeadd);transition:background-color .35s}.find #q{min-width:0}.land.thin{font-stretch:76%}.find .land{max-width:min(230px,calc(100cqw - 190px))}}
+@container head (max-width:400px){.find #q{padding-inline:9px}}
+@container head (min-width:521px){.find .land{max-width:230px}}
