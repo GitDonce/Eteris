@@ -7,6 +7,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.MutableContextWrapper;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Handler;
@@ -32,6 +33,7 @@ import org.json.JSONObject;
 /** The live site and the talk with it (src/scripts/phone.js there). There is one, and it outlives the window. */
 class Page {
   private static final String HOST = "rolledbytwo.github.io", SITE = "https://" + HOST + "/Eteris/";
+  private static final int OLDEST = 104; // the browser part of Android this site can run on
   private static final long STALE = 6 * 3600_000L; // a page left silent this long is loaded anew when opened
   @SuppressLint("StaticFieldLeak") private static Page one; // holds the window only while that is there
 
@@ -102,7 +104,16 @@ class Page {
     if (first || broken || (!playing && SystemClock.elapsedRealtime() - asked > STALE)) load(link ? to.toString() : SITE);
     else if (link) say("open", to.toString());
   }
-  private void load(String url) { fresh = broken = false; address = url; asked = SystemClock.elapsedRealtime(); web.loadUrl(url); }
+  private void load(String url) {
+    String part = old(); if (part == null) { go(url); return; }
+    fresh = false; words(app.getString(R.string.old) + "<a href='https://play.google.com/store/apps/details?id=" + part + "'>" + app.getString(R.string.renew) + "</a>");
+  }
+  /** Android's own browser part, when it is too old. A phone gets a new one from the Play Store. */
+  private String old() {
+    PackageInfo p = WebViewCompat.getCurrentWebViewPackage(app); if (p == null || p.versionName == null) return null;
+    try { return Integer.parseInt(p.versionName.split("\\.")[0]) < OLDEST ? p.packageName : null; } catch (NumberFormatException e) { return null; }
+  }
+  private void go(String url) { fresh = broken = false; address = url; asked = SystemClock.elapsedRealtime(); web.loadUrl(url); }
   private static boolean ours(Uri u) { return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && ("/Eteris/".equals(u.getPath()) || "/Eteris".equals(u.getPath())); }
   private void outside(Uri u) {
     if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) return;
@@ -110,8 +121,11 @@ class Page {
   }
   /** No internet at the very first start. Later the page opens from what it kept by itself. */
   private void offline() {
-    web.loadDataWithBaseURL(null, "<!doctype html><meta name=viewport content='width=device-width'><style>body{margin:0;height:100vh;display:grid;place-content:center;background:#a63a33;color:#fbeadd;font:700 20px sans-serif;text-align:center;padding:0 24px}</style>" + app.getString(R.string.offline), "text/html", "utf-8", null);
-    uncover(); later.postDelayed(() -> { if (broken) load(address); }, 5000);
+    words(app.getString(R.string.offline)); later.postDelayed(() -> { if (broken) load(address); }, 5000);
+  }
+  private void words(String html) {
+    web.loadDataWithBaseURL(null, "<!doctype html><meta name=viewport content='width=device-width'><style>body{margin:0;height:100vh;display:grid;place-content:center;background:#a63a33;color:#fbeadd;font:700 20px sans-serif;text-align:center;padding:0 24px}a{display:block;margin-top:24px;padding:14px;border:2px solid;color:inherit;text-decoration:none}</style><p>" + html, "text/html", "utf-8", null);
+    uncover();
   }
   /** Android took the page's memory back. */
   private void again() {

@@ -7,4 +7,6 @@
   <string name="next">Kita stotis</string>
   <string name="prev">Ankstesnė stotis</string>
   <string name="offline">Nėra interneto. Bandoma vėl…</string>
+  <string name="old">Telefono dalis „Android System WebView“ per sena Eteriui.</string>
+  <string name="renew">Atnaujinti</string>
 </resources>
