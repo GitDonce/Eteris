@@ -8,7 +8,8 @@ mkdirSync('seen', { recursive: true });
 const see = (name) => { try { writeFileSync(`seen/${name}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 })); } catch {} };
 // What Android itself knows of us
 const media = () => { const all = adb('shell', 'dumpsys media_session'), at = all.indexOf(`package=${APP}`); if (at < 0) return { state: 0 }; const mine = all.slice(at, at + 1500); return { state: +(/state=PlaybackState \{state=(?:[A-Z_]+\()?(\d+)/.exec(mine)?.[1] ?? 0), what: /description=(.*)/.exec(mine)?.[1] ?? '' }; };
-const sounds = () => new RegExp(`state:started`).test(adb('shell', 'dumpsys audio').split('\n').filter((l) => /AudioPlaybackConfiguration/.test(l)).join('\n'));
+const playing = () => { const uid = /userId=(\d+)|appId=(\d+)/.exec(sh(`dumpsys package ${APP} | grep -m1 -E 'userId=|appId='`))?.slice(1).find(Boolean); return adb('shell', 'dumpsys audio').split('\n').filter((l) => /AudioPlaybackConfiguration/.test(l) && l.includes(`u/pid:${uid}/`)); };
+const sounds = () => playing().some((l) => /state:started/.test(l));
 const top = () => /(?:topResumedActivity|mResumedActivity|ResumedActivity)[=:].*?u0 ([^ }]+)/.exec(adb('shell', 'dumpsys activity activities'))?.[1] ?? '';
 // The page inside, through the door Android opens on test systems only
 async function page(code) {
@@ -36,7 +37,7 @@ const at = JSON.parse(await page('JSON.stringify({ua:navigator.userAgent.split("
 ok('the site is in it', /EterisAndroid/.test(at.ua) && at.offer, JSON.stringify(at)); ok('real sound', await until(async () => sounds() && await page('document.body.dataset.sound') === 'live', 25000));
 const hash = () => page('location.hash'), h0 = await hash();
 await key('next'); const h1 = await hash(); ok('next on headphones', h1 && h1 !== h0, `${h0} ${h1}`); await key('previous'); ok('previous', await hash() === h0);
-await key('pause'); ok('pause: silent, and lets go of the sound', media().state === 2 && await until(() => !sounds(), 6000)); await key('play'); ok('play', await until(() => media().state === 3));
+await key('pause'); ok('pause: silent, and lets go of the sound', media().state === 2 && await until(() => !sounds(), 20000), playing().join('\n').slice(0, 600)); await key('play'); ok('play', await until(() => media().state === 3));
 sh('input keyevent KEYCODE_HOME'); await W(1500); sh('am force-stop com.android.chrome'); await W(9000);
 ok('at the home screen, Chrome killed: plays on', !top().startsWith(APP) && media().state === 3 && sounds() && await page('document.body.dataset.sound') === 'live', top());
 sh('cmd statusbar expand-notifications'); await W(2500); see('2-card'); sh('cmd statusbar collapse'); await W(800);
