@@ -35,6 +35,10 @@
         <data android:scheme="https" android:host="rolledbytwo.github.io" android:pathPrefix="/Eteris" />
       </intent-filter>
     </activity>
+    <!-- The library turns this screen on at every start: without it here the app closes at once -->
+    <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+      <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://rolledbytwo.github.io/Eteris/" />
+    </activity>
     <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
     <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
