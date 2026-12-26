@@ -15,10 +15,8 @@ let kept = {}; try { kept = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {
 const keep = (more) => { Object.assign(kept, more); try { fs.writeFileSync(file, JSON.stringify(kept)); } catch {} };
 
 let win, tray, leaving = false, now = { on: false, name: '', song: '' }, t;
-const WORDS = {
-  en: { open: 'Open Eteris', play: 'Play', stop: 'Stop', next: 'Next station', prev: 'Previous station', random: 'Random station', start: 'Start with the computer', quit: 'Quit', here: 'Eteris is still here', here2: 'The radio plays on. Its icon is next to the clock.' },
-  lt: { open: 'Atidaryti Eterį', play: 'Klausyti', stop: 'Sustabdyti', next: 'Kita stotis', prev: 'Ankstesnė stotis', random: 'Atsitiktinė stotis', start: 'Įjungti kartu su kompiuteriu', quit: 'Uždaryti visai', here: 'Eteris liko čia', here2: 'Radijas groja toliau. Ženkliukas yra prie laikrodžio.' },
-};
+const KEYS = ['open', 'play', 'stop', 'next', 'prev', 'random', 'start', 'quit', 'here', 'here2'];
+const WORDS = Object.fromEntries(Object.entries(require('./words.json')).map(([l, w]) => [l, Object.fromEntries(KEYS.map((k, i) => [k, w[i]]))]));
 
 const LOOK = fs.readFileSync(path.join(__dirname, 'window.css'), 'utf8');
 const page = (code) => win?.webContents.executeJavaScript(code, true).catch(() => null);
@@ -40,11 +38,22 @@ function menu() {
     { label: t.quit, click: () => { leaving = true; app.quit(); } },
   ]);
 }
-// The icon tells what is playing.
+// The icon by the clock wears the colours of the station that plays. The page draws it, as there is nothing to draw with here.
+const DRAW = `(() => { const s = getComputedStyle(document.getElementById('tuner')), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 32; g.scale(2, 2);
+  g.strokeStyle = g.fillStyle = s.backgroundColor; g.lineWidth = 1.5; g.lineCap = 'round'; g.beginPath(); g.moveTo(9.5, 4.5); g.lineTo(13.2, .8); g.stroke();
+  g.beginPath(); g.moveTo(2, 4); g.arcTo(16, 4, 16, 16, 2); g.arcTo(16, 16, 0, 16, 2); g.arcTo(0, 16, 0, 4, 2); g.arcTo(0, 4, 16, 4, 2); g.fill();
+  g.fillStyle = s.color; g.fill(new Path2D('M2 5h7v2h-4v2h3v2h-3v2h4v2h-7zM10 9h1v-1h1v-1h1v1h1v1h1v1h-1v1h-1v1h-1v-1h-1v-1h-1zM12 9v1h1v-1z')); return c.toDataURL(); })()`;
+let plain, worn;
+async function dress() {
+  if (mac) return; // the icons up there are all of one colour
+  const url = now.on ? await page(DRAW) : ''; if (url === worn || url === null) return;
+  const img = url && nativeImage.createFromDataURL(url); worn = url; tray.setImage(img && !img.isEmpty() ? img : plain);
+}
+// The icon tells what is playing, in the language picked in the site.
 async function look() {
-  const got = win.webContents.isLoading() ? null : await page(`({ on: ['live', 'load'].includes(document.body.dataset.sound), name: document.getElementById('name')?.getAttribute('aria-label') ?? '', song: document.querySelector('#line b')?.textContent ?? '' })`);
-  if (!got || JSON.stringify(got) === JSON.stringify(now)) return;
-  now = got; tray.setToolTip([now.name || 'Eteris', now.on && now.song].filter(Boolean).join('\n').slice(0, 120));
+  const got = win.webContents.isLoading() ? null : await page(`({ on: ['live', 'load'].includes(document.body.dataset.sound), name: document.getElementById('name')?.getAttribute('aria-label') ?? '', song: document.querySelector('#line b')?.textContent ?? '', lang: document.documentElement.lang })`);
+  if (!got) return; const same = JSON.stringify(got) === JSON.stringify(now); now = got; await dress(); if (same) return; // the colour can come a moment after the name
+  t = WORDS[now.lang] ?? t; tray.setToolTip([now.name || 'Eteris', now.on && now.song].filter(Boolean).join('\n').slice(0, 120));
   if (process.platform === 'linux') tray.setContextMenu(menu());
 }
 
@@ -81,17 +90,17 @@ else {
   app.on('before-quit', () => { leaving = true; });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
-    t = WORDS[/^lt/.test(app.getLocale()) ? 'lt' : 'en'];
+    t = WORDS[(app.getPreferredSystemLanguages()[0] ?? '').slice(0, 2).toLowerCase()] ?? WORDS.en;
     session.defaultSession.setPermissionRequestHandler((w, what, yes) => yes(['fullscreen', 'clipboard-sanitized-write'].includes(what) && ours(w.getURL())));
     // The usual shortcuts for copying and closing, without a menu bar in sight.
     Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
     ipcMain.on('corner', (e, c) => { if (!mac && ours(e.senderFrame?.url ?? '')) try { win.setTitleBarOverlay({ color: String(c.color), symbolColor: String(c.symbolColor), height: 34 }); } catch {} });
     open();
-    const icon = nativeImage.createFromPath(path.join(__dirname, 'build', mac ? 'trayTemplate.png' : 'tray.png')); if (mac) icon.setTemplateImage(true);
+    const icon = nativeImage.createFromPath(path.join(__dirname, 'build', mac ? 'trayTemplate.png' : 'tray.png')); if (mac) icon.setTemplateImage(true); plain = icon;
     tray = new Tray(icon); tray.setToolTip('Eteris');
     if (process.platform === 'linux') tray.setContextMenu(menu());
     else { tray.on('click', () => (mac ? tray.popUpContextMenu(menu()) : win.isVisible() && win.isFocused() ? hide() : show())); tray.on('right-click', () => tray.popUpContextMenu(menu())); }
     setInterval(look, 2000);
   });
 }
-if (process.env.ETERIS_TEST) globalThis.eteris = { menu, state: () => ({ now, menu: menu().items.map((i) => i.label).filter(Boolean) }) };
+if (process.env.ETERIS_TEST) globalThis.eteris = { menu, state: () => ({ now, worn: worn ?? '', menu: menu().items.map((i) => i.label).filter(Boolean) }) };

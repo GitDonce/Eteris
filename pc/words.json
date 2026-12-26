@@ -1,0 +1,18 @@
+{
+  "en": ["Open Eteris", "Play", "Stop", "Next station", "Previous station", "Random station", "Start with the computer", "Quit", "Eteris is still here", "The radio plays on. Its icon is next to the clock."],
+  "lt": ["Atidaryti Eterį", "Klausyti", "Sustabdyti", "Kita stotis", "Ankstesnė stotis", "Atsitiktinė stotis", "Įjungti kartu su kompiuteriu", "Uždaryti visai", "Eteris liko čia", "Radijas groja toliau. Ženkliukas yra prie laikrodžio."],
+  "es": ["Abrir Eteris", "Reproducir", "Detener", "Emisora siguiente", "Emisora anterior", "Emisora al azar", "Iniciar con el ordenador", "Salir", "Eteris sigue aquí", "La radio sigue sonando. Su icono está junto al reloj."],
+  "de": ["Eteris öffnen", "Abspielen", "Stoppen", "Nächster Sender", "Vorheriger Sender", "Zufälliger Sender", "Mit dem Computer starten", "Beenden", "Eteris ist noch da", "Das Radio spielt weiter. Das Symbol ist neben der Uhr."],
+  "fr": ["Ouvrir Eteris", "Écouter", "Arrêter", "Station suivante", "Station précédente", "Station au hasard", "Lancer avec l’ordinateur", "Quitter", "Eteris est toujours là", "La radio continue. Son icône est à côté de l’horloge."],
+  "pt": ["Abrir Eteris", "Tocar", "Parar", "Próxima estação", "Estação anterior", "Estação aleatória", "Iniciar com o computador", "Sair", "Eteris continua aqui", "O rádio continua tocando. O ícone fica ao lado do relógio."],
+  "it": ["Apri Eteris", "Ascolta", "Ferma", "Stazione successiva", "Stazione precedente", "Stazione a caso", "Avvia con il computer", "Esci", "Eteris è ancora qui", "La radio continua. L’icona è accanto all’orologio."],
+  "pl": ["Otwórz Eteris", "Słuchaj", "Zatrzymaj", "Następna stacja", "Poprzednia stacja", "Losowa stacja", "Uruchamiaj z komputerem", "Zakończ", "Eteris nadal tu jest", "Radio gra dalej. Ikona jest obok zegara."],
+  "tr": ["Eteris’i aç", "Çal", "Durdur", "Sonraki istasyon", "Önceki istasyon", "Rastgele istasyon", "Bilgisayarla birlikte başlat", "Çıkış", "Eteris hâlâ burada", "Radyo çalmaya devam ediyor. Simgesi saatin yanında."],
+  "uk": ["Відкрити Eteris", "Слухати", "Зупинити", "Наступна станція", "Попередня станція", "Випадкова станція", "Запускати разом із комп’ютером", "Вийти", "Eteris досі тут", "Радіо грає далі. Значок поруч із годинником."],
+  "ru": ["Открыть Eteris", "Слушать", "Остановить", "Следующая станция", "Предыдущая станция", "Случайная станция", "Запускать вместе с компьютером", "Выйти", "Eteris всё ещё здесь", "Радио играет дальше. Значок рядом с часами."],
+  "ja": ["Eterisを開く", "再生", "停止", "次の局", "前の局", "ランダムな局", "パソコンと一緒に起動", "終了", "Eterisはここにいます", "ラジオは再生を続けます。アイコンは時計の横にあります。"],
+  "ko": ["Eteris 열기", "재생", "정지", "다음 방송국", "이전 방송국", "무작위 방송국", "컴퓨터와 함께 시작", "종료", "Eteris가 아직 여기 있습니다", "라디오는 계속 재생됩니다. 아이콘은 시계 옆에 있습니다."],
+  "zh": ["打开 Eteris", "播放", "停止", "下一个电台", "上一个电台", "随机电台", "随电脑启动", "退出", "Eteris 仍在这里", "电台继续播放，图标在时钟旁边。"],
+  "hi": ["Eteris खोलें", "चलाएँ", "रोकें", "अगला स्टेशन", "पिछला स्टेशन", "कोई भी स्टेशन", "कंप्यूटर के साथ शुरू करें", "बंद करें", "Eteris अभी भी यहाँ है", "रेडियो चलता रहेगा। इसका आइकन घड़ी के पास है।"],
+  "id": ["Buka Eteris", "Putar", "Berhenti", "Stasiun berikutnya", "Stasiun sebelumnya", "Stasiun acak", "Mulai bersama komputer", "Keluar", "Eteris masih di sini", "Radio tetap menyala. Ikonnya ada di dekat jam."]
+}

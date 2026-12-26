@@ -24,14 +24,21 @@ tone.listen(0, '127.0.0.1', async () => {
   const at = (n) => labels.indexOf('Open Eteris') + n - labels.length;
   await press(at(2)); await W(3000); const c = await sound(); ok(`next while hidden (${c[2]})`, c[2] !== b[2] && c[0] === 'live');
   await press(at(1)); await W(1500); ok('stop', (await sound())[0] === 'off'); await press(at(1)); await W(3000); ok('play', (await sound())[0] === 'live');
+  const worn = () => app.evaluate(() => globalThis.eteris.state().worn); if (process.platform !== 'darwin') { await W(2500); const x = await worn(); ok('the icon wears the colours of the station', /^data:image\/png/.test(x) && x.length > 300); if (process.env.SHOT) fs.writeFileSync(process.env.SHOT, Buffer.from(x.split(',')[1], 'base64')); }
   const again = spawn(how().executablePath, how().args, { env: how().env, stdio: 'ignore' }), code = await Promise.race([new Promise((r) => again.on('exit', r)), W(9000).then(() => 'still running')]); await W(700); ok(`started twice: the first one shows (${code})`, code === 0 && await win('isVisible'));
   for (const [width, height] of [[1180, 760], [800, 500], [420, 760], [360, 520]]) {
     await win('setBounds', { x: 0, y: 30, width, height }); await W(700);
     const under = await page.evaluate(() => [...document.querySelectorAll('header *, .top *, #name')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && r.top < 33 && r.bottom > 0; }).map((e) => e.id || e.tagName));
     ok(`${width}x${height}: nothing under the window buttons ${under.slice(0, 4)}`, !under.length);
   }
+  const first = () => app.evaluate(() => globalThis.eteris.state().menu), says = async (word) => { for (let i = 0; i < 20; i++) { if ((await first()).some((x) => x === word)) return true; await W(400); } return false; };
+  await page.evaluate(() => localStorage.setItem('eteris.lang', '"de"')); await page.reload(); ok('the menu speaks the language picked in the site', await says('Eteris öffnen')); await page.evaluate(() => localStorage.removeItem('eteris.lang')); await page.reload(); await says('Open Eteris');
   ok('the site can not reach the computer', await page.evaluate(() => typeof require === 'undefined' && typeof process === 'undefined')); ok(`no errors ${errors}`, !errors.length);
   const gone = new Promise((r) => app.process().on('exit', () => r(true))); press(-1).catch(() => {}); ok('quit really quits', await Promise.race([gone, W(6000).then(() => false)]));
+  if (process.platform !== 'darwin') { // a computer in German gets German from the first moment: its language file is packed too
+    const h = how(['--lang=de']); h.args = h.args.map((x) => (x.startsWith('--user-data-dir') ? x + '-de' : x)); h.env = { ...h.env, LANGUAGE: 'de', LC_ALL: 'de_DE.UTF-8' }; const g = await _electron.launch(h), p = await g.firstWindow(); await p.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 20000 }).catch(() => {});
+    const l = await p.evaluate(() => [navigator.language, document.documentElement.lang]); ok(`a German computer (${l})`, /^de/.test(l[0]) && l[1] === 'de'); await g.evaluate(({ app }) => app.exit()).catch(() => {});
+  }
   console.log(bad ? `${bad} bad` : 'all good'); process.exit(bad ? 1 : 0);
 });
-setTimeout(() => { console.log('FAIL took too long'); process.exit(1); }, 100000);
+setTimeout(() => { console.log('FAIL took too long'); process.exit(1); }, 140000);

@@ -1,7 +1,7 @@
 {
   "name": "eteris",
   "productName": "Eteris",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Online radio from your country and the whole world",
   "author": "rolledbytwo",
@@ -22,16 +22,14 @@
     "artifactName": "Eteris-${os}-${arch}.${ext}",
     "files": [
       "main.js",
+      "words.json",
       "preload.js",
       "window.css",
       "offline.html",
       "build/icon.png",
       "build/tray*.png"
     ],
-    "electronLanguages": [
-      "en-US",
-      "lt"
-    ],
+    "electronLanguages": ["en-US", "lt", "es", "de", "fr", "pt", "it", "pl", "tr", "uk", "ru", "ja", "ko", "zh-CN", "hi", "id"],
     "win": {
       "target": [
         {
