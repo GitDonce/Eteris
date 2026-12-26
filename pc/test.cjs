@@ -1,5 +1,5 @@
 // Runs the app for real and checks what matters: it plays on when closed, its menu works, nothing hides under the window buttons.
-// npm test. The sound is made here, so no station and no counter is touched.
+// npm test. With ETERIS_APP set to a finished app, that one is tested instead of the source. The sound is made here, so no station and no counter is touched.
 const { _electron } = require('playwright-core'), http = require('node:http'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawn } = require('node:child_process');
 const W = (t) => new Promise((r) => setTimeout(r, t)), SITE = process.env.ETERIS_URL || 'https://rolledbytwo.github.io/Eteris/';
 let bad = 0; const ok = (name, yes) => { if (!yes) bad++; console.log((yes ? 'ok   ' : 'FAIL ') + name); };
@@ -9,7 +9,7 @@ const tone = http.createServer((q, r) => {
 });
 tone.listen(0, '127.0.0.1', async () => {
   const from = `http://127.0.0.1:${tone.address().port}/x`, data = fs.mkdtempSync(path.join(os.tmpdir(), 'eteris-'));
-  const how = (more = []) => ({ executablePath: require('electron'), args: [__dirname, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--user-data-dir=${data}`, ...more], env: { ...process.env, ETERIS_TEST: '1', ETERIS_URL: SITE } });
+  const how = (more = []) => ({ executablePath: process.env.ETERIS_APP || require('electron'), args: [...(process.env.ETERIS_APP ? [] : [__dirname]), ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--user-data-dir=${data}`, ...more], env: { ...process.env, ETERIS_TEST: '1', ETERIS_URL: SITE } });
   const app = await _electron.launch(how()), page = await app.firstWindow(), errors = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.route((u) => u.origin !== new URL(SITE).origin, (r) => r.request().resourceType() === 'media' ? r.continue().catch(() => {}) : r.abort());
   await page.addInitScript((from) => { const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src'); Object.defineProperty(HTMLMediaElement.prototype, 'src', { configurable: true, get: d.get, set() { d.set.call(this, from); window.ME = this; } }); }, from);
