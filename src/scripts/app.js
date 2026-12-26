@@ -320,7 +320,7 @@ function places(codes = []) {
 // Closed it says the name in short, open it lists the full ones.
 function slim() {
   const v = $('place').value, box = $('place').parentElement, name = short[lang]?.[v] ?? $('place').selectedOptions[0]?.textContent ?? '';
-  box.firstElementChild.textContent = name; box.classList.toggle('thin', name.length > 13);
+  box.firstElementChild.textContent = name; box.classList.toggle('thin', name.length > 12);
 }
 
 /* The poster */

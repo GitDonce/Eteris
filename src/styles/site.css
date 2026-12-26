@@ -302,6 +302,10 @@ nav button{min-width:32px}
 @media(min-width:900px){#newer:not([hidden]){padding-inline:28px}}
 /* Where the row is narrow the sign stands for the name, in the colours of the station, and the room goes to the country and the search */
 header{container:head/inline-size}.mark svg{display:none}
-@container head (max-width:520px){.mark{flex:none}.mark span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mark svg{display:block;width:34px;height:34px;background:var(--bg,#a63a33);fill:var(--ink,#fbeadd);transition:background-color .35s}.find #q{min-width:0}.land.thin{font-stretch:76%}.find .land{max-width:min(230px,calc(100cqw - 190px))}}
+@container head (max-width:520px){.mark{flex:none}.mark span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.mark svg{display:block;width:46px;height:46px;background:var(--bg,#a63a33);fill:var(--ink,#fbeadd);transition:background-color .35s}.find #q{min-width:0}.land.thin{font-stretch:76%}.find .land{max-width:min(230px,calc(100cqw - 190px))}}
 @container head (max-width:400px){.find #q{padding-inline:9px}}
 @container head (min-width:521px){.find .land{max-width:230px}}
+/* The search and the country are boxes of one height with one border, and the ring of the chosen one lies on that border */
+.find .land{border:1.5px solid var(--soft);background:var(--field);padding:0 30px 0 12px}.find .land span{line-height:43px}.find #place{background-position:right 12px center}
+.find :is(#q,#place):focus-visible{outline:2.5px solid var(--text);outline-offset:-1.5px}.find #place:focus-visible{outline-offset:-1px}
+@container head (max-width:520px){.find{gap:8px}.find .land{padding:0 25px 0 10px;max-width:min(230px,calc(100cqw - 186px))}.find #place{background-position:right 9px center}}
