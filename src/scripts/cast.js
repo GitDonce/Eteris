@@ -1,7 +1,7 @@
 // Sends the station to a Chromecast, or a TV or speaker with Google Cast built in. The device then plays the station
 // by itself, and this page is its remote. Chrome and Edge only; elsewhere the button never shows.
 const SDK = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
-export const could = () => !!window.chrome && /Chrome\//.test(navigator.userAgent);
+export const could = () => !!window.chrome && !window.EterisApp && /Chrome\//.test(navigator.userAgent);
 const icon = () => new URL('icon-512.png', document.baseURI.replace(/[?#].*/, '')).href;
 
 // Every way to play a station there. A playlist needs its kind of parts named, and only a try tells which it is.

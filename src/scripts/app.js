@@ -1,4 +1,5 @@
 import './bring.js'; // first, so everything below finds what it brings
+import * as handset from './phone.js';
 import { byKeys, isTv, keyOf, point, walk } from './remote.js';
 import stations from '../data/stations.json';
 import kinds from '../data/kinds.json';
@@ -17,6 +18,8 @@ import * as alive from './alive.js';
 import { band, weave } from './weave.js';
 import * as stats from './stats.js';
 import { played, visit } from './count.js';
+import { shell } from './version.js';
+import apps from '../data/apps.json';
 
 const tv = isTv(); document.documentElement.classList.toggle('tv', tv); if (tv) { sound.onTv(); point(); }
 const SONGS = import.meta.env.PUBLIC_SONGS_URL || 'https://eteris-songs.rolledbytwo.workers.dev/songs', SNAP = import.meta.env.PUBLIC_PREVIEW;
@@ -877,7 +880,6 @@ addEventListener('keydown', (e) => {
 });
 // The download page opens beside the radio, so the sound goes on. Not offered inside the app itself, nor on a TV.
 $('app-in').lastElementChild.children[0].textContent = t.app; $('app-in').lastElementChild.children[1].textContent = t.app2;
-$('app-in').hidden = tv || matchMedia('(display-mode: standalone)').matches || document.referrer.startsWith('android-app://');
 addEventListener('beforeinstallprompt', (e) => e.preventDefault()); // no banner over the radio
 let spare = 0; // a first visit should not end on a silent station, so a few of the next ones are tried
 let newcomer = false; // first visit from abroad: begin on a station from there
@@ -889,9 +891,22 @@ moment = Object.values(moments).flat().find((m) => m.id === keep.get('moment')) 
 for (const x of Object.keys(moments)) pool(x).catch(() => {});
 new ResizeObserver(([e]) => $('inside').style.setProperty('--under', e.target.offsetHeight + 'px')).observe(document.querySelector('header'));
 addEventListener('hashchange', () => open(location.hash.slice(1)));
+handset.onOpen((u) => { if (u.hash.length > 1) { want = true; open(u.hash.slice(1)); } if (u.searchParams.has('car')) drive(true); });
+// The phone's back button closes what is open, one thing at a time. With nothing left the app steps aside.
+handset.onBack(() => {
+  const d = [...document.querySelectorAll('dialog[open]')].at(-1); if (d) { d.close(); return true; }
+  if (car) return false;
+  if (sheet.lower()) return true;
+  if (!$('inside').hidden) { $('back').click(); return true; }
+  if ($('q').value) { $('q').value = ''; $('q').blur(); view(); return true; }
+  return false;
+});
 // There is one page, so the address keeps nothing but the station: anything after a question mark is read once and taken off.
 // Only ?tv stays, for a TV that does not say it is one, as it is needed after a refresh too.
 const extra = new URLSearchParams(location.search), byCar = extra.has('car');
+const around = shell({ ua: navigator.userAgent, referrer: document.referrer }, apps.now);
+$('app-in').hidden = tv || !!around.app || matchMedia('(display-mode: standalone)').matches;
+$('newer').hidden = !around.old; $('newer').children[1].textContent = t.newer; $('newer').children[2].textContent = t.newer2;
 if (location.search) history.replaceState(null, '', location.pathname + (extra.has('tv') ? '?tv' : '') + location.hash);
 function begin() {
   const asked = location.hash.slice(1), h = byId.has(asked) || /^w-[0-9a-f-]{36}$/.test(asked) ? asked : '', last = keep.get('last'), known = [h, last].find((id) => byId.has(id));
@@ -904,7 +919,7 @@ function begin() {
   if (wanted) wanted.finally(greet); else greet();
   // Stations remembered as Afghan before wrong labels were caught are looked up again.
   for (const s of byId.values()) if (s.cc === 'AF') globe.one(s.id).then((x) => { if (x && x.cc !== s.cc) { Object.assign(s, x); remember(); fill(); if (s.id === cur) paint(); } }, () => {});
-  document.body.classList.add('ready'); loadSongs(); if (tv && !car) $('play').focus();
+  document.body.classList.add('ready'); handset.ready(); loadSongs(); if (tv && !car) $('play').focus();
   globe.countries().then(places, () => {});
   new ResizeObserver(() => { sheet.lay(); stops(); paint(); }).observe($('tuner'));
   const vv = window.visualViewport; // keep the page above an on-screen keyboard

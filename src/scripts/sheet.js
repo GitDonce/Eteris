@@ -108,6 +108,7 @@ export function start({ first, saved, name: draw }) {
   for (const b of mini.querySelectorAll('[data-as]')) b.onclick = () => $(b.dataset.as).click();
   phone.addEventListener('change', lay); lay();
 }
+export const lower = () => { if (!laid || at === 'bar') return false; rest(at === 'half' ? 'bar' : 'half'); return true; }; // by the phone's back button
 export const tapped = (e) => { // true when the tap was the sheet's
   if (!laid || e.target.closest('button, a, label, input')) return false;
   if (at === 'bar') { rest('half'); return true; }
